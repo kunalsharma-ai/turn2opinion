@@ -13,6 +13,8 @@ import { exactAge } from '../../data/teen/registration.js';
 import { COUNTRIES } from '../../data/countries.js';
 import { formatDate } from '../FormFields.jsx';
 import { INCOME_BY_COUNTRY } from '../../data/teen/parentProfiling.js';
+import { moneyLabel, sortMoney } from '../../member/v6/lib/money.js';
+import { useIpCountry } from '../../utils/ipCountry.js';
 
 // Region names for review screens: warmed on first use, codes (IN-MH) fall back to the code until loaded.
 let STATES = null;
@@ -23,7 +25,13 @@ const regionName = (cc, v) => {
   return hit ? (Array.isArray(hit) ? hit[0] : hit) : v;
 };
 
-export const incomeOptions = (a, from = 'P01') => (INCOME_BY_COUNTRY[String(a[from] || '').toUpperCase()] || []).map((v) => [v, v]);
+// Household income (issue #64): the same money-range rules as the member profiles, so "30000 - 49999" shows as
+// "₹30,000 – ₹49,999" for India. Only the label changes; the stored value stays the bank's option value.
+export const incomeOptions = (a, from = 'P01') => {
+  const cc = String(a[from] || '').toUpperCase();
+  const list = sortMoney((INCOME_BY_COUNTRY[cc] || []).map((v) => ({ label: v, value: v })));
+  return list.map((o) => [moneyLabel(o.label, cc), o.value]);
+};
 export const isShown = (q, a) => (typeof q.when === 'function' ? !!q.when(a) : q.kind === 'income' ? incomeOptions(a, q.from).length > 0 : true);
 /**
  * The answers as they apply: every question that is not shown has its answer (and its "-other" text) removed,
@@ -75,6 +83,7 @@ export function answerText(q, a) {
   if (q.kind === 'phone') return `+${v}`;
   if (q.kind === 'country') return COUNTRIES.find((c) => c.c === String(v).toUpperCase())?.n || v;
   if (q.kind === 'region') return regionName(a[q.from], v);
+  if (q.kind === 'income') return moneyLabel(String(v), String(a[q.from || 'P01'] || '').toUpperCase());
   if (q.kind === 'dob') return formatDate(v) || v;
   if (!q.o) return list.join(', ');
   return list
@@ -116,6 +125,24 @@ function PickInput({ q, a, set, id, invalid }) {
       )}
       <SearchSelect id={id} value="" options={q.o.filter((o) => !list.includes(o[1]))} placeholder={list.length ? 'Add another' : 'Search the list'} invalid={invalid} onChange={(x) => x && set(q.n, [...list, x].slice(0, 40))} />
     </>
+  );
+}
+
+// The dial code starts at the country the guardian chose in the form, else the one their IP is in (issue #61);
+// it is only a starting point until they type a number.
+function PhoneInput({ q, a, set, id, invalid }) {
+  const ip = useIpCountry();
+  const ph = a[`${q.n}:parts`] || { dial: a[`${q.n}:dial`] || '', phone: '' };
+  const dial = ph.dial || String(a.P01 || '').toUpperCase() || ip;
+  return (
+    <PhoneField
+      id={id}
+      country={dial}
+      number={ph.phone}
+      onCountry={(c) => set(`${q.n}:parts`, { ...ph, dial: c })}
+      onNumber={(v) => set(`${q.n}:parts`, { ...ph, dial, phone: v })}
+      invalid={invalid}
+    />
   );
 }
 
@@ -200,19 +227,8 @@ export default function QInput({ q, a, set, skin = 'qi', invalid = false, locked
       return <input id={id} className="input" value={a[q.n] || ''} onChange={(e) => set(q.n, e.target.value.slice(0, 60))} placeholder="e.g. Asia/Kolkata" />;
     case 'email':
       return <input id={id} className="input" type="email" value={a[q.n] || ''} readOnly={!!locked[q.n]} onChange={(e) => set(q.n, e.target.value.slice(0, 120))} aria-invalid={invalid} />;
-    case 'phone': {
-      const ph = a[`${q.n}:parts`] || { dial: a[`${q.n}:dial`] || '', phone: '' };
-      return (
-        <PhoneField
-          id={id}
-          country={ph.dial}
-          number={ph.phone}
-          onCountry={(c) => set(`${q.n}:parts`, { ...ph, dial: c })}
-          onNumber={(v) => set(`${q.n}:parts`, { ...ph, phone: v })}
-          invalid={invalid}
-        />
-      );
-    }
+    case 'phone':
+      return <PhoneInput q={q} a={a} set={set} id={id} invalid={invalid} />;
     case 'textarea':
       return <textarea id={id} className="input" rows={3} value={a[q.n] || ''} placeholder={q.ph || ''} onChange={(e) => set(q.n, e.target.value.slice(0, 500))} />;
     default:
