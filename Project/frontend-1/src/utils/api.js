@@ -7,7 +7,9 @@ class API {
     this.baseUrl = baseUrl;
   }
 
-  async request(method, endpoint, { body, headers = {} } = {}) {
+  // timeoutMs (optional): give up after this long. A dropped or timed-out connection throws an Error with
+  // `network` = 'offline' | 'timeout', so a page can say "check your connection" instead of guessing.
+  async request(method, endpoint, { body, headers = {}, timeoutMs } = {}) {
     // Single-file design preview only: no server, so answer from the preview stand-in.
     if (ENV.DEMO_MODE && String(endpoint).startsWith('/api/')) return demoRespond(method, endpoint, body);
     // await wait(5000);
@@ -40,14 +42,25 @@ class API {
       config.body = body instanceof FormData ? body : JSON.stringify(body);
     }
 
-    const response = await fetch(url, config);
+    let response;
+    const ctrl = timeoutMs && typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+    if (ctrl) config.signal = ctrl.signal;
+    try {
+      response = await fetch(url, config);
+    } catch (err) {
+      const e = new Error(err && err.name === 'AbortError' ? 'The server took too long to answer.' : 'We couldn’t reach the server.');
+      e.network = err && err.name === 'AbortError' ? 'timeout' : 'offline';
+      throw e;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
 
     if (!response.ok) {
       let errorData;
       try {
         errorData = await response.json();
       } catch {
-        console.log(response)
         errorData = { message: response.statusText };
       }
 

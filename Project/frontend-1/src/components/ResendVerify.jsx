@@ -27,7 +27,9 @@ export default function ResendVerify({ email, message, title = 'Verify your emai
       if (resp?.status === 'error') {
         setNote(failureMessage(resp));
       } else {
-        setNote('Verification email sent. Please check your Inbox and Spam folder.');
+        // Teen accounts get their own wording from the API (the guardian's form, or the password link).
+        const m = typeof resp?.message === 'string' && /teen|guardian|create my password|already active/i.test(resp.message) ? resp.message : '';
+        setNote(m || 'Verification email sent. Please check your Inbox and Spam folder.');
         setCooldown(RESEND_SECONDS);
       }
     } catch (e) {

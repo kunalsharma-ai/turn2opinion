@@ -3,6 +3,12 @@ import { User as userController, OTP as otpController } from "../../controller/i
 import { expressRoute, expressView, isAuthenticated, fsLogger, getMailer, sendMail, Token } from "../../utils/index.js"
 import { limit } from "../../utils/security.js";
 import { lockedFor, fail, norm } from "../../utils/throttle.js";
+import { linkSig } from "../../utils/teen.js";
+import { ageInYears } from "../../model/User.js";
+import { isMinorCategory } from "../../utils/goLiveSetup.js";
+
+// Teen accounts only accept signed password links (see utils/teen.js), so their reset link carries the signature.
+const isTeenWithGuardian = (u) => Boolean(u?.parent?.email) && (isMinorCategory(u?.category) || (ageInYears(u?.dob) ?? 99) < 18);
 
 const router = express.Router();
 router
@@ -24,12 +30,13 @@ router
                 req.origin,
                 1 * 24 * 60 * 60 * 1000
             );
+            const teenSig = otp?.code && isTeenWithGuardian(user[0]) ? linkSig(String(user[0]._id), "email", otp.code) : null;
             let mailer = await getMailer(
                 "register",
                 "forgot-password",
                 {
                     user: user[0],
-                    otp
+                    otp: teenSig ? { code: otp.code, sig: teenSig, expiresAt: otp.expiresAt } : otp
                 }
             )
             // /*

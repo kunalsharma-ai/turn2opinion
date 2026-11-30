@@ -2317,3 +2317,23 @@ html.nav-open body {
 .join-done-inner .link-soft:hover {
   opacity: 1;
 }
+/* "This link is no longer valid": the address to send a fresh link to */
+.join-done-inner .link-used-email {
+  display: grid;
+  gap: 6px;
+  width: min(360px, 100%);
+  margin: 6px auto 0;
+  text-align: left;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.join-done-inner .link-used-email input {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 400;
+  background: transparent;
+  color: inherit;
+}
