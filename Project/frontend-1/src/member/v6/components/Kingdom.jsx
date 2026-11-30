@@ -33,7 +33,7 @@ const ROWS = [
 function layout(n) {
   if (!(n > 0)) return [];
   // Every row keeps at least one plot only when there are enough plots for all rows. With fewer (a member with
-  // one or two surveys), a row may be empty; otherwise the balancing loop below could never finish.
+  // one or two other profiles), a row may be empty; otherwise the balancing loop below could never finish.
   const min = n >= ROWS.length ? 1 : 0;
   const capT = ROWS.reduce((a, r) => a + r.cap, 0), caps = ROWS.map((r) => Math.max(min, Math.round(r.cap * n / capT)));
   let d = n - caps.reduce((a, b) => a + b, 0); for (let k = caps.length - 1; d !== 0; k = (k + caps.length - 1) % caps.length) { if (d > 0) { caps[k]++; d--; } else if (caps[k] > min) { caps[k]--; d++; } }
@@ -56,7 +56,7 @@ const SEALS = [
   { k: 'seal_first', e: '🪨', need: (c) => c.done >= 1 },
   { k: 'seal_found', e: '🏰', need: (c) => c.basic },
   { k: 'seal_scholar', e: '📜', need: (c) => c.aboutDone },
-  { k: 'seal_explorer', e: '🧭', need: (c) => c.surveysDone >= 1 },
+  { k: 'seal_explorer', e: '🧭', need: (c) => c.othersDone >= 1 },
   { k: 'seal_builder', e: '🧱', need: (c) => c.done >= 5 },
   { k: 'seal_architect', e: '📐', need: (c) => c.done >= 10 },
   { k: 'seal_monarch', e: '👑', need: (c) => c.done >= 18 },
@@ -68,14 +68,14 @@ export default function Kingdom({ items, state, name, hold, onOpen, onLocked, po
   const wrap = useRef(null), scene = useRef(null);
   const [tip, setTip] = useState(null);
   const [rise, setRise] = useState(() => new Set());
-  const profiles = items.filter((x) => x.kind === 'profile'), surveys = items.filter((x) => x.kind === 'survey');
-  const spots = useMemo(() => layout(surveys.length), [surveys.length]);
+  const primary = items.filter((x) => x.tier === 'primary'), others = items.filter((x) => x.tier === 'other');
+  const spots = useMemo(() => layout(others.length), [others.length]);
   const st = (x) => state.map.get(x.i) || { st: 'locked' };
   const done = items.filter((x) => st(x).st === 'done').length, total = items.length;
   const pts = points ?? done * POINTS_PER_ITEM, qs = quality ?? done * QUALITY_PER_ITEM;   // member area: real totals from the API
   const lv = levelOf(done, total), lvNext = LEVELS[Math.min(lv.k + 1, LEVELS.length - 1)];
   const nextMs = MILESTONES.find((m) => pts < m.pts), wonders = new Set(MILESTONES.filter((m) => pts >= m.pts).map((m) => m.fx));
-  const ctx = { done, total, basic: profiles[0] && st(profiles[0]).st === 'done', aboutDone: state.aboutDone, surveysDone: surveys.filter((x) => st(x).st === 'done').length };
+  const ctx = { done, total, basic: primary[0] && st(primary[0]).st === 'done', aboutDone: state.aboutDone, othersDone: others.filter((x) => st(x).st === 'done').length };
 
   /* raise buildings completed since the kingdom was last seen (once each) */
   useEffect(() => {
@@ -120,8 +120,8 @@ export default function Kingdom({ items, state, name, hold, onOpen, onLocked, po
   }, []);
 
   function posOf(x) {
-    if (x.kind === 'profile') { const k = profiles.indexOf(x); return k === 0 ? { x: CASTLE.x - 6, y: CASTLE.y, s: 1 } : k === 1 ? { x: CASTLE.x + 92, y: CASTLE.y + 2, s: 0.92 } : { x: CASTLE.x - 110 - (k - 2) * 60, y: CASTLE.y + 4, s: 0.8 }; }
-    return spots[surveys.indexOf(x)];
+    if (x.tier === 'primary') { const k = primary.indexOf(x); return k === 0 ? { x: CASTLE.x - 6, y: CASTLE.y, s: 1 } : k === 1 ? { x: CASTLE.x + 92, y: CASTLE.y + 2, s: 0.92 } : { x: CASTLE.x - 110 - (k - 2) * 60, y: CASTLE.y + 4, s: 0.8 }; }
+    return spots[others.indexOf(x)];
   }
   const click = (x, e) => {
     if (scene.current && scene.current._moved && scene.current._moved()) return;
@@ -134,7 +134,7 @@ export default function Kingdom({ items, state, name, hold, onOpen, onLocked, po
 
   const plot = (x) => {
     const pos = posOf(x); if (!pos) return null;
-    const s0 = st(x).st, m = itemMeta(x.p), isKeep = x.kind === 'profile' && profiles.indexOf(x) === 0;
+    const s0 = st(x).st, m = itemMeta(x.p), isKeep = x.tier === 'primary' && primary.indexOf(x) === 0;
     const waiting = s0 === 'done' && !rise.has(x.i) && !isBuilt(profileKey(x.p));   // completed, building not raised yet
     const s = waiting ? 'open' : s0;
     const label = `${pnameT(x.p)} — ${s0 === 'done' ? t('v6_built', { b: tr(m.name) }) : s === 'locked' ? t('v6_locked') : s === 'prog' ? t('v6_in_progress', { pct: st(x).pct }) : t('v6_ready')}`;

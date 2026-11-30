@@ -6,7 +6,7 @@
 // field, only this file changes.
 import { api } from '../../utils/api.js';
 import { ENV } from '../../config/env.js';
-import { memberTypeOf } from '../config/memberTypes.js';
+import { memberTypeOf, PRIMARY_SLUGS } from '../config/memberTypes.js';
 import { demoPrefs, demoSection, demoSurveyDone } from './demo.js';
 import { demoAnswers, demoCreditProfiles, demoLastSurvey, demoOptions, demoQuestion, demoSave, demoStartSurvey } from './demoQuestions.js';
 import { announceReward } from './rewardBus.js';
@@ -99,8 +99,15 @@ export function adaptSurveys(list) {
     .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
 }
 
+/** The order profiles are shown in: the panel's own Profile.sortOrder (lowest first, set in the super admin),
+ *  then the order the API sent them. Never alphabetical. */
+const orderOf = (p) => (p?.sortOrder == null || p.sortOrder === '' || !Number.isFinite(Number(p.sortOrder)) ? Infinity : Number(p.sortOrder));
+/** Primary profile: the API's Profile.primary flag when it is set, otherwise one of the default primary slugs. */
+export const isPrimaryProfile = (p) => (typeof p?.primary === 'boolean' ? p.primary : PRIMARY_SLUGS.includes(String(p?.slug || '').toLowerCase()));
+
 export function adaptProfiles(list) {
-  return (Array.isArray(list) ? list : []).map((p) => {
+  const src = (Array.isArray(list) ? list : []).map((p, i) => [p, i]).sort((a, b) => orderOf(a[0]) - orderOf(b[0]) || a[1] - b[1]).map((x) => x[0]);
+  return src.map((p) => {
     // pages: [[pageTitle, questionName, ...], ...] (same shape the existing profile flow reads)
     const pages = (Array.isArray(p.pages) ? p.pages : []).filter((pg) => Array.isArray(pg) && pg.length > 1);
     // each question once (the bank sometimes lists one twice), and never the WhatsApp copy of the phone,
@@ -109,6 +116,8 @@ export function adaptProfiles(list) {
     return {
       slug: p.slug,
       name: title(p.name || p.slug),
+      primary: isPrimaryProfile(p),
+      sortOrder: orderOf(p),
       completion: Math.min(100, Math.max(0, num(p.status, -1))),
       started: num(p.status, -1) >= 0,
       group: p.group || p.section || '',

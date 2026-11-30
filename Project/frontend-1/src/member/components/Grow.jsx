@@ -9,7 +9,7 @@ import { store } from '../../utils/storage.js';
 import { feedback } from '../theme/feedback.js';
 import { t, tn, fmt, relTime } from '../i18n/t.js';
 import { Badge, Button, Card, Icon, MLink, Modal, Segmented, Toggle, cx, useToast } from './ui.jsx';
-import { ABOUT_YOU, XEmpty, XHead, XSkel, useDash } from './Sections.jsx';
+import { XEmpty, XHead, XSkel, useDash } from './Sections.jsx';
 import { useAchievements } from './Modules.jsx';
 import { useEngage, Gem } from './Engage.jsx';
 import { qrMatrix, qrPath } from './qr.js';
@@ -269,7 +269,7 @@ export function ScoreBoosters() {
   const d = useDash();
   const me = useMe();
   if (!engageOn('boosters')) return null;
-  const about = (d.profiles || []).filter((p) => ABOUT_YOU.includes(p.slug));
+  const about = (d.profiles || []).filter((p) => p.primary);
   const dropouts = (d.activity || []).filter((a) => a.status === 'dropout');
   const showPts = engageOn('boostPts');
   const list = [

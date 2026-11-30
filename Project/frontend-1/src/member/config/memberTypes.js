@@ -55,17 +55,14 @@ export const LAYOUT = {
   }
 };
 
-// The four About-you profiles (Basic, Educational, Finance, Health), in this order (issue #47).
-// Each entry lists the slugs a panel may use for it; the first one the panel has is used.
-// Until all of them are complete, every other profile and every survey stays locked.
-export const ABOUT_YOU_GROUPS = [
-  ['basic'],
-  ['educational', 'education', 'teen-education'],
-  ['financial', 'finance', 'banking-financial-services'],
-  ['health', 'health-wellness', 'healthcare']
-];
-// Every slug that counts as an About-you profile (for simple `.includes(slug)` checks).
-export const ABOUT_YOU = ABOUT_YOU_GROUPS.flat();
+// Primary profiles ("About you"). A profile is primary when the API marks it `primary: true` (Profile.primary,
+// set from the super admin). Profiles saved before that flag existed fall back to these slugs:
+// Basic, Educational, Financial and Professional. They are shown in the panel's own sort order
+// (Profile.sortOrder), never alphabetically. Until all primary profiles are complete, every other
+// profile and every survey stays locked; then they all unlock together.
+export const PRIMARY_SLUGS = ['basic', 'educational', 'financial', 'professional'];
+// kept for older imports: the slugs that count as primary when the API sends no flag
+export const ABOUT_YOU = PRIMARY_SLUGS;
 
 // Points per payout and milestones for the referral progress bar (display only).
 export const REFERRAL_STEPS = [1, 3, 5, 10, 25];

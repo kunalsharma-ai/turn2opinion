@@ -9,7 +9,7 @@ import { useEffect, useRef } from 'react';
 import { Icon } from './Icon.jsx';
 import { pnameT } from '../lib/present.js';
 import { profileEmoji } from '../lib/emoji.js';
-import { itemByIndex, profilesOf, stateOf } from '../lib/progression.js';
+import { itemByIndex, primaryOf, stateOf } from '../lib/progression.js';
 import { sound } from '../lib/uisound.js';
 import { t, nf } from '../i18n/index.js';
 import { world } from '../lib/world.js';
@@ -23,7 +23,7 @@ export default function LockedPopup({ i, onClose, onGo }) {
     if (x && !d.open) { try { d.showModal(); } catch (e) { d.setAttribute('open', ''); } sound.ui('lock'); }
     if (!x && d.open) d.close();
   }, [i]); // eslint-disable-line react-hooks/exhaustive-deps
-  const about = x ? profilesOf(x.p.c) : [];
+  const about = x ? primaryOf(x.p.c) : [];
   const need = why && why.need;
   const close = () => { sound.ui('close'); onClose(); };
   return (
@@ -48,7 +48,7 @@ export default function LockedPopup({ i, onClose, onGo }) {
           </div>
           <p className="lp-eyebrow">{t('v6_lp_profile')} · {pnameT(x.p)}</p>
           <h2 id="lp-h" className="lp-h">{why && why.type === 'prev' ? t('v6_lp_h_prev') : t('v6_lp_h_about')}</h2>
-          <p id="lp-p" className="lp-p">{why && why.type === 'prev' ? t('v6_lp_p_prev', { name: pnameT(need.p) }) : x.kind === 'profile' ? t('v6_lp_p_profile', { name: need ? pnameT(need.p) : '' }) : t('v6_lp_p_about')}</p>
+          <p id="lp-p" className="lp-p">{why && why.type === 'prev' ? t('v6_lp_p_prev', { name: pnameT(need.p) }) : x.tier === 'primary' ? t('v6_lp_p_profile', { name: need ? pnameT(need.p) : '' }) : t('v6_lp_p_about')}</p>
           {(!why || why.type === 'about') && (
             <ol className="lp-list">
               {about.map((a) => { const s = S.map.get(a.i).st; return (

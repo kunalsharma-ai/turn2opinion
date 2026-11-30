@@ -1,5 +1,6 @@
 import express from "express";
 import { requireAdmin } from "../../utils/access.js";
+import { surveyAnswers } from "../../utils/surveyAnswers.js";
 import { teenCategory } from "../../utils/goLiveSetup.js";
 import {
     Survey as surveyController,
@@ -578,47 +579,12 @@ router
 
             let questions = await surveyController.getQuestions(response.survey.slug);
 
-            const answers = questions.filter(fld => Boolean(req.body[fld])).filter(fld => !(["age"].includes(fld))).map(fld => {
-                return {
-                    user: req.user._id,
-                    question: fld,
-                    answer: ("address-practice" === fld) ? JSON.stringify(req.body[fld]) : req.body[fld]
-                }
-            })
-            const me = questions.filter(fld => typeof req.body[fld] === "object").map(
-                fld => {
-                    let temp = fld.split("-")
-                    const ans = req.body[fld];
-                    let gps = ans?.consent === "Yes" ? {
-                        type: "Point",
-                        coordinates: [ans.coordinates.lat, ans.coordinates.lng]
-                    } : null;
-
-                    if (temp[0] === "address") {
-                        return {
-                            address: {
-                                tag: temp[1],
-                                house: ans.line1,
-                                street: ans.line2,
-                                city: ans.city,
-                                state: ans.state,
-                                zipcode: ans.zipcode,
-                                country: ans.country,
-                                gps
-                            }
-                        }
-                    }
-                    else {
-                        return { [fld]: ans }
-                    }
-                }
-            )
-            userController.req = req;
-            for (let index = 0; index < me.length; index++) {
-                const element = me[index];
-                let resp = await userController.update(req.user._id, element)
-            }
-            await answerController.save(answers)
+            // Survey answers are kept on this survey's own response (Response.answers), apart from profile answers:
+            // a survey question with the same name as a profile question no longer replaces the member's profile
+            // answer, and the member's account details (address...) are never changed by a survey.
+            // Responses completed before this change keep their answers in the Answer collection, as they were.
+            response.answers = surveyAnswers(questions, req.body);
+            response.markModified("answers");
             response.status = "complete";
             response.timeline.end = new Date();
             await response.save()

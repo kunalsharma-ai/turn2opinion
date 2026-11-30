@@ -15,6 +15,8 @@ export default {
   'qz.autosave': 'Your answers are saved at every step.',
   'qz.back': 'Back',
   'qz.later': 'Finish later',
+  'qz.saveClose': 'Save & close',
+  'qz.savedPartial': 'Saved. Pick up where you left off any time. Points are added when you finish this profile.',
   'qz.go': 'Open survey',
   'qz.start': 'Start',
   'qz.next': 'Next',

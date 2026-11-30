@@ -30,6 +30,12 @@ export default mongooseModel(
             type:Number,
             min:[0,"at least zero points required in each profile"],
             default:50
+        },
+        // A primary ("About you") profile: members complete every primary profile first, then all other profiles
+        // unlock together. No default on purpose: a profile saved before this flag existed has no value, and the
+        // member area then falls back to the default primary slugs (basic, educational, financial, professional).
+        primary: {
+            type: Boolean
         }
     },
     [

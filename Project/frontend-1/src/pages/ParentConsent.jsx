@@ -27,7 +27,7 @@ import { PARENT_SURVEY } from '../data/teen/parentSurvey.js';
 import QInput, { answerText, isRequired, isShown, qError, warmRegions } from '../components/survey/QInput.jsx';
 import { Chip, Cards, Hero, HubStyles, Sheet, Workflow } from '../components/parent/ParentHub.jsx';
 import { RewardGuide } from '../components/parent/ParentViews.jsx';
-import { onboardingProgress, sectionProgress, workflow } from '../components/parent/parentData.js';
+import { liveOnboarding, onboardingProgress, sectionProgress, workflow } from '../components/parent/parentData.js';
 import ConsentKit from '../components/onboarding/ConsentKit.jsx';
 import { SELECTIONS } from '../data/teen/agreement.js';
 import { DECLINE_REASONS, GUARDIAN_TERMS_VERSION, relWord } from '../data/teen/registration.js';
@@ -764,7 +764,8 @@ export default function ParentConsent() {
     });
   const sayNo = (reasons, note) => call(() => api.post(`/api/v1/user/parent-decision/${user}`, { ...auth, decision: 'no', reasons, note }), () => show('declined'));
   const saveOnboarding = () => {
-    const answers = Object.fromEntries(Object.entries(a).filter(([k]) => !k.includes(':')));
+    // answers of questions that are not shown (and of their follow-ups) are not sent
+    const answers = liveOnboarding(Object.fromEntries(Object.entries(a).filter(([k]) => !k.includes(':'))));
     const again = onbSaved;
     return call(() => api.put(`/api/v1/user/parent-onboarding/${user}`, { ...auth, answers }), (data) => {
       dropDraft();

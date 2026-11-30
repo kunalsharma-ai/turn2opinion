@@ -25,6 +25,28 @@ const regionName = (cc, v) => {
 
 export const incomeOptions = (a, from = 'P01') => (INCOME_BY_COUNTRY[String(a[from] || '').toUpperCase()] || []).map((v) => [v, v]);
 export const isShown = (q, a) => (typeof q.when === 'function' ? !!q.when(a) : q.kind === 'income' ? incomeOptions(a, q.from).length > 0 : true);
+/**
+ * The answers as they apply: every question that is not shown has its answer (and its "-other" text) removed,
+ * in form order, so a follow-up of a hidden question is hidden too (and so on down the chain). Use it before
+ * isShown / progress / saving whenever a form has `when` questions. `qs` is the form's questions in order.
+ */
+export function liveAnswers(qs, a = {}) {
+  const out = { ...a };
+  for (let pass = 0; pass < 5; pass++) {
+    let changed = false;
+    for (const q of qs || []) {
+      if (!q || !q.n || isShown(q, out)) continue;
+      for (const k of [q.n, `${q.n}-other`, ...(q.kind === 'name' && Array.isArray(q.fields) ? q.fields : [])]) {
+        if (k in out) {
+          delete out[k];
+          changed = true;
+        }
+      }
+    }
+    if (!changed) break;
+  }
+  return out;
+}
 export const isRequired = (q, a) => !!q.req || (typeof q.reqWhen === 'function' && !!q.reqWhen(a));
 const empty = (v) => v == null || v === '' || (Array.isArray(v) && !v.length);
 
