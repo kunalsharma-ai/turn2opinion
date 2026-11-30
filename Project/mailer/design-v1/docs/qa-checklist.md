@@ -7,7 +7,7 @@
 
 ## Content
 - [ ] Sender: Turn2Opinion `<no-reply@turn2opinion.com>`, reply-to `support@turn2opinion.com`
-- [ ] Portal routes confirmed for turn2opinion.com: `/set-password`, `/forgot-password`, `/auth/parent-consent`, `/auth/change-email`, `/?login`, `/member`, `/member/profiles`, `/account/terms`, `/account/preferences`
+- [ ] Portal routes confirmed for turn2opinion.com: `/set-password`, `/forgot-password`, `/auth/parent-consent`, `/change-email/`, `/?login`, `/member`, `/member/profiles`, `/account/terms`, `/account/preferences`
 - [ ] `reply.message` sanitised in the backend (or escaped in 16/17)
 - [ ] Lifecycle payload sends `profile.completed_count` and `profile.total_count` (37 for adults)
 - [ ] Reward wording (+50 points, +1 quality score) matches what the server actually credits

@@ -203,7 +203,8 @@ function cleanWelcome(w) {
     }
     return Object.keys(out).length ? out : null;
 }
-async function saveWelcome(req, user, answers, complete = true) {
+// strict: a failed save throws even when complete is false (the Teen profile page must not show a failed save as saved)
+async function saveWelcome(req, user, answers, complete = true, strict = false) {
     if (!answers) return;
     const origin = user.origin || req.origin;
     const ops = Object.entries(answers).map(([question, answer]) => ({
@@ -227,7 +228,7 @@ async function saveWelcome(req, user, answers, complete = true) {
     } catch (err) {
         // The account exists either way; a failed save here only means the member area asks again.
         console.error("welcome answers not saved", err?.message);
-        if (!complete) return;
+        if (!complete && !strict) return;
         throw err;
     }
 }
@@ -987,7 +988,7 @@ router
             const answers = cleanWelcome(req.body?.answers);
             // Never let a profile save overwrite what registration or the guardian recorded.
             if (answers) for (const k of ["D01", "D02", "D03", "D06", "country", "state"]) delete answers[k];
-            if (answers && Object.keys(answers).length) await saveWelcome(req, user, answers, false);
+            if (answers && Object.keys(answers).length) await saveWelcome(req, user, answers, false, true);
             if (typeof req.body?.phone === "string") {
                 const ph = req.body.phone.replace(/\D/g, "").slice(0, 16);
                 userController.request.user = {};

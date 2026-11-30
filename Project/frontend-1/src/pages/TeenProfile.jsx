@@ -16,7 +16,7 @@ import { ipCountry, normCountry } from '../utils/ipCountry.js';
 import { fullPhone, phoneError, splitPhone } from '../utils/signup.js';
 import { playSuccess, pop } from '../utils/sound.js';
 import { DASHBOARD } from '../utils/session.js';
-import QInput, { isShown, liveAnswers, qError } from '../components/survey/QInput.jsx';
+import QInput, { isRequired, isShown, liveAnswers, qError } from '../components/survey/QInput.jsx';
 import { MINOR_PROFILES } from '../data/teen/teenProfiles.js';
 import { exactAge, relWord } from '../data/teen/registration.js';
 import { TeenStatus } from '../components/TeenJoin.jsx';
@@ -35,12 +35,23 @@ const DEMO = {
 };
 
 const qsOf = (p) => p.sections.flatMap((s) => s.qs);
+// Birthday, country, region and gender were given at registration and checked by the guardian: they are never asked
+// here (the server refuses to change them), so they never count toward a world's progress either.
+const REGISTRATION = ['D01', 'D02', 'D03', 'D06'];
+const answered = (q, a) => (q.kind === 'name' ? has(a[q.fields[0]]) : has(a[q.n]));
+/**
+ * Issue #69: a world counts as complete once every required question that applies is answered. Before, optional
+ * questions the teen skipped and the registration fields (which this page never asks and the server never saves)
+ * also counted, so "The basics" could never be complete and opened on the same questions after every save.
+ * total = required questions that apply + optional ones already answered; done = answered among those.
+ */
 function progress(p, a0) {
   // a follow-up of a hidden question is hidden too (liveAnswers drops the hidden answers first)
   const a = liveAnswers(qsOf(p), a0);
-  const shown = qsOf(p).filter((q) => isShown(q, a));
-  const done = shown.filter((q) => (q.kind === 'name' ? has(a[q.fields[0]]) : has(a[q.n]))).length;
-  return { done, total: shown.length };
+  const shown = qsOf(p).filter((q) => !REGISTRATION.includes(q.n) && isShown(q, a));
+  const counted = shown.filter((q) => isRequired(q, a) || answered(q, a));
+  const done = counted.filter((q) => answered(q, a)).length;
+  return { done, total: counted.length, complete: done >= counted.length };
 }
 
 function World({ p, a, onSave, onClose }) {
@@ -49,12 +60,15 @@ function World({ p, a, onSave, onClose }) {
   const [i, setI] = useState(0);
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [saveErr, setSaveErr] = useState('');
   // answers that apply: a hidden question's answer (and its follow-ups') is dropped, so they are not shown or saved
   const merged = liveAnswers(qsOf(p), { ...a, ...draft });
-  // Only what is still unanswered, unless the teen asks to edit; D01–D03/D06 belong to registration.
+  // Only what is still unanswered, unless the teen asks to edit; D01–D03/D06 belong to registration. A complete
+  // world opens on its end screen ("Edit my answers") instead of asking the optional questions skipped before.
+  const complete = progress(p, a).complete;
   const list = useMemo(
-    () => qsOf(p).filter((q) => !['D01', 'D02', 'D03', 'D06'].includes(q.n) && (edit || !has(a[q.n]))),
-    [p, a, edit]
+    () => qsOf(p).filter((q) => !REGISTRATION.includes(q.n) && (edit || (!complete && !answered(q, a)))),
+    [p, a, edit, complete]
   );
   const shown = list.filter((q) => isShown(q, merged));
   const q = shown[i];
@@ -62,9 +76,12 @@ function World({ p, a, onSave, onClose }) {
   const set = (k, v) => setDraft((d) => ({ ...d, [k]: v }));
   const save = async () => {
     setSaving(true);
+    setSaveErr('');
     // only answers that still apply (a follow-up of a hidden question is not saved)
-    await onSave(Object.fromEntries(Object.entries(draft).filter(([k]) => k in merged)));
+    const ok = await onSave(Object.fromEntries(Object.entries(draft).filter(([k]) => k in merged)));
     setSaving(false);
+    // a failed save keeps the world open with the answers, instead of closing as if it had worked
+    if (!ok) return setSaveErr('We couldn’t save your answers. Check your connection and press Save again.');
     playSuccess();
     onClose();
   };
@@ -86,6 +103,11 @@ function World({ p, a, onSave, onClose }) {
         {!q ? (
           <div className="tpr-world-end">
             <p>{shown.length ? 'All answered in this world.' : 'Nothing new to answer here. We never ask twice.'}</p>
+            {saveErr && (
+              <p className="field-error" role="alert">
+                {saveErr}
+              </p>
+            )}
             <div className="tpr-actions">
               {!edit && (
                 <button type="button" className="tpr-btn is-ghost" onClick={() => { setEdit(true); setI(0); }}>
@@ -115,6 +137,11 @@ function World({ p, a, onSave, onClose }) {
                 </p>
               )}
             </div>
+            {saveErr && (
+              <p className="field-error" role="alert">
+                {saveErr}
+              </p>
+            )}
             <div className="tpr-actions">
               {i > 0 && (
                 <button type="button" className="tpr-btn is-ghost" onClick={() => setI(i - 1)}>
@@ -174,10 +201,16 @@ export default function TeenProfile() {
   }, []);
 
   const a = d?.answers || {};
+  // Resolves true once the server has the answers (issue #69: a failed save used to look like a success).
   const saveAnswers = async (draft) => {
-    const answers = Object.fromEntries(Object.entries(draft).filter(([, v]) => has(v)));
-    if (!ENV.DEMO_MODE) await api.put('/api/v1/user/teen-profile', { answers }).catch(() => null);
+    const answers = Object.fromEntries(Object.entries(draft).filter(([k, v]) => has(v) && !REGISTRATION.includes(k)));
+    if (!Object.keys(answers).length) return true;
+    if (!ENV.DEMO_MODE) {
+      const r = await api.put('/api/v1/user/teen-profile', { answers }).catch(() => null);
+      if (r?.status !== 'success') return false;
+    }
     setD((x) => ({ ...x, answers: { ...x.answers, ...answers } }));
+    return true;
   };
   const savePhone = async () => {
     if (phone.phone && phoneError(phone.dial, phone.phone)) return setPhoneMsg(phoneError(phone.dial, phone.phone));
@@ -309,7 +342,7 @@ export default function TeenProfile() {
         <div className="tpr-worlds">
           {MINOR_PROFILES.map((p, k) => {
             const pr = totals[k];
-            const done = pr.total && pr.done >= pr.total;
+            const done = pr.complete;
             return (
               <button key={p.id} type="button" className={`tpr-tile ${done ? 'is-done' : ''}`} style={{ '--i': k, '--p': pr.total ? pr.done / pr.total : 0 }} onClick={() => setOpen(p)}>
                 <span className="tpr-tile-ring" aria-hidden="true">

@@ -295,7 +295,7 @@ edit the `meta` block in `react/src/emails/*.jsx` and re-run
 
 **Call to action**
 
-- Primary: **Yes, confirm this change** → `auth/change-email?confcode=…`
+- Primary: **Yes, confirm this change** → `change-email/?confcode=…`
 
 **Why this was sent** (shown in the footer)
 
@@ -327,7 +327,7 @@ edit the `meta` block in `react/src/emails/*.jsx` and re-run
 
 **Call to action**
 
-- Primary: **Verify this address** → `auth/change-email?updatecode=…`
+- Primary: **Verify this address** → `change-email/?updatecode=…`
 
 **Why this was sent** (shown in the footer)
 

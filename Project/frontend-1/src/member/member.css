@@ -3233,3 +3233,23 @@ html.is-member.mb-locked .rate-gem {
     bottom: calc(76px + env(safe-area-inset-bottom) + 66px + 14px + 54px + 26px);
   }
 }
+
+/* Settings > Account & security: ID note under the email change (issue #67) */
+.mb-email-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--mb-text);
+  background: var(--mb-warning-soft, rgba(245, 158, 11, 0.12));
+  border: 1px solid color-mix(in srgb, var(--mb-warning, #f59e0b) 35%, transparent);
+}
+.mb-email-note svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--mb-warning, #b45309);
+}

@@ -84,8 +84,8 @@ export const url = {
   /** reset-password.liquid */
   reset:       () => `${http()}/auth/password?user=${u.idRaw()}&code=${tok.otpRaw()}`,
   parent:      () => `${https()}/parent-consent/?user=${u.idRaw()}&code=${tok.otpRaw()}`,
-  changeConf:  () => `${https()}/auth/change-email?confcode=${tok.tokenRaw()}`,
-  changeUpd:   () => `${https()}/auth/change-email?updatecode=${tok.tokenRaw()}`,
+  changeConf:  () => `${https()}/change-email/?confcode=${tok.tokenRaw()}`,
+  changeUpd:   () => `${https()}/change-email/?updatecode=${tok.tokenRaw()}`,
   /** welcome.liquid */
   login:       () => `${http()}/?login`,
   home:        () => https(),

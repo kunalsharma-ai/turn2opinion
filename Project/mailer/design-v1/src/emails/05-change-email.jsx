@@ -16,7 +16,7 @@ export const meta = {
   subjects: ['Confirm the email change on your Turn2Opinion account', '{{ user.name.first }}, was this you? Confirm your email change', 'Action needed: confirm your new email address'],
   subjectsSample: ['Confirm the email change on your Turn2Opinion account', 'Aarav, was this you? Confirm your email change', 'Action needed: confirm your new email address'],
   preheader: 'Someone asked to move your account to a new address. Confirm only if it was you.',
-  cta: { label: 'Yes, confirm this change', dest: 'auth/change-email?confcode=…' },
+  cta: { label: 'Yes, confirm this change', dest: 'change-email/?confcode=…' },
   reason: 'You are receiving this because a change of email address was requested on your account.',
 };
 
