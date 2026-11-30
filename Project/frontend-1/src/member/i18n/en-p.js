@@ -169,6 +169,7 @@ export default {
   'svp.c.rewards': 'Rewards',
   'svp.c.feedback': 'Survey Feedback',
   'svp.st.complete': 'Complete',
+  'svp.kind.profile': 'Profile survey',
   'svp.st.terminate': 'Screened out',
   'svp.st.overquota': 'Over quota',
   'svp.st.dropout': 'Dropout',
