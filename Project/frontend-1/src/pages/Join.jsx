@@ -55,7 +55,7 @@ import { ageRoute, apiGender, maskEmail, TEEN_REG_CONSENT_VERSION, TEEN_STATEMEN
 const emailCheck = {
   validateDomain: async (v) => {
     try {
-      const r = await api.post('/api/v1/validator/email', { email: v });
+      const r = await api.post('/api/v1/validator/email', { email: v }, { timeoutMs: 8000 });
       return r?.valid === false ? false : true;
     } catch {
       return true; // a network failure must not block sign-up: the server checks again
@@ -63,7 +63,7 @@ const emailCheck = {
   },
   checkDuplicate: async (v) => {
     try {
-      const { data } = await api.post('/api/v1/user/check', { mail: v });
+      const { data } = await api.post('/api/v1/user/check', { mail: v }, { timeoutMs: 8000 });
       return !isNaN(data) && data <= 0;
     } catch {
       return true;
@@ -570,8 +570,14 @@ export default function Join() {
   const [receipt, setReceipt] = useState(null); // Teen: who consented and when
   const formRef = useRef(null);
   const restored = useRef(false);
+  // the sign-up request is in flight: a second press (or Enter) must not send it twice
+  const sending = useRef(false);
+  // the last attempt lost its connection, so the server may already have the request
+  const uncertain = useRef(false);
 
   const teen = f.type === 'minor';
+  // the Teen "Create my password" link from the email sent after the guardian's consent
+  const isTeenActivation = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('activate') === '1';
   const journey = teen ? 'teen' : f.type === 'pro' ? 'pro' : 'consumer';
   const lastStep = teen ? 2 : 0;
   const age = ageOn(f.dob);
@@ -665,35 +671,67 @@ export default function Join() {
     const code = q.get('code');
     const sig = q.get('s') || '';
     if (!(user && code)) return;
-    setState('checking');
-    (async () => {
-      try {
-        const resp = await api.post(`/api/v1/user/${user}`, { channel: 'email', code, s: sig });
-        if (resp?.status !== 'success') return setState('link-used');
-        const u = resp.data || {};
-        const isTeenAccount = u.category === 'minor' || isTeenAge(ageOn(String(u.dob || '').slice(0, 10)));
-        setF((p) => ({
-          ...p,
-          firstName: u.name?.first ?? p.firstName,
-          middleName: u.name?.middle ?? p.middleName,
-          lastName: u.name?.last ?? p.lastName,
-          email: u.mail ?? p.email,
-          dob: u.dob ? String(u.dob).slice(0, 10) : p.dob,
-          gender: u.gender ?? p.gender,
-          type: isTeenAccount ? 'minor' : u.category === 'b2b' ? 'pro' : 'consumer',
-          parent: u.parent ? { ...p.parent, email: u.parent.email || '', first: u.parent.name?.first || '' } : p.parent
-        }));
-        if (isTeenAccount) {
-          const approved = u.parent?.consent === true || u.parent?.consentStatus === 'approved';
-          if (u.parent?.email && !approved) return setState('teen-waiting');
-        }
-        setLink({ user, code, sig, teen: isTeenAccount, category: u.category });
-        setState('idle');
-      } catch {
-        setState('link-used');
-      }
-    })();
+    checkLink(user, code, sig);
   }, []);
+
+  // Checks the email link. Only a real "Link Expired" from the API shows "no longer valid": a dropped
+  // connection, a timeout or a rate limit used to show it too, so a good link looked expired on the
+  // first click and worked on the second. Checking never uses the link up.
+  const checkLink = async (user, code, sig) => {
+    setState('checking');
+    setMsg('');
+    let resp = null;
+    let offline = false;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        resp = await api.post(`/api/v1/user/${user}`, { channel: 'email', code, s: sig }, { timeoutMs: 20000 });
+        offline = false;
+        break;
+      } catch {
+        offline = true;
+        // one quiet retry for a flaky connection
+        if (attempt === 0) await new Promise((r) => setTimeout(r, 1500));
+      }
+    }
+    try {
+      if (offline) {
+        setMsg('We couldn’t check your link because the connection dropped. Your link has not been used. Check your internet and try again.');
+        return setState('link-retry');
+      }
+      if (resp?.status !== 'success') {
+        const m = typeof resp?.message === 'string' ? resp.message : '';
+        if (/too many/i.test(m)) {
+          setMsg(m);
+          return setState('link-retry');
+        }
+        if (/expired|closed|invalid/i.test(m)) return setState('link-used');
+        setMsg('We couldn’t check your link just now. Your link has not been used. Please try again in a moment.');
+        return setState('link-retry');
+      }
+      const u = resp.data || {};
+      const isTeenAccount = u.category === 'minor' || isTeenAge(ageOn(String(u.dob || '').slice(0, 10)));
+      setF((p) => ({
+        ...p,
+        firstName: u.name?.first ?? p.firstName,
+        middleName: u.name?.middle ?? p.middleName,
+        lastName: u.name?.last ?? p.lastName,
+        email: u.mail ?? p.email,
+        dob: u.dob ? String(u.dob).slice(0, 10) : p.dob,
+        gender: u.gender ?? p.gender,
+        type: isTeenAccount ? 'minor' : u.category === 'b2b' ? 'pro' : 'consumer',
+        parent: u.parent ? { ...p.parent, email: u.parent.email || '', first: u.parent.name?.first || '' } : p.parent
+      }));
+      if (isTeenAccount) {
+        const approved = u.parent?.consent === true || u.parent?.consentStatus === 'approved';
+        if (u.parent?.email && !approved) return setState('teen-waiting');
+      }
+      setLink({ user, code, sig, teen: isTeenAccount, category: u.category });
+      setState('idle');
+    } catch {
+      setMsg('We couldn’t check your link just now. Your link has not been used. Please try again.');
+      setState('link-retry');
+    }
+  };
 
   useEffect(() => {
     track('sign_up_start');
@@ -785,6 +823,13 @@ export default function Join() {
       if (Object.keys(validate(s, f)).length) return goStep(s);
     }
     if (isTeenAge(age) && !teen) return onDob(f.dob);
+    if (sending.current) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setState('error');
+      setMsg('You’re offline. Nothing was sent. Your details are still here: reconnect to the internet and press the button again.');
+      return;
+    }
+    sending.current = true;
     setState('sending');
     setMsg('');
     // Location (every panel), the optional Professional work answers, and contact channels go with
@@ -844,7 +889,9 @@ export default function Join() {
       captcha: captchaPayload(captcha)
     };
     try {
-      const res = await api.put('/api/v1/user', body);
+      const res = await api.put('/api/v1/user', body, { timeoutMs: 30000 });
+      const wasUncertain = uncertain.current;
+      uncertain.current = false;
       if (res?.status === 'success' && teen) setTeenSent({ ref: res.data?.ref, parentMasked: res.data?.parentMasked || maskEmail(p.email) });
       if (res?.status === 'success') {
         try {
@@ -868,16 +915,31 @@ export default function Join() {
       }
       if (/duplicate|already/i.test(m)) {
         setDuplicate(true);
-        setMsg('This email is already registered.');
+        setMsg(
+          wasUncertain
+            ? teen
+              ? 'Your earlier try reached us before the connection dropped, so your request is already saved. Check your inbox for our confirmation, and ask your parent or guardian to look for our email. You can ask us to email them again from the login page.'
+              : 'Your earlier try reached us before the connection dropped, so your account is already saved. Check your inbox for the account link, or send it again below.'
+            : 'This email is already registered.'
+        );
         setState('idle');
         return;
       }
       setState('error');
       setMsg(m);
-    } catch {
+    } catch (err) {
       resetCaptcha();
       setState('error');
-      setMsg('Unable to send your details. Please try again.');
+      if (err?.network) {
+        uncertain.current = true;
+        setMsg(
+          err.network === 'timeout'
+            ? 'The connection is too slow and we didn’t get an answer in time. Your details are still here. Check your internet, type the new code and press the button again.'
+            : 'We couldn’t reach Turn2Opinion because the connection dropped. Your details are still here. Check your internet, type the new code and press the button again.'
+        );
+      } else setMsg('Unable to send your details. Please try again.');
+    } finally {
+      sending.current = false;
     }
   };
 
@@ -1021,10 +1083,34 @@ export default function Join() {
         <p>One moment.</p>
       </Done>
     );
+  if (state === 'link-retry')
+    return (
+      <Done icon="refresh" title="We couldn’t check your link">
+        <p role="alert">{msg || 'The connection dropped. Your link has not been used. Please try again.'}</p>
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={() => {
+            const q = new URLSearchParams(window.location.search);
+            checkLink(q.get('user'), q.get('code'), q.get('s') || '');
+          }}
+        >
+          <Icon name="refresh" size={18} /> Try again
+        </button>
+      </Done>
+    );
   if (state === 'link-used')
     return (
       <Done icon="clock" title="This link is no longer valid">
-        <p>It has already been used or it has expired. If you already created your account, log in. Otherwise ask for a new email below.</p>
+        <p>
+          {isTeenActivation
+            ? 'It has already been used, or a newer link was sent after it. Use the newest “Create my password” email, or type your email below and we’ll send a fresh one.'
+            : 'It has already been used or it has expired. If you already created your account, log in. Otherwise ask for a new email below.'}
+        </p>
+        <label className="link-used-email">
+          <span>Your email address</span>
+          <input type="email" autoComplete="email" value={f.email} onChange={(e) => set('email', e.target.value)} placeholder="you@example.com" />
+        </label>
         <ResendVerify email={f.email} compact />
         <Link to="/login/" className="btn btn-primary">
           Log in

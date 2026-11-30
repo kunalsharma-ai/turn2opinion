@@ -98,11 +98,13 @@ export default function AccountSetup({ user, code, sig, firstName = '', lastName
       resetCaptcha();
       if (isCaptchaError(m)) setCaptchaErr(m);
       else if (/consent/i.test(m)) onTeenWaiting?.();
-      else if (/expired|invalid link|link/i.test(m)) onLinkUsed?.();
+      else if (/too many/i.test(m)) setMsg(m);
+      else if (/expired|invalid link/i.test(m)) onLinkUsed?.();
       else setMsg(m);
-    } catch {
+    } catch (err) {
       resetCaptcha();
-      setMsg('Unable to reach the server. Please try again.');
+      // the link is not used up by a failed try: say so, so nobody thinks it has expired
+      setMsg(err?.network ? 'The connection dropped before we got an answer. Your link still works: check your internet, type the new code and press the button again.' : 'Unable to reach the server. Please try again.');
     } finally {
       setBusy(false);
     }

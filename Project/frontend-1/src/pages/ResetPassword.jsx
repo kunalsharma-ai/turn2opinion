@@ -31,6 +31,8 @@ const code = qs.get('code');
     const res = await api.patch('/api/v1/user', {
         userID,
         emailOTP: code,
+        // Teen reset links are signed
+        ...(qs.get('s') ? { sig: qs.get('s') } : {}),
         password: pw,
         confirmPassword: cpw
         });

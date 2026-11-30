@@ -9,6 +9,12 @@ class OTPController extends CrudController {
     return await otp.generateOTP(user, channel, origin, validFor);
   }
 
+  /** The member's live (unexpired) code for this channel and site, or null. Reading it never uses it up. */
+  async current(user, channel, origin) {
+    const otp = await otpModel.findOne({ user, channel, origin });
+    return otp && !(otp.expiresAt < new Date()) ? otp : null;
+  }
+
   // A code is good for 5 wrong guesses: then it is deleted and the member asks for a new one. Without this, a bot
   // could try every 6-digit code against someone's set-password or reset link.
   async verify(user, channel, origin, code) {

@@ -108,6 +108,48 @@ async function sendParentOnboarding(req, user, template = "minor", subject) {
     return otp;
 }
 
+// ---------- the Teen's own "Create my password" link ----------
+// One link per Teen. If a live one exists it is sent again rather than replaced: a new code would make the
+// link in the earlier email say "expired" (double consent submit, "send the email again", the 60-second
+// cooldown that used to leave a second email with an empty link).
+async function teenActivationOtp(req, user) {
+    const origin = user.origin || req.origin;
+    let otp = await otpController.current(user._id, "email", origin);
+    if (otp) return otp;
+    try {
+        otp = await otpController.generate(user._id, "email", origin, TEEN_LINK_MS);
+    } catch (e) {
+        // two requests at once: the other one created it (unique index)
+        otp = null;
+    }
+    if (!otp || otp.cooldown) otp = await otpController.current(user._id, "email", origin);
+    return otp && otp.code ? otp : null;
+}
+async function sendTeenActivation(req, user) {
+    const otp = await teenActivationOtp(req, user);
+    const link = linkFor(user._id, "email", otp);
+    await teenMail(req, user?.mail, "minor-permitted-child", `${brand()}: your ${user.parent?.relation === "guardian" ? "guardian" : user.parent?.relation || "parent"} said yes. Create your password`, teenMailData(req, user, {
+        otp: link,
+        activate: link ? `${siteOf(req, user)}/join/teen/?user=${user._id}&code=${link.code}&s=${link.sig}&activate=1` : null
+    }));
+    return link;
+}
+/** "Send the email again" for a Teen account: never the adult email with an unsigned code (it could not work
+ * for a Teen, and it replaced the real link). Before consent: the guardian's form again. After: the password link. */
+async function resendForTeen(req, found) {
+    const user = Mutate(await userController.read(found._id));
+    if (!user || !isTeenUser(user) || !user.parent?.email) return null;
+    if (user.isVerified?.email === "verified") return { message: "Your account is already active. Please log in.", data: [] };
+    if (consentApproved(user)) {
+        await sendTeenActivation(req, user);
+        return { message: "We’ve emailed your “Create my password” link again. Use the newest email.", data: [] };
+    }
+    if (["declined", "cancelled", "withdrawn"].includes(user.parent.consentStatus)) return { message: "This Teen registration is closed.", data: [] };
+    const otp = await sendParentOnboarding(req, user);
+    if (otp?.cooldown) throw new Error(`Please wait ${otp.remaining} seconds before requesting another email.`);
+    return { message: "Your account switches on after your parent or guardian says yes. We’ve emailed them the form again.", data: [] };
+}
+
 /** Verify a guardian link (code + signature) and return the teen record, or throw "Link Expired". */
 async function guardianLink(req, id, body = req.body) {
     const otp = await otpController.verify(id, "parent-consent", req.origin, body.code);
@@ -570,6 +612,9 @@ router
                     };
                 }
 
+                const teenReply = await resendForTeen(req, data);
+                if (teenReply) return teenReply;
+
                 // already varified check
                 if (data.emailVerified) {
                     return {
@@ -860,18 +905,12 @@ router
                 // Onboarding completion to the guardian.
                 await teenMail(req, user?.parent?.email, "minor-permitted-parent", `${brand()}: onboarding complete for ${user?.name?.first || "your teen"}`, teenMailData(req, user, { record }));
 
-                // The teen has no password yet: a one-time, signed, time-limited link to create it.
-                let activation = null;
-                if (user?.isVerified?.email !== "verified") {
-                    activation = await otpController.generate(user._id, "email", user.origin || req.origin, TEEN_LINK_MS);
-                    if (activation?.cooldown) activation = null;
-                }
-                const link = linkFor(user._id, "email", activation);
-                await teenMail(req, user?.mail, "minor-permitted-child", `${brand()}: your ${user.parent?.relation === "guardian" ? "guardian" : user.parent?.relation || "parent"} said yes. Create your password`, teenMailData(req, user, {
-                    otp: link,
-                    activate: link ? `${siteOf(req, user)}/join/teen/?user=${user._id}&code=${link.code}&s=${link.sig}&activate=1` : null
-                }));
+                // The teen has no password yet: a one-time, signed, time-limited link to create it. The guardian's
+                // link is used up first, so a second consent submit (double click, retry) stops at "Link Expired"
+                // instead of sending the teen a second email.
                 await otpController.delete(otp._id);
+                let activation = null;
+                if (user?.isVerified?.email !== "verified") activation = await sendTeenActivation(req, user);
                 return { message: "Permission recorded.", data: { registrationStatus: activation ? "account-activation-pending" : "account-active", ref: registrationRef(user), teenMasked: maskEmail(user.mail), consentVersion: GUARDIAN_TERMS_VERSION, acceptedAt: now } };
             },
             userController
@@ -1122,7 +1161,9 @@ router
                 // Public (the "resend verification e-mail" button). It never returns the member's record.
                 let message = req.body.action;
                 let data = await userController.read(req.params.id);
-                if (req.body.action === "resend-otp") {
+                if (req.body.action === "resend-otp" && data) {
+                    const teenReply = await resendForTeen(req, data);
+                    if (teenReply) return { ...teenReply, data: [] };
                     let otp = await otpController.generate(
                         data._id,
                         "email",
