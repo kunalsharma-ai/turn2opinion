@@ -15,13 +15,36 @@ export const PROFILE_REWARD = "profile";
 // so it is just as idempotent, and never above the segment's quality scale.
 export const QUALITY_PER_PROFILE = 1;
 
+// Points for a finished profile. Primary profiles (Basic, Educational, Financial, Professional, or Profile.primary)
+// keep their own Profile.points (default 50). Every other profile is offered to members as a survey card
+// (Kunal, 2026-11-30): a short one (under 15 questions) earns 50, a long one (15 or more questions) earns 70.
+export const PRIMARY_SLUGS = ["basic", "educational", "financial", "professional"];
+export const SHORT_PROFILE_POINTS = 50;
+export const HIGH_PROFILE_POINTS = 70;
+export const HIGH_PROFILE_MIN_QUESTIONS = 15;
+export const isPrimaryProfile = (p) => (typeof p?.primary === "boolean" ? p.primary : PRIMARY_SLUGS.includes(String(p?.slug || "").toLowerCase()));
+/** Questions a member is asked in a profile: pages are [title, question, ...]; each question once (the WhatsApp copy
+ *  of the phone is never asked). The same count the member area shows on the card. */
+export function profileQuestionCount(p) {
+    const names = new Set();
+    for (const pg of Array.isArray(p?.pages) ? p.pages : []) {
+        if (!Array.isArray(pg)) continue;
+        pg.slice(1).forEach((n) => n && n !== "alternate-phone-whatsapp" && names.add(n));
+    }
+    return names.size;
+}
+export function profileRewardPoints(p) {
+    if (isPrimaryProfile(p)) return Math.max(0, Math.round(Number(p?.points ?? 50) || 0));
+    return profileQuestionCount(p) >= HIGH_PROFILE_MIN_QUESTIONS ? HIGH_PROFILE_POINTS : SHORT_PROFILE_POINTS;
+}
+
 /** Profiles at 100% that have no reward yet. */
 export function profilesToCredit(profiles = [], status = {}, creditedSlugs = []) {
     const done = new Set(creditedSlugs.map(String));
     return profiles
         .filter((p) => p && p.slug && !done.has(String(p.slug)))
         .filter((p) => Number(status?.[p.slug]) >= 100)
-        .map((p) => ({ slug: String(p.slug), name: p.name || p.slug, points: Math.max(0, Math.round(Number(p.points ?? 50) || 0)) }))
+        .map((p) => ({ slug: String(p.slug), name: p.name || p.slug, points: profileRewardPoints(p) }))
         .filter((p) => p.points > 0);
 }
 

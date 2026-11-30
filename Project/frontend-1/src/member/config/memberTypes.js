@@ -61,6 +61,12 @@ export const LAYOUT = {
 // (Profile.sortOrder), never alphabetically. Until all primary profiles are complete, every other
 // profile and every survey stays locked; then they all unlock together.
 export const PRIMARY_SLUGS = ['basic', 'educational', 'financial', 'professional'];
+// Every other profile is offered on the Surveys page as a survey card (Kunal, 2026-11-30): under 15 questions is a
+// "Short" one worth 50 points, 15 or more questions is a "High reward" one worth 70. The server credits the same
+// (backend utils/profileRewards.js profileRewardPoints). Primary profiles keep their own Profile.points.
+export const SHORT_PROFILE_POINTS = 50;
+export const HIGH_PROFILE_POINTS = 70;
+export const HIGH_PROFILE_MIN_QUESTIONS = 15;
 // kept for older imports: the slugs that count as primary when the API sends no flag
 export const ABOUT_YOU = PRIMARY_SLUGS;
 

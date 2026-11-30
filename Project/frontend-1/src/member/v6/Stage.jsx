@@ -21,6 +21,9 @@ import Flow from './components/Flow.jsx';
 import { installClickSounds } from './lib/uisound.js';
 import LockedPopup from './components/LockedPopup.jsx';
 import Celebration from './components/Celebration.jsx';
+import AllUnlocked from './components/AllUnlocked.jsx';
+import { useRouter } from '../../router/Router.jsx';
+import { ROUTES } from '../config/memberTypes.js';
 
 const WORLDS = typeof document !== 'undefined' ? themeCSS() : '';
 
@@ -39,6 +42,8 @@ export function useStage(allProfiles) {
   const [locked, setLocked] = useState(null);
   const [party, setParty] = useState(null);
   const [partyPts, setPartyPts] = useState(0);
+  // the last primary profile was just finished: "all profiles complete, all surveys unlocked" (shown once)
+  const [allDone, setAllDone] = useState(false);
   const top = useRef(null);
 
   useEffect(() => {
@@ -80,7 +85,9 @@ export function useStage(allProfiles) {
       const i = view.i;
       const x = items[i];
       // show it as complete straight away; the reload below brings the server's numbers
+      const wasAbout = stateOf().aboutDone;
       if (x) Object.assign(x.src, { completion: 100, started: true });
+      if (first && x && x.tier === 'primary' && !wasAbout && stateOf().aboutDone) setAllDone(true);
       reload('profiles');
       reload('points');
       refreshMe?.();
@@ -105,7 +112,7 @@ export function useStage(allProfiles) {
     toast(mt('qz.savedPartial'));
   }, [items, reload, toast, toTop, view.i]);
 
-  return { me, items, state, view, setView, open, openSlug, home, savedPartial, locked, setLocked, party, partyPts, setParty, goKingdom, profileDone, top, about, topics };
+  return { me, items, state, view, setView, open, openSlug, home, savedPartial, allDone, setAllDone, locked, setLocked, party, partyPts, setParty, goKingdom, profileDone, top, about, topics };
 }
 
 /** The #t2o root: children are the hub; the flow replaces them while a profile is open. */
@@ -114,7 +121,9 @@ export function Stage({ s, className = '', children, renderSurvey }) {
   useEffect(() => installClickSounds(s.top.current), [s.top]);
   const x = s.view.name === 'flow' ? s.items[s.view.i] : null;
   const world = x ? themeId(x.p) : s.view.name === 'survey' ? 'rewards' : 'brand';
-  const nx = s.party != null ? nextItem() : null;
+  // after the last primary profile the "all unlocked" popup takes over (it leads to the Surveys page)
+  const nx = s.party != null && !s.allDone ? nextItem() : null;
+  const { navigate } = useRouter();
   return (
     <div id="t2o" ref={s.top} className={'t2o v-' + s.view.name + ' ' + className} data-t={world}>
       <style>{WORLDS}</style>
@@ -151,6 +160,16 @@ export function Stage({ s, className = '', children, renderSurvey }) {
           onNext={(i) => {
             s.setParty(null);
             s.open(i);
+          }}
+        />
+      )}
+      {s.allDone && s.party == null && (
+        <AllUnlocked
+          onClose={() => s.setAllDone(false)}
+          onGo={() => {
+            s.setAllDone(false);
+            s.home();
+            navigate(ROUTES.surveys.path);
           }}
         />
       )}

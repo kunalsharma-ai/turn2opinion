@@ -6,7 +6,7 @@
 // field, only this file changes.
 import { api } from '../../utils/api.js';
 import { ENV } from '../../config/env.js';
-import { memberTypeOf, PRIMARY_SLUGS } from '../config/memberTypes.js';
+import { memberTypeOf, PRIMARY_SLUGS, SHORT_PROFILE_POINTS, HIGH_PROFILE_POINTS, HIGH_PROFILE_MIN_QUESTIONS } from '../config/memberTypes.js';
 import { demoPrefs, demoSection, demoSurveyDone } from './demo.js';
 import { demoAnswers, demoCreditProfiles, demoLastSurvey, demoOptions, demoQuestion, demoSave, demoStartSurvey } from './demoQuestions.js';
 import { announceReward } from './rewardBus.js';
@@ -113,16 +113,18 @@ export function adaptProfiles(list) {
     // each question once (the bank sometimes lists one twice), and never the WhatsApp copy of the phone,
     // which the question flow does not ask: the same count the flow's "Question n of N" starts from
     const questions = new Set(pages.flatMap((pg) => pg.slice(1)).filter((n) => n && n !== 'alternate-phone-whatsapp')).size;
+    const primary = isPrimaryProfile(p);
     return {
       slug: p.slug,
       name: title(p.name || p.slug),
-      primary: isPrimaryProfile(p),
+      primary,
       sortOrder: orderOf(p),
       completion: Math.min(100, Math.max(0, num(p.status, -1))),
       started: num(p.status, -1) >= 0,
       group: p.group || p.section || '',
       icon: p.icon || '',
-      points: num(p.points, 50) || 50,
+      // primary profiles carry their own points; every other one is a survey card: 50 (short) or 70 (15+ questions)
+      points: primary ? num(p.points, 50) || 50 : questions >= HIGH_PROFILE_MIN_QUESTIONS ? HIGH_PROFILE_POINTS : SHORT_PROFILE_POINTS,
       pages,
       questions,
       minutes: questions ? Math.max(1, Math.round(questions / 7)) : 0

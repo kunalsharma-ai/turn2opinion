@@ -2,12 +2,11 @@
 //   1. Hero greeting with the Opinion Galaxy
 //   2. The member's reward world (Consumer Opinion Kingdom, Professional Insight Observatory, Teen Quest
 //      Islands): one building/star/island per profile, treasury (real points + quality), badges
-//   3. About you · Profiles: Basic, Educational, Finance, Health (complete these first)
+//   3. About you · Profiles: the primary profiles (Basic, Educational, Financial, Professional), in sort order
 //   4. Parent & guardian (Teen members only)
-//   5. Incomplete (pick up where you left off)
-//   6. All other profiles: black & white and locked until every About-you profile is complete,
-//      then all unlocked together (issue #47).
-// No surveys are shown here: real surveys live only on /member/surveys/.
+//   5. Completed profiles: other profiles the member finished as survey cards on /member/surveys/
+//      (Kunal, 2026-11-30: only the four primary profiles live here; the rest are taken as surveys)
+// Unfinished other profiles and real surveys are on /member/surveys/.
 // Questions, answers and saving are the member area's (see v6/questions.js and v6/components/Flow.jsx).
 import { useEffect, useState } from 'react';
 import { useDash, XError } from '../components/Sections.jsx';
@@ -24,6 +23,7 @@ import { reducedMotion } from '../v6/lib/fx.js';
 import { readAnchor, clearAnchor } from './anchor.js';
 import { GuardianProfiles } from '../components/GuardianProfiles.jsx';
 import { useMe } from '../data/MemberData.jsx';
+import { MLink } from '../components/ui.jsx';
 
 export function ProfilesPage() {
   const d = useDash();
@@ -61,10 +61,8 @@ function Hub({ s, d }) {
   const topics = items.filter((x) => x.tier === 'other');
   const st = (x) => state.map.get(x.i) || { st: 'locked', pct: 0 };
   const aboutDone = profiles.filter((x) => st(x).st === 'done').length;
-  const incomplete = items.filter((x) => st(x).st === 'prog');
-  // "All other profiles" lists the rest; ones already shown under Incomplete are not repeated
-  const others = topics.filter((x) => st(x).st !== 'prog');
-  const othersDone = topics.filter((x) => st(x).st === 'done').length;
+  // other profiles live on the Surveys page as survey cards; the completed ones are listed here
+  const done = topics.filter((x) => st(x).st === 'done');
   const nx = state.nextAbout || state.nextOther;
   const next = nx ? { ...nx, started: st(nx).st === 'prog' } : null;
   const pts = d.points?.total ?? 0;
@@ -102,65 +100,37 @@ function Hub({ s, d }) {
 
       {teen && <GuardianProfiles />}
 
-      <section className="sec6 sec-inc" aria-labelledby="h-inc">
-        <header className="sec6-h">
-          <span className="sec6-ic" aria-hidden="true">⏳</span>
-          <div>
-            <h2 id="h-inc">{t('v6_inc_title')}</h2>
-            <p>{incomplete.length ? t('v6_inc_sub') : t('v6_inc_empty')}</p>
-          </div>
-          <span className="sec6-count">{nf(incomplete.length)}</span>
-        </header>
-        {incomplete.length ? (
-          <div className="grid6 g-inc">
-            {incomplete.map((x) => (
-              <ItemCard key={x.slug} x={x} st={st(x)} onOpen={s.open} onLocked={s.setLocked} />
-            ))}
-          </div>
-        ) : !loading ? (
-          <div className="inc-empty">
-            <span className="ie-e" aria-hidden="true">🧭</span>
-            <p>{next ? t('v6_inc_hint', { name: next.p.n }) : t('v6_all_done')}</p>
-            {next && (
-              <button type="button" className="btn6 primary" onClick={() => s.open(next.i)}>
-                {t('v6_go')}
-                <Icon n="arrow-r" />
-              </button>
-            )}
-          </div>
-        ) : null}
-      </section>
-
-      {(loading || topics.length > 0) && (
-        <section className={'sec6 sec-surveys sec-others' + (state.aboutDone ? ' unlocked' : ' sealed')} aria-labelledby="h-others">
+      {/* Every other profile is taken as a survey card on /member/surveys/; once complete it moves here. */}
+      {done.length > 0 && (
+        <section className="sec6 sec-done" aria-labelledby="h-done">
           <header className="sec6-h">
-            <span className="sec6-ic" aria-hidden="true">{state.aboutDone ? '🗂️' : '🔒'}</span>
+            <span className="sec6-ic" aria-hidden="true">🏅</span>
             <div>
-              <h2 id="h-others">{t('v6_others_title')}</h2>
-              <p>{state.aboutDone ? t('v6_others_sub_open') : t('v6_others_sub_locked')}</p>
+              <h2 id="h-done">{t('v6_done_title')}</h2>
+              <p>{t('v6_done_sub')}</p>
             </div>
-            <span className="sec6-count">
-              {nf(othersDone)}/{nf(topics.length)}
-            </span>
+            <span className="sec6-count">{nf(done.length)}</span>
           </header>
-          {!loading && !state.aboutDone && (
-            <div className="seal-banner" role="note">
-              <span className="sb-lock" aria-hidden="true">🔐</span>
-              <span>{t('v6_others_banner', { n: profiles.length - aboutDone })}</span>
-            </div>
-          )}
-          <div className="grid6 g-surveys">
-            {loading
-              ? [0, 1, 2, 3].map((k) => <span key={k} className="icard skel6 dk" aria-hidden="true" />)
-              : others.map((x, k) => (all || k < 8 ? <ItemCard key={x.slug} x={x} st={st(x)} onOpen={s.open} onLocked={s.setLocked} /> : null))}
+          <div className="grid6 g-done">
+            {done.map((x, k) => (all || k < 8 ? <ItemCard key={x.slug} x={x} st={st(x)} onOpen={s.open} onLocked={s.setLocked} /> : null))}
           </div>
-          {others.length > 8 && (
+          {done.length > 8 && (
             <button type="button" className="btn6 ghost more6" onClick={() => setAll((v) => !v)} aria-expanded={all}>
-              {all ? t('v6_show_less') : t('v6_show_all', { n: others.length })}
+              {all ? t('v6_show_less') : t('v6_show_all', { n: done.length })}
               <Icon n="chev" />
             </button>
           )}
         </section>
+      )}
+      {!loading && state.aboutDone && (
+        <div className="inc-empty to-surveys">
+          <span className="ie-e" aria-hidden="true">🗝️</span>
+          <p>{t('v6_more_in_surveys')}</p>
+          <MLink to="surveys" className="btn6 primary">
+            {t('v6_go_surveys')}
+            <Icon n="arrow-r" />
+          </MLink>
+        </div>
       )}
       <p className="foot6">
         <Icon n="shield" />
