@@ -16,7 +16,7 @@ import { QualityMeter, ReferralWeb, Vault } from '../components/art.jsx';
 import { ActivityHeatmap, AttentionPractice, BonusBanner, ExpiryNotice, NudgeFriends, QualityReport, ReferralMilestones, SavingsGoal, ScoreBoosters, ScreenOutHelp, ShareKit, TrustedBadge, YearInReview } from '../components/Grow.jsx';
 import { engageOn } from '../data/engage.js';
 import { CharityDonate, Certificates, GemTiers, GiftCards, ReferralLeaderboard } from '../components/Engage.jsx';
-import { ABOUT_YOU, BadgeShelf, XEmpty, XError, XHead, XSkel, useDash } from '../components/Sections.jsx';
+import { BadgeShelf, XEmpty, XError, XHead, XSkel, useDash } from '../components/Sections.jsx';
 
 const money = (pts, rate) => {
   try {
@@ -222,7 +222,7 @@ export function QualityPage() {
   const d = useDash();
   const { score, scale } = d.me.quality;
   const s = d.stats;
-  const about = (d.profiles || []).filter((p) => ABOUT_YOU.includes(p.slug));
+  const about = (d.profiles || []).filter((p) => p.primary);
   const openProfiles = about.filter((p) => p.completion < 100);
   const factors = [
     { id: 'profiles', icon: 'user', value: about.length ? (about.length - openProfiles.length) / about.length : null, text: about.length ? `${about.length - openProfiles.length}/${about.length}` : '—' },

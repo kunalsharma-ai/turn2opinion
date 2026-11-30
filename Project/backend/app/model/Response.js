@@ -43,6 +43,11 @@ export default mongooseModel(
         rating: {
             type: Number,
             default: 3
+        },
+        // this survey's answers ({ questionName: answer }), kept apart from the member's profile answers.
+        // Responses completed before this field existed have none (their answers stayed in the Answer collection).
+        answers: {
+            type: mongoose.Schema.Types.Mixed
         }
     },
     [

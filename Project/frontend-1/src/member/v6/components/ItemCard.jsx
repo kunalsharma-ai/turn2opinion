@@ -24,7 +24,7 @@ export default function ItemCard({ x, st, onOpen, onLocked, big }) {
   const status = s === 'done' ? t('v6_st_done') : s === 'prog' ? t('v6_st_prog', { pct: st.pct }) : locked ? t('v6_st_locked') : t('v6_st_open');
   const cta = s === 'done' ? t('v6_cta_update') : s === 'prog' ? t('v6_cta_continue') : locked ? t('v6_cta_locked') : t('v6_cta_start');
   return (
-    <button type="button" className={`icard k-${x.kind} s-${s}${big ? ' big' : ''}${w.dark ? ' wdark' : ''}`} style={{ '--ca': w.a, '--cb': w.a2, '--cc': w.a3 }}
+    <button type="button" className={`icard k-${x.tier} s-${s}${big ? ' big' : ''}${w.dark ? ' wdark' : ''}`} style={{ '--ca': w.a, '--cb': w.a2, '--cc': w.a3 }}
       onClick={go} onPointerEnter={locked ? undefined : prefetchCore} onFocus={locked ? undefined : prefetchCore}
       aria-label={`${name}. ${status}. ${cta}`} data-snd={locked ? 'lock' : 'open'}>
       <span className="ic-bg" aria-hidden="true"><i className="o1" /><i className="o2" /></span>

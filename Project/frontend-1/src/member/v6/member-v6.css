@@ -690,3 +690,15 @@ html[data-mb-mode='night'] .svp-table thead th {
 #t2o .mcb-o.sel .mcb-box { background: var(--a); border-color: var(--a); color: #fff; }
 #t2o .mcb-box .i { width: 12px; height: 12px; }
 #t2o .cb .cx[hidden] { display: none; }
+
+/* Profile cards: the v6 styles keyed "other" profiles as k-survey; items now carry their tier (k-primary / k-other). */
+#t2o .icard.s-open.k-other { animation: unlockpulse 2.6s ease-in-out infinite; }
+#t2o .icard.s-open.k-other .ic-num { display: none; }
+@media (prefers-reduced-motion: reduce) { #t2o .icard.s-open.k-other { animation: none; } }
+
+/* "Save & close" on a part-filled profile: sits between Back and Continue; on phones it gets its own row. */
+#t2o .nav6 .save-close6 { margin-left: auto; }
+@media (max-width: 640px) {
+  #t2o .nav6 { flex-wrap: wrap; }
+  #t2o .nav6 .save-close6 { order: 3; flex: 1 1 100%; margin-left: 0; }
+}

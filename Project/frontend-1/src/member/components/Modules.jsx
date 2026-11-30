@@ -2,7 +2,7 @@
 // Numbers shown are only ever existing backend values or simple arithmetic on them.
 import { useMemo, useRef, useState } from 'react';
 import { useMe, useSection, profileCompletion, qualityTier } from '../data/MemberData.jsx';
-import { ABOUT_YOU, REFERRAL_STEPS, surveyLink } from '../config/memberTypes.js';
+import { REFERRAL_STEPS, surveyLink } from '../config/memberTypes.js';
 import { feedback } from '../theme/feedback.js';
 import { t, tn, fmt, relTime } from '../i18n/t.js';
 import { Badge, Button, Card, Counter, EmptyState, Icon, MLink, Progress, ProgressRing, Section, Skeleton, Tabs, Tooltip, cx, useToast, prefersReducedMotion } from './ui.jsx';
@@ -192,7 +192,7 @@ export function QualityScoreCard({ detailed }) {
   const [profiles] = useSection('profiles');
   const { score, scale } = me.quality;
   const tier = qualityTier(score, scale);
-  const about = (profiles || []).filter((p) => ABOUT_YOU.includes(p.slug));
+  const about = (profiles || []).filter((p) => p.primary);
   const doneProfiles = about.filter((p) => p.completion >= 100).length;
   const rate = stats && stats.total ? Math.round((stats.complete / stats.total) * 100) : null;
   return (
@@ -495,7 +495,7 @@ export function useAchievements() {
   const [profiles] = useSection('profiles');
   const [refs] = useSection('referrals');
   const [points] = useSection('points');
-  const about = (profiles || []).filter((p) => ABOUT_YOU.includes(p.slug));
+  const about = (profiles || []).filter((p) => p.primary);
   const c = stats?.complete || 0;
   const qGoal = Math.round(me.quality.scale * 0.9);
   return [
@@ -573,7 +573,7 @@ export function QualificationCard() {
   const [profiles, status, retry] = useSection('profiles');
   const prof = (profiles || []).find((p) => p.slug === 'professional');
   const ok = prof && prof.completion >= 100;
-  const cats = (profiles || []).filter((p) => !ABOUT_YOU.includes(p.slug));
+  const cats = (profiles || []).filter((p) => !p.primary);
   return (
     <Card title={t('pro.qual')} icon="target" className="mb-qual">
       <Section status={status} onRetry={retry} skeleton={<Skeleton lines={3} h={14} />}>

@@ -26,7 +26,7 @@ import Odo from './Odo.jsx';
 const VW = 1200, VH = 560;
 
 /* ------------------------------------------------------------ layouts */
-// Observatory: About-you profiles sit just above the dome; the rest fill constellations around the sky.
+// Observatory: primary profiles sit just above the dome; the rest fill constellations around the sky.
 const OB_ANCHORS = [[540, 318], [660, 318], [470, 350], [730, 350]];
 const OB_CENTRES = [[190, 118], [450, 92], [760, 92], [1010, 118], [200, 300], [1000, 300], [600, 175], [340, 215], [865, 215], [600, 52]];
 const OB_SHAPE = [[0, 0], [66, -24], [124, 10], [92, 66], [22, 74], [-46, 44], [-66, -18]];
@@ -82,26 +82,26 @@ export default function World({ kind, items, state, name, hold, onOpen, onLocked
   const wrap = useRef(null), scene = useRef(null);
   const [tip, setTip] = useState(null);
   const [rise, setRise] = useState(() => new Set());
-  const profiles = items.filter((x) => x.kind === 'profile'), surveys = items.filter((x) => x.kind === 'survey');
+  const primary = items.filter((x) => x.tier === 'primary'), others = items.filter((x) => x.tier === 'other');
   const st = (x) => state.map.get(x.i) || { st: 'locked', pct: 0 };
   const done = items.filter((x) => st(x).st === 'done').length, total = items.length;
   const pts = points ?? 0, qs = quality ?? 0;
   const lv = worldLevel(W.levels, done, total), lvNext = W.levels[Math.min(lv.k + 1, W.levels.length - 1)];
   const nextMs = W.milestones.find((m) => pts < m.pts), wonders = new Set(W.milestones.filter((m) => pts >= m.pts).map((m) => m.fx));
-  const ctx = { done, total, basic: profiles[0] && st(profiles[0]).st === 'done', aboutDone: state.aboutDone, surveysDone: surveys.filter((x) => st(x).st === 'done').length };
+  const ctx = { done, total, basic: primary[0] && st(primary[0]).st === 'done', aboutDone: state.aboutDone, othersDone: others.filter((x) => st(x).st === 'done').length };
 
   const pos = useMemo(() => {
     const map = new Map();
     if (isObs) {
-      const l = obLayout(profiles.length, surveys.length);
-      profiles.forEach((x, i) => map.set(x.i, l.about[i]));
-      surveys.forEach((x, i) => map.set(x.i, l.sv[i]));
+      const l = obLayout(primary.length, others.length);
+      primary.forEach((x, i) => map.set(x.i, l.about[i]));
+      others.forEach((x, i) => map.set(x.i, l.sv[i]));
     } else {
       const l = isLayout(items.length);
       items.forEach((x, i) => map.set(x.i, l[i]));
     }
     return map;
-  }, [isObs, items.length, profiles.length, surveys.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isObs, items.length, primary.length, others.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* animate items completed since the world was last seen (once each), after the celebration closes */
   useEffect(() => {

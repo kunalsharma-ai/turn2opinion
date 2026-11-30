@@ -5,7 +5,8 @@
 // Data and saving are unchanged from the member area (see ../questions.js):
 //   - saved answers load once with POST /api/v1/me
 //   - a profile saves page by page with PATCH /api/v1/me/profile, when the member leaves a page's last question
-//   - a Turn2Opinion survey saves once at the end with PATCH /api/v1/me/survey { ...answers, respID }
+//   - a Turn2Opinion survey saves once at the end with PATCH /api/v1/me/survey { ...answers, respID }; the server keeps
+//     them on that survey's own response, apart from profile answers (a survey never changes a profile answer)
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { actions } from '../../data/source.js';
 import { useMe } from '../../data/MemberData.jsx';
@@ -34,6 +35,7 @@ const multi = (q) => q.type === 'multiselect' || q.type === 'checkbox';
  * kind: 'profile' | 'survey'
  * source: profile { slug, name, pages } or opened survey { name, slug, pages, description, thankyou, respID }
  * onHome(): back to the dashboard (answers are already saved page by page)
+ * onSaveClose(): a profile was saved part-way with "Save & close" (no points until it is complete)
  * onDone({ first }): a profile was completed (first = it was not complete before)
  */
 // The detail fields of each payment method (option values of `payment-method`), as in PaymentMethods.jsx.
@@ -45,7 +47,7 @@ const PAY_FIELDS = [
 ];
 const payFieldFor = (v) => PAY_FIELDS.filter(([re]) => (Array.isArray(v) ? v : [v]).some((x) => re.test(String(x || '')))).flatMap(([, f]) => f);
 
-export default function Flow({ kind, source, wasDone, onHome, onDone }) {
+export default function Flow({ kind, source, wasDone, onHome, onDone, onSaveClose }) {
   const me = useMe();
   const toast = useToast();
   const pages = useMemo(() => (source.pages || []).filter((p) => Array.isArray(p) && p.length > 1), [source.pages]);
@@ -94,10 +96,11 @@ export default function Flow({ kind, source, wasDone, onHome, onDone }) {
     };
   }, []);
 
-  // saved answers for every question (one call)
+  // saved answers for every question (one call). A survey starts empty: its answers are its own (kept on the
+  // survey's response), never copied from the member's profile answers.
   useEffect(() => {
     let live = true;
-    if (!all.length) {
+    if (!all.length || kind === 'survey') {
       setLoaded(true);
       return undefined;
     }
@@ -119,7 +122,7 @@ export default function Flow({ kind, source, wasDone, onHome, onDone }) {
     return () => {
       live = false;
     };
-  }, [all]);
+  }, [all, kind]);
 
   // land on the first page with an unanswered question (a completed profile opens at the start)
   useEffect(() => {
@@ -209,13 +212,13 @@ export default function Flow({ kind, source, wasDone, onHome, onDone }) {
   // Is a question on this page asked? 'show' | 'hide' | 'wait' (its definition or options are still loading).
   // A question is shown as soon as IT is known: the card no longer waits for every question on the page
   // (Basic has 19, each with its own requests), which kept it on the loading skeleton for a long time.
-  const vis = (n) => {
+  const vis = (n, seen) => {
     const q = defs[n];
     if (q === undefined) return 'wait';
     if (!q) return 'hide';
     if (q.name === 'alternate-phone-whatsapp') return 'hide';
     if (q.name === 'alternate-phone' && !filled(values.phone)) return 'hide';
-    if (q.parent && !filled(values[q.parent])) return 'hide';
+    if (q.parent && !chainOpen(q, seen)) return 'hide';
     // payment details: only the fields for the method the member chose (same split as My account)
     if (q.parent === 'payment-method' && !payFieldFor(values['payment-method']).includes(q.name)) return 'hide';
     if (NEVER_BLANK.includes(q.type)) return 'hide';
@@ -230,6 +233,38 @@ export default function Flow({ kind, source, wasDone, onHome, onDone }) {
     // waited for here (Continue waits for it when it is still loading).
     return 'show';
   };
+  /** A follow-up is asked only while its whole chain is: its parent is answered AND the parent itself is asked.
+   *  A parent hidden by its own parent (or with nothing to pick) hides every question below it, so a stale saved
+   *  answer of a hidden parent no longer brings its follow-ups back. Parents asked in another profile only need
+   *  their answer (their own chain is that profile's business). */
+  function chainOpen(q, seen = new Set()) {
+    const pn = q.parent;
+    if (!pn) return true;
+    if (!filled(values[pn])) return false;
+    if (seen.has(pn)) return true; // a loop in the bank: stop here
+    seen.add(pn);
+    const pd = defs[pn];
+    if (pd === null) return false; // the parent question does not exist (any more): nothing below it is asked
+    if (pd === undefined) return true; // still loading (or asked elsewhere): its own card waits for it
+    if (names.includes(pn)) return vis(pn, seen) !== 'hide';
+    return chainOpen(pd, seen);
+  }
+  /** Every question below this one in its chain (children, their children...), from the definitions known. */
+  function descendants(name) {
+    const out = new Set();
+    const walk = (pn) => {
+      const d0 = defs[pn];
+      const kids = new Set(d0?.children || []);
+      Object.values(defs).forEach((d) => d && d.parent === pn && kids.add(d.name));
+      kids.forEach((k) => {
+        if (out.has(k) || k === name) return;
+        out.add(k);
+        walk(k);
+      });
+    };
+    walk(name);
+    return out;
+  }
   const visible = names.filter((n) => vis(n) === 'show').map((n) => defs[n]);
   const pageReady = names.length > 0 && names.every((n) => vis(n) !== 'wait');
   /** The next question to ask from names[from] in direction step: a name, 'wait' (not known yet) or null (none). */
@@ -318,9 +353,8 @@ export default function Flow({ kind, source, wasDone, onHome, onDone }) {
       if (CHOICE.includes(qq.type)) sound.click(world, Array.isArray(v) ? 'toggle' : 'pick');
       setValues((prev) => {
         const next = { ...prev, [qq.name]: v };
-        const deps = new Set(qq.children || []);
-        Object.values(defs).forEach((d) => d && d.parent === qq.name && deps.add(d.name));
-        deps.forEach((n) => {
+        // a new answer clears every follow-up below it (children and their children), not only the first level
+        descendants(qq.name).forEach((n) => {
           if (n in next) next[n] = Array.isArray(next[n]) ? [] : null;
         });
         return next;
@@ -328,7 +362,7 @@ export default function Flow({ kind, source, wasDone, onHome, onDone }) {
       setErr(null);
       setNotice(null);
     },
-    [defs, world]
+    [defs, world] // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   /** Questions on this page that are not shown (their parent's answer hides them): saved empty, so the
@@ -339,7 +373,9 @@ export default function Flow({ kind, source, wasDone, onHome, onDone }) {
       if (visible.some((x) => x.name === n)) return;
       // a file upload can't be answered here: never record it as answered-empty (that would complete the profile)
       if (defs[n] && NEVER_BLANK.includes(defs[n].type)) return;
-      if (n in values) out[n] = values[n];
+      // a follow-up whose chain is closed (its parent is unanswered or itself hidden) is removed: saved empty
+      if (defs[n] && defs[n].parent && !chainOpen(defs[n])) out[n] = multi(defs[n]) ? [] : null;
+      else if (n in values) out[n] = values[n];
       else if (filled(saved[n])) return;
       else out[n] = defs[n] && multi(defs[n]) ? [] : null;
     });
@@ -438,6 +474,38 @@ export default function Flow({ kind, source, wasDone, onHome, onDone }) {
       if (alive.current) setBusy(false);
     }
   }
+  /** Save & close (profiles): keeps every answer given so far on this page, including the one on screen when it
+   *  passes its check, then goes back. The profile stays "in progress"; its points are credited by the server only
+   *  when it reaches 100 % (once, see backend utils/profileRewards.js), never for a partly filled profile. */
+  async function saveClose() {
+    if (busy) return;
+    clearTimeout(timer.current);
+    setBusy(true);
+    try {
+      const out = { ...hiddenValues() };
+      visible.forEach((x) => {
+        if (!filled(values[x.name])) return;
+        if (x.name === q?.name) {
+          const r = validate6(x, values, CHOICE.includes(x.type) ? withExtras(x, opts[optKey(x)]) : opts[optKey(x)], ctxFor(x), raw.current[x.name]);
+          if (r && r.level === 'block') return; // an unfinished answer on screen is not kept
+          out[x.name] = normalise6(x, values, ctxFor(x));
+        } else out[x.name] = values[x.name];
+        if (filled(values[`${x.name}_specify`])) out[`${x.name}_specify`] = values[`${x.name}_specify`];
+      });
+      if (Object.keys(out).length) {
+        const got = await actions.saveProfile(out);
+        if (Array.isArray(got)) credit.current.push(...got);
+      }
+      if (!alive.current) return;
+      // the answers saved may have finished the profile: then it counts as done, like Finish
+      if (credit.current.some((c) => c.slug === source.slug)) return finish();
+      (onSaveClose || onHome)();
+    } catch (er) {
+      toast(er?.message && er.message !== 'error' ? er.message : mt('qz.saveErr'), 'error');
+    } finally {
+      if (alive.current) setBusy(false);
+    }
+  }
   /** Continue has to wait: the current question's text rule, or the next question, is still loading. */
   function waiting() {
     if (!q) return false;
@@ -449,8 +517,10 @@ export default function Flow({ kind, source, wasDone, onHome, onDone }) {
   function stepValues(qq, v) {
     const out = { [qq.name]: v ?? (multi(qq) ? [] : null) };
     if (filled(values[`${qq.name}_specify`])) out[`${qq.name}_specify`] = values[`${qq.name}_specify`];
-    Object.values(defs).forEach((d) => {
-      if (d && d.parent === qq.name && d.name in values && !filled(values[d.name])) out[d.name] = multi(d) ? [] : null;
+    // every follow-up below this answer that it cleared (any depth, any page of this profile) is removed too
+    descendants(qq.name).forEach((n) => {
+      const d = defs[n];
+      if (d && n in values && !filled(values[n])) out[n] = multi(d) ? [] : null;
     });
     return out;
   }
@@ -650,6 +720,12 @@ export default function Flow({ kind, source, wasDone, onHome, onDone }) {
               <Icon n="arrow-l" />
               <span>{at > 0 || page > 0 ? t('back') : t('v6_dashboard')}</span>
             </button>
+            {kind === 'profile' && !wasDone && (
+              <button className="btn6 ghost save-close6" type="button" onClick={saveClose} disabled={busy}>
+                <Icon n="check" />
+                <span>{mt('qz.saveClose')}</span>
+              </button>
+            )}
             <button className="btn6 primary" type="button" disabled={busy || pending} onClick={() => Date.now() - shownAt.current > 250 && next()}>
               {busy || pending ? <span className="spin6" /> : null}
               <span>{nextLabel}</span>

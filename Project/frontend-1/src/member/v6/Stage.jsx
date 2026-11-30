@@ -16,6 +16,7 @@ import { profileKey } from './lib/storage.js';
 import { themeId } from './lib/present.js';
 import { reducedMotion } from './lib/fx.js';
 import { t } from './i18n/index.js';
+import { t as mt } from '../i18n/t.js';
 import Flow from './components/Flow.jsx';
 import { installClickSounds } from './lib/uisound.js';
 import LockedPopup from './components/LockedPopup.jsx';
@@ -23,7 +24,7 @@ import Celebration from './components/Celebration.jsx';
 
 const WORLDS = typeof document !== 'undefined' ? themeCSS() : '';
 
-/** The model for the page: items (About-you profiles first, then the others as surveys) and their state. */
+/** The model for the page: profile items (primary profiles first, then every other profile) and their state. */
 export function useStage(allProfiles) {
   const me = useMe();
   const { reload, refreshMe } = useMemberData();
@@ -94,7 +95,17 @@ export function useStage(allProfiles) {
     [items, reload, refreshMe, toast, toTop, view.i]
   );
 
-  return { me, items, state, view, setView, open, openSlug, home, locked, setLocked, party, partyPts, setParty, goKingdom, profileDone, top, about, topics };
+  // "Save & close" on a part-filled profile: back to the list with its new progress (no points until complete)
+  const savedPartial = useCallback(() => {
+    const x = items[view.i];
+    if (x) x.src.started = true;
+    reload('profiles');
+    setView({ name: 'hub' });
+    toTop();
+    toast(mt('qz.savedPartial'));
+  }, [items, reload, toast, toTop, view.i]);
+
+  return { me, items, state, view, setView, open, openSlug, home, savedPartial, locked, setLocked, party, partyPts, setParty, goKingdom, profileDone, top, about, topics };
 }
 
 /** The #t2o root: children are the hub; the flow replaces them while a profile is open. */
@@ -110,7 +121,7 @@ export function Stage({ s, className = '', children, renderSurvey }) {
       <div className="sprite" aria-hidden="true" dangerouslySetInnerHTML={{ __html: SPRITE }} />
       <main className="main6">
         {x ? (
-          <Flow key={x.slug} kind="profile" source={{ ...x.src, name: x.p.n }} wasDone={s.view.wasDone} onHome={s.home} onDone={s.profileDone} />
+          <Flow key={x.slug} kind="profile" source={{ ...x.src, name: x.p.n }} wasDone={s.view.wasDone} onHome={s.home} onDone={s.profileDone} onSaveClose={s.savedPartial} />
         ) : s.view.name === 'survey' && renderSurvey ? (
           renderSurvey()
         ) : (

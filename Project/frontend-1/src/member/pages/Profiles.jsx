@@ -57,15 +57,15 @@ function Hub({ s, d }) {
   const teen = useMe()?.type === 'teen';
   const loading = !d.allProfiles;
   const name = me.firstName || '';
-  const profiles = items.filter((x) => x.kind === 'profile');
-  const topics = items.filter((x) => x.kind === 'survey');
+  const profiles = items.filter((x) => x.tier === 'primary');
+  const topics = items.filter((x) => x.tier === 'other');
   const st = (x) => state.map.get(x.i) || { st: 'locked', pct: 0 };
   const aboutDone = profiles.filter((x) => st(x).st === 'done').length;
   const incomplete = items.filter((x) => st(x).st === 'prog');
   // "All other profiles" lists the rest; ones already shown under Incomplete are not repeated
   const others = topics.filter((x) => st(x).st !== 'prog');
   const othersDone = topics.filter((x) => st(x).st === 'done').length;
-  const nx = state.nextAbout || state.nextSurvey;
+  const nx = state.nextAbout || state.nextOther;
   const next = nx ? { ...nx, started: st(nx).st === 'prog' } : null;
   const pts = d.points?.total ?? 0;
   const qs = me.quality?.score ?? 0;

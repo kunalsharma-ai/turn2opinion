@@ -12,14 +12,15 @@ import { PARENT_SURVEY } from '../../data/teen/parentSurvey.js';
 import { MINOR_PROFILES } from '../../data/teen/teenProfiles.js';
 import { CHAPTERS, DECLARATION, EN, SECTIONS, SELECTIONS, TERMS_VERSION } from '../../data/teen/agreement.js';
 import { TEEN_STATEMENTS, relWord } from '../../data/teen/registration.js';
-import { answerText, isShown } from '../../components/survey/QInput.jsx';
+import { answerText, isShown, liveAnswers } from '../../components/survey/QInput.jsx';
 
 export const has = (v) => v != null && v !== '' && !(Array.isArray(v) && !v.length);
 
 const AGE_BANDS = { P05: 'Age band (worked out from the date of birth)' };
 
 /** One row per question of the onboarding form, in form order, grouped by its sections. */
-export function onboardingRows(a = {}) {
+export function onboardingRows(a0 = {}) {
+  const a = liveAnswers(PARENT_SURVEY.sections.flatMap((s) => s.qs), a0);
   return PARENT_SURVEY.sections.map((s) => {
     const rows = [];
     for (const q of s.qs) {
@@ -89,7 +90,7 @@ export function participationRows(answers = {}) {
   return MINOR_PROFILES.filter((p) => ids.includes(p.id)).map((p) => ({
     name: p.name,
     icon: p.icon,
-    rows: p.sections.flatMap((s) => s.qs).filter((q) => isShown(q, answers)).map((q) => ({ key: q.n, q: q.q, value: answerText(q, answers) }))
+    rows: p.sections.flatMap((s) => s.qs).filter((q) => isShown(q, liveAnswers(p.sections.flatMap((s) => s.qs), answers))).map((q) => ({ key: q.n, q: q.q, value: answerText(q, answers) }))
   }));
 }
 

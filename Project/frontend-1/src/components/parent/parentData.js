@@ -10,7 +10,7 @@
 //     and Teens earn no referral rewards (member area, Referrals page).
 import { PARENT_SURVEY } from '../../data/teen/parentSurvey.js';
 import { DECLARATION, SECTIONS, SELECTIONS, TERMS_VERSION, CHAPTERS } from '../../data/teen/agreement.js';
-import { answerText, isRequired, isShown, qError } from '../survey/QInput.jsx';
+import { answerText, isRequired, isShown, liveAnswers, qError } from '../survey/QInput.jsx';
 
 export const has = (v) => v != null && v !== '' && !(Array.isArray(v) && !v.length);
 
@@ -20,14 +20,20 @@ export const CON_LABEL = { 'not-started': 'Not started', pending: 'Pending', sub
 export const tone = (s) => (['completed', 'submitted', 'open', 'done'].includes(s) ? 'ok' : ['in-progress', 'pending'].includes(s) ? 'warn' : 'off');
 
 /** Every question of the onboarding form that is shown for these answers, with its section. */
-export function shownQuestions(a = {}) {
+const ALL_QS = PARENT_SURVEY.sections.flatMap((s) => s.qs);
+/** The onboarding answers that apply: answers of hidden questions (and of their follow-ups) removed. */
+export const liveOnboarding = (a = {}) => liveAnswers(ALL_QS, a);
+
+export function shownQuestions(a0 = {}) {
+  const a = liveOnboarding(a0);
   return PARENT_SURVEY.sections.flatMap((s, si) => s.qs.filter((q) => isShown(q, a)).map((q) => ({ q, si, optional: !!s.optional })));
 }
 
 const answered = (q, a) => (q.kind === 'name' ? has(a[q.fields[0]]) : has(a[q.n]));
 
 /** How far the onboarding form is: answered / shown questions, and required ones still missing. */
-export function onboardingProgress(a = {}) {
+export function onboardingProgress(a0 = {}) {
+  const a = liveOnboarding(a0);
   const list = shownQuestions(a);
   const done = list.filter(({ q }) => answered(q, a)).length;
   const req = list.filter(({ q }) => isRequired(q, a));
@@ -36,7 +42,8 @@ export function onboardingProgress(a = {}) {
 }
 
 /** One section's progress, for the section list beside the form. */
-export function sectionProgress(sec, a = {}) {
+export function sectionProgress(sec, a0 = {}) {
+  const a = liveOnboarding(a0);
   const qs = sec.qs.filter((q) => isShown(q, a));
   const done = qs.filter((q) => answered(q, a)).length;
   const errors = qs.filter((q) => qError(q, a)).length;
@@ -44,7 +51,8 @@ export function sectionProgress(sec, a = {}) {
 }
 
 /** One row per question of the onboarding form, grouped by section (read-only review). */
-export function answerRows(a = {}, { masked = false } = {}) {
+export function answerRows(a0 = {}, { masked = false } = {}) {
+  const a = liveOnboarding(a0);
   return PARENT_SURVEY.sections.map((s) => {
     const rows = s.qs
       .filter((q) => !q.when || isShown(q, a))

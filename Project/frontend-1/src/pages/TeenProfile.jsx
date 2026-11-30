@@ -15,7 +15,7 @@ import { formatDate, PhoneField } from '../components/FormFields.jsx';
 import { fullPhone, phoneError, splitPhone } from '../utils/signup.js';
 import { playSuccess, pop } from '../utils/sound.js';
 import { DASHBOARD } from '../utils/session.js';
-import QInput, { isShown, qError } from '../components/survey/QInput.jsx';
+import QInput, { isShown, liveAnswers, qError } from '../components/survey/QInput.jsx';
 import { MINOR_PROFILES } from '../data/teen/teenProfiles.js';
 import { exactAge, relWord } from '../data/teen/registration.js';
 import { TeenStatus } from '../components/TeenJoin.jsx';
@@ -34,7 +34,9 @@ const DEMO = {
 };
 
 const qsOf = (p) => p.sections.flatMap((s) => s.qs);
-function progress(p, a) {
+function progress(p, a0) {
+  // a follow-up of a hidden question is hidden too (liveAnswers drops the hidden answers first)
+  const a = liveAnswers(qsOf(p), a0);
   const shown = qsOf(p).filter((q) => isShown(q, a));
   const done = shown.filter((q) => (q.kind === 'name' ? has(a[q.fields[0]]) : has(a[q.n]))).length;
   return { done, total: shown.length };
@@ -46,7 +48,8 @@ function World({ p, a, onSave, onClose }) {
   const [i, setI] = useState(0);
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
-  const merged = { ...a, ...draft };
+  // answers that apply: a hidden question's answer (and its follow-ups') is dropped, so they are not shown or saved
+  const merged = liveAnswers(qsOf(p), { ...a, ...draft });
   // Only what is still unanswered, unless the teen asks to edit; D01–D03/D06 belong to registration.
   const list = useMemo(
     () => qsOf(p).filter((q) => !['D01', 'D02', 'D03', 'D06'].includes(q.n) && (edit || !has(a[q.n]))),
@@ -58,7 +61,8 @@ function World({ p, a, onSave, onClose }) {
   const set = (k, v) => setDraft((d) => ({ ...d, [k]: v }));
   const save = async () => {
     setSaving(true);
-    await onSave(draft);
+    // only answers that still apply (a follow-up of a hidden question is not saved)
+    await onSave(Object.fromEntries(Object.entries(draft).filter(([k]) => k in merged)));
     setSaving(false);
     playSuccess();
     onClose();
