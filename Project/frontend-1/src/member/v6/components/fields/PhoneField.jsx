@@ -34,6 +34,8 @@ export default function PhoneField({ s, n, value, act, invalid }) {
 
   useEffect(() => { if (!open) return; setAct(0); const k = setTimeout(() => srch.current && srch.current.focus(), 30); const off = (e) => { if (box.current && !box.current.contains(e.target)) setOpen(false); }; document.addEventListener('pointerdown', off); return () => { clearTimeout(k); document.removeEventListener('pointerdown', off); }; }, [open]);
   useEffect(() => { setAct(0); }, [q]);
+  // issue #61: the IP country can arrive after the field opened; use it while nothing better is known
+  useEffect(() => { if (!value && !ctx.A['add-residence'] && !ctx.A.country && s.guess) setCc(s.guess); }, [s.guess]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className={'phone6' + (invalid ? ' bad' : '') + (open ? ' open' : '')} ref={box}>

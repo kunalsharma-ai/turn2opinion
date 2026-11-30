@@ -44,6 +44,7 @@ import { readReferral, clearReferral } from '../utils/referral.js';
 import { redirectIfLoggedIn, termsUrl } from '../utils/session.js';
 import ConsentKit from '../components/onboarding/ConsentKit.jsx';
 import { saveAgreementTerms } from '../utils/consentTerms.js';
+import { ipCountry } from '../utils/ipCountry.js';
 import ProWorkFields, { proWorkAnswers } from '../components/onboarding/ProWorkFields.jsx';
 import { loadBank } from '../components/onboarding/WelcomeQuestions.jsx';
 import { fullPhone, NAME_RE, phoneError, validateParent } from '../utils/signup.js';
@@ -629,7 +630,7 @@ export default function Join() {
       } catch {
         /* ignore */
       }
-      setF((p) => ({ ...initial, type: p.type, country: p.country, dial: p.dial }));
+      setF((p) => ({ ...initial, type: p.type, country: p.country, dial: p.dial, parent: { ...initial.parent, dial: p.parent?.dial || '' } }));
       setUnder13(true);
       return;
     }
@@ -735,16 +736,11 @@ export default function Join() {
 
   useEffect(() => {
     track('sign_up_start');
-    (async () => {
-      try {
-        const info = await api.get('/api/v1/get-country');
-        const country = info?.country;
-        if (country)
-          setF((p) => ({ ...p, country: p.country || country, dial: p.dial || country, parent: { ...p.parent, dial: p.parent.dial || country } }));
-      } catch {
-        /* the member picks it */
-      }
-    })();
+    // country and dial codes from the visitor's IP (issue #61); the API sends "in", the pickers need "IN"
+    ipCountry().then((country) => {
+      if (country)
+        setF((p) => ({ ...p, country: p.country || country, dial: p.dial || country, parent: { ...p.parent, dial: p.parent.dial || country } }));
+    });
   }, []);
 
   const focusFirstError = (e) => {

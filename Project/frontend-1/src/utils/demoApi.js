@@ -50,7 +50,7 @@ export async function demoRespond(method, endpoint, body = {}) {
   const st = read();
   if (path === '/api/v1/me') return err('Unauthorized [No Token Found]');
   if (path === '/api/v1/user/captcha') return err('Preview: the code is drawn in the browser');
-  if (path === '/api/v1/get-country') return { country: 'IN' };
+  if (path === '/api/v1/get-country') return { ip: '127.0.0.1', country: 'in' }; // the live API sends a lower-case code
   if (path === '/api/v1/user/check') return ok(0);
   if (path === '/api/v1/validator/email') return { valid: true };
   if (path === '/api/v1/category') return ok([]);

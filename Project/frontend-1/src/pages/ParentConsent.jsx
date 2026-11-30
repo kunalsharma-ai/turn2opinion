@@ -24,6 +24,7 @@ import { formatDate } from '../components/FormFields.jsx';
 import { fullPhone } from '../utils/signup.js';
 import { playSuccess, playSwitch, pop } from '../utils/sound.js';
 import { PARENT_SURVEY } from '../data/teen/parentSurvey.js';
+import { liveBankOptions } from '../data/teen/bankOptions.js';
 import QInput, { answerText, isRequired, isShown, qError, warmRegions } from '../components/survey/QInput.jsx';
 import { Chip, Cards, Hero, HubStyles, Sheet, Workflow } from '../components/parent/ParentHub.jsx';
 import { RewardGuide } from '../components/parent/ParentViews.jsx';
@@ -677,8 +678,11 @@ function Closed({ title, children, icon = 'clock' }) {
 // ================================================================== page
 export default function ParentConsent() {
   const [, setRegionsReady] = useState(false);
+  const [, setBankReady] = useState(false);
   useEffect(() => {
     warmRegions().then(() => setRegionsReady(true));
+    // employment status options from the live question bank (issue #63), built-in list until they arrive
+    liveBankOptions(PARENT_SURVEY.sections).then((changed) => changed && setBankReady(true));
   }, []);
   const q = useMemo(() => (typeof window === 'undefined' ? new URLSearchParams() : new URLSearchParams(window.location.search || (window.location.hash.includes('?') ? window.location.hash.slice(window.location.hash.indexOf('?')) : ''))), []);
   const user = q.get('user');

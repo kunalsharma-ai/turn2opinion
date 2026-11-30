@@ -12,6 +12,7 @@ import Icon from '../components/Icon.jsx';
 import { Flag } from '../components/Brand.jsx';
 import { COUNTRIES } from '../data/countries.js';
 import { formatDate, PhoneField } from '../components/FormFields.jsx';
+import { ipCountry, normCountry } from '../utils/ipCountry.js';
 import { fullPhone, phoneError, splitPhone } from '../utils/signup.js';
 import { playSuccess, pop } from '../utils/sound.js';
 import { DASHBOARD } from '../utils/session.js';
@@ -164,7 +165,7 @@ export default function TeenProfile() {
         const r = await api.get('/api/v1/user/teen-profile');
         if (r?.status !== 'success') return window.location.replace(DASHBOARD);
         setD(r.data);
-        setPhone(r.data.teen?.phone ? splitPhone(r.data.teen.phone) : { dial: String(r.data.teen?.address?.country || '').toUpperCase(), phone: '' });
+        setPhone(r.data.teen?.phone ? splitPhone(r.data.teen.phone) : { dial: normCountry(r.data.teen?.address?.country) || (await ipCountry()), phone: '' }); // issue #61: IP country when none is saved
         setState('ready');
       } catch {
         setState('error');
