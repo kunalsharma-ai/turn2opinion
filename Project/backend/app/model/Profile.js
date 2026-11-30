@@ -36,7 +36,9 @@ export default mongooseModel(
         // member area then falls back to the default primary slugs (basic, educational, financial, professional).
         primary: {
             type: Boolean
-        }
+        },
+        // MADP super admin console: about how many minutes the profile takes (set on the Profiles screen)
+        estimatedMinutes: { type: Number, default: null, min: 1 },
     },
     [
         [
