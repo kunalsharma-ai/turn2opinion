@@ -702,3 +702,11 @@ html[data-mb-mode='night'] .svp-table thead th {
   #t2o .nav6 { flex-wrap: wrap; }
   #t2o .nav6 .save-close6 { order: 3; flex: 1 1 100%; margin-left: 0; }
 }
+
+/* "All profiles complete" celebration: a trophy badge in place of the building plot. */
+#t2o dialog.all6 .all6-badge { position: relative; display: grid; place-items: center; width: 112px; height: 112px; margin: 4px auto 10px; border-radius: 50%; font-size: 60px; background: radial-gradient(circle at 35% 30%, #fff6d6, #f6c343 60%, #e09a12); box-shadow: 0 18px 40px rgb(246 195 67 / .45), inset 0 -6px 14px rgb(0 0 0 / .12); animation: all6pop .7s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes all6pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #t2o dialog.all6 .all6-badge { animation: none; } }
+
+/* Survey history: a profile finished as a survey card carries a small "Profile survey" tag under its name. */
+.svp-kind { display: block; width: fit-content; margin-top: 4px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: .02em; color: var(--mb-accent, #4f46e5); background: color-mix(in oklab, var(--mb-accent, #4f46e5) 12%, transparent); }

@@ -1,8 +1,9 @@
 // /member/surveys/ in the v6 "Profiles & Surveys" design, on the member's real data:
 //   header with earned points -> All new / High reward / Short + search -> card grid
-//   (survey invitations only; profiles live on /member/profiles/) with "Cards per page" and paging
-//   -> Survey Participation History. Every survey stays locked until the About-you profiles (Basic,
-//   Educational, Finance, Health) are complete (issue #47); a locked card opens the next one of them.
+//   (survey invitations, plus every other profile still to finish as a survey card) with "Cards per page"
+//   and paging -> Survey Participation History. Every card stays locked until the four primary profiles
+//   (Basic, Educational, Financial, Professional) are complete; then all unlock together. A finished
+//   profile card moves to /member/profiles/ as a completed profile.
 // Starting a survey: PUT /api/v1/me/survey { slug }; partner surveys redirect to their link with $uid
 // replaced by the response id; Turn2Opinion-hosted surveys run in the v6 question flow and save once at the end.
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -21,6 +22,8 @@ import { TW } from '../v6/lib/themes.js';
 import { themeOf } from '../v6/lib/present.js';
 import { t, nf } from '../v6/i18n/index.js';
 import { readAnchor, clearAnchor } from './anchor.js';
+import ItemCard from '../v6/components/ItemCard.jsx';
+import { HIGH_PROFILE_MIN_QUESTIONS } from '../config/memberTypes.js';
 
 const usd = (pts, rate) => {
   try {
@@ -30,10 +33,12 @@ const usd = (pts, rate) => {
   }
 };
 const isNew = (s) => Date.now() - new Date(s.createdAt || 0) < 2 * 864e5;
+// Survey cards are paid survey invitations plus every other profile (not a primary one) still to finish (Kunal,
+// 2026-11-30). A profile card with 15+ questions is "High reward" (70 points), a shorter one is "Short" (50 points).
 const FILTERS = [
   ['all', () => true],
-  ['high', (x) => x.kind === 'paid' && x.points > 500],
-  ['short', (x) => x.loi > 0 && x.loi <= 5]
+  ['high', (x) => (x.kind === 'paid' ? x.points > 500 : x.questions >= HIGH_PROFILE_MIN_QUESTIONS)],
+  ['short', (x) => (x.kind === 'paid' ? x.loi > 0 && x.loi <= 5 : x.questions < HIGH_PROFILE_MIN_QUESTIONS)]
 ];
 const slugify = (s) => String(s || '').toLowerCase().replace(/&/g, ' ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -127,12 +132,17 @@ export function SurveysPage() {
   const [terms, setTerms] = useState(false);
   const closeTerms = useCallback(() => setTerms(false), []);
 
+  // other profiles still to finish, as survey cards (a finished one moves to the Profiles page)
+  const profileCards = s.items
+    .filter((x) => x.tier === 'other' && (state.map.get(x.i)?.st || 'locked') !== 'done')
+    .map((x) => ({ kind: 'profile', key: `p-${x.slug}`, name: x.p.n, category: '', questions: x.src.questions || 0, points: x.src.points, item: x }));
+  const pcKey = profileCards.map((x) => x.key + (state.map.get(x.item.i)?.st || '')).join('|');
   const list = useMemo(() => {
     const paid = (d.surveys || []).map((x) => ({ ...x, kind: 'paid', key: `s-${x.id}` }));
     const f = FILTERS.find(([id]) => id === filter)[1];
     const needle = q.trim().toLowerCase();
-    return paid.filter(f).filter((x) => !needle || `${x.name} ${x.category || ''}`.toLowerCase().includes(needle));
-  }, [d.surveys, filter, q]);
+    return [...paid, ...profileCards].filter(f).filter((x) => !needle || `${x.name} ${x.category || ''}`.toLowerCase().includes(needle));
+  }, [d.surveys, filter, q, pcKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const pages = Math.max(1, Math.ceil(list.length / per));
   const page = Math.min(pg, pages - 1);
   const shown = list.slice(page * per, page * per + per);
@@ -190,7 +200,7 @@ export function SurveysPage() {
   }, [d.surveys, d.allProfiles]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const p = d.points;
-  const loading = !d.surveys && d.sStatus !== 'error';
+  const loading = (!d.surveys && d.sStatus !== 'error') || !d.allProfiles;
   const aboutLeft = s.about.filter((x) => (x.completion || 0) < 100).length;
 
   return (
@@ -284,7 +294,7 @@ export function SurveysPage() {
             </div>
           )}
 
-          {d.sStatus === 'error' && !d.surveys ? (
+          {d.sStatus === 'error' && !d.surveys && !profileCards.length ? (
             <XError text={mt('sv.err')} onRetry={d.sRetry} />
           ) : loading ? (
             <div className="grid6 g-surveys">
@@ -312,9 +322,13 @@ export function SurveysPage() {
             </XEmpty>
           ) : (
             <div className="grid6 g-surveys">
-              {shown.map((x, k) => (
-                <PaidCard key={x.key} s={x} num={page * per + k + 1} onStart={start} busy={starting === x.slug} locked={locked} />
-              ))}
+              {shown.map((x, k) =>
+                x.kind === 'profile' ? (
+                  <ItemCard key={x.key} x={x.item} st={state.map.get(x.item.i) || { st: 'locked', pct: 0 }} onOpen={s.open} onLocked={s.setLocked} />
+                ) : (
+                  <PaidCard key={x.key} s={x} num={page * per + k + 1} onStart={start} busy={starting === x.slug} locked={locked} />
+                )
+              )}
             </div>
           )}
 
@@ -385,15 +399,27 @@ function History({ d, onResume }) {
   const [rate, setRate] = useState(null);
   const closeRate = useCallback(() => setRate(null), []);
   const per = 10;
+  // Survey history (Kunal, 2026-11-30): every survey taken (paid or Turn2Opinion) and every profile finished as a
+  // survey card (the non-primary profiles), with its status and points. Primary profiles and referrals are not surveys.
+  const all = useMemo(() => {
+    const prof = new Map((d.allProfiles || []).map((p) => [p.slug, p]));
+    return (d.activity || []).flatMap((r) => {
+      if (r.kind === 'survey') return [r];
+      if (r.kind !== 'profile') return [];
+      const p = prof.get(r.slug);
+      if (!p || p.primary) return [];
+      return [{ ...r, name: p.name || r.name, status: 'complete', profile: true, start: r.date, loi: p.minutes || 0 }];
+    });
+  }, [d.activity, d.allProfiles]);
   const rows = useMemo(() => {
     const a = from ? new Date(`${from}T00:00:00`).getTime() : -Infinity;
     const b = to ? new Date(`${to}T23:59:59`).getTime() : Infinity;
     const needle = q.trim().toLowerCase();
-    return (d.activity || []).filter((r) => {
+    return all.filter((r) => {
       const tm = new Date(r.start || r.date || 0).getTime();
       return tm >= a && tm <= b && (!needle || r.name.toLowerCase().includes(needle));
     });
-  }, [d.activity, from, to, q]);
+  }, [all, from, to, q]);
   useEffect(() => setPg(0), [from, to, q]);
   const pages = Math.max(1, Math.ceil(rows.length / per));
   const page = Math.min(pg, pages - 1);
@@ -417,7 +443,7 @@ function History({ d, onResume }) {
         </span>
         <div>
           <h2 id="svp-hist-h">{mt('svp.hist.t')}</h2>
-          <p>{d.activity ? tn('svp.hist.n', d.activity.length) : ' '}</p>
+          <p>{d.activity ? tn('svp.hist.n', all.length) : ' '}</p>
         </div>
       </header>
       <div className="svp-hist__tools">
@@ -457,7 +483,7 @@ function History({ d, onResume }) {
                 <tr className="is-empty">
                   <td colSpan={6}>
                     <span aria-hidden="true">🧭 </span>
-                    {d.activity.length ? mt('svp.hist.none') : mt('svp.hist.empty')}
+                    {all.length ? mt('svp.hist.none') : mt('svp.hist.empty')}
                   </td>
                 </tr>
               ) : (
@@ -465,6 +491,7 @@ function History({ d, onResume }) {
                   <tr key={r.id}>
                     <th scope="row" data-label={mt('svp.c.name')}>
                       {r.name}
+                      {r.profile && <small className="svp-kind">{mt('svp.kind.profile')}</small>}
                     </th>
                     <td data-label={mt('svp.c.start')}>{when(r)}</td>
                     <td data-label={mt('svp.c.loi')}>{r.loi ? t('v6_n_min', { n: r.loi }) : '—'}</td>
@@ -489,7 +516,7 @@ function History({ d, onResume }) {
                       )}
                     </td>
                     <td data-label={mt('svp.c.feedback')}>
-                      {!fb || r.status !== 'complete' ? (
+                      {!fb || r.status !== 'complete' || r.profile ? (
                         '—'
                       ) : memo[r.id] ? (
                         <span className="svp-rated" aria-label={mt('svp.rated', { n: memo[r.id] })}>

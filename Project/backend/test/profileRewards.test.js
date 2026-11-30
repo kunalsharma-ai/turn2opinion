@@ -7,8 +7,8 @@ import { profilesToCredit, rewardUpsert, creditCompletedProfiles, sumCredited, i
 const profiles = [
     { slug: "basic", name: "Basic", points: 50 },
     { slug: "travel", name: "Travel", points: 70 },
-    { slug: "free", name: "Free", points: 0 },
-    { slug: "nopoints", name: "No points field" }
+    { slug: "free", name: "Free", points: 0, primary: true },
+    { slug: "nopoints", name: "No points field", primary: true }
 ];
 
 test("only 100% profiles without a credit are due", () => {
@@ -116,4 +116,16 @@ test("issue #40: quality updates are atomic, start missing scores at 100 and sto
     assert.deepEqual(ops.map((o) => o.update), [{ $set: { qualityScore: 100 } }, { $inc: { qualityScore: 2 } }, { $set: { qualityScore: 200 } }]);
     assert.deepEqual(ops[0].filter, { _id: "u1", origin: "t2o", qualityScore: { $exists: false } });
     assert.deepEqual(ops[2].filter, { _id: "u1", origin: "t2o", qualityScore: { $gt: 200 } });
+});
+
+
+test("survey-card profiles: under 15 questions earn 50, 15 or more earn 70; primary profiles keep their points", async () => {
+    const { profileRewardPoints, profileQuestionCount } = await import("../app/utils/profileRewards.js");
+    const pages = (n) => [["Page", ...Array.from({ length: n }, (_, i) => `q${i}`)]];
+    assert.equal(profileRewardPoints({ slug: "travel", pages: pages(12) }), 50);
+    assert.equal(profileRewardPoints({ slug: "travel", pages: pages(14) }), 50);
+    assert.equal(profileRewardPoints({ slug: "parenting", pages: pages(15) }), 70);
+    assert.equal(profileRewardPoints({ slug: "basic", points: 50, pages: pages(20) }), 50, "primary keeps Profile.points");
+    assert.equal(profileRewardPoints({ slug: "health", primary: true, points: 60, pages: pages(30) }), 60, "the primary flag wins");
+    assert.equal(profileQuestionCount({ pages: [["A", "x", "y"], ["B", "y", "alternate-phone-whatsapp", "z"]] }), 3);
 });
