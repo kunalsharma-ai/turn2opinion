@@ -48,7 +48,7 @@ const SURVEYS = {
 };
 
 const ACT_CAT = {
-  'Coffee shop visits': 'Food & Beverages', 'Basic profile': 'Profile', 'Educational profile': 'Profile', 'Professional profile': 'Profile',
+  'Coffee shop visits': 'Food & Beverages',
   'Car insurance renewal': 'Finance', 'Smartphone upgrade plans': 'Technology', 'Holiday travel 2027': 'Travel', 'Weekly shopping basket': 'Food & Beverages',
   'Household cleaning brands': 'Home', 'Data platform vendor review': 'Technology', 'IT hiring outlook': 'Business', 'ERP migration (finance leads)': 'Business',
   'Remote collaboration tools': 'Technology', 'Streaming habits': 'Entertainment', 'Weekend breakfast': 'Food & Beverages', 'Electric cars': 'Automotive', 'Online grocery delivery': 'Food & Beverages', 'Snack flavours': 'Food & Beverages', 'Mobile banking apps': 'Finance', 'Summer travel plans': 'Travel', 'Cloud spending outlook': 'Technology', 'Hybrid work policies': 'Business', 'Vendor selection process': 'Business', 'Security awareness training': 'Technology', 'Music you love': 'Entertainment', 'School lunch ideas': 'Food & Beverages'
@@ -56,11 +56,9 @@ const ACT_CAT = {
 const ACTIVITY = {
   consumer: [
     ['complete', 'Coffee shop visits', 150, 0],
-    ['complete', 'Basic profile', 50, 1],
     ['terminate', 'Car insurance renewal', 0, 2],
     ['complete', 'Smartphone upgrade plans', 220, 4],
     ['dropout', 'Holiday travel 2027', 0, 6],
-    ['complete', 'Educational profile', 50, 8],
     ['complete', 'Weekly shopping basket', 120, 11],
     ['complete', 'Household cleaning brands', 90, 15],
     ['complete', 'Streaming habits', 140, 24],
@@ -73,7 +71,6 @@ const ACTIVITY = {
   ],
   pro: [
     ['complete', 'Data platform vendor review', 1200, 0],
-    ['complete', 'Professional profile', 50, 2],
     ['complete', 'IT hiring outlook', 600, 6],
     ['terminate', 'ERP migration (finance leads)', 0, 9],
     ['complete', 'Remote collaboration tools', 400, 14],
@@ -83,7 +80,6 @@ const ACTIVITY = {
     ['complete', 'Vendor selection process', 950, 80]
   ],
   teen: [
-    ['complete', 'Basic profile', 50, 0],
     ['complete', 'Music you love', 70, 2],
     ['dropout', 'School lunch ideas', 0, 3]
   ]
@@ -168,7 +164,9 @@ export async function demoSection(name, ctx = {}) {
         const x = (SURVEYS[as] || []).find((y) => y.slug === slug) || { name: slug, surveyCategory: '' };
         return { _id: `d${i}`, status: 'complete', survey: { name: x.name, slug, surveyCategory: x.surveyCategory, loi: x.loi || 5 }, source: 'internal', points: pts, timeline: { start: daysAgo(0, 9), end: new Date().toISOString() } };
       });
-      return adaptActivity([...fresh, ...(empty ? [] : ACTIVITY[as].map(([status, n, pts, d], i) => ({ _id: `a${i}`, status, survey: { name: n, slug: n, surveyCategory: ACT_CAT[n] || '', loi: 4 + ((i * 7) % 13) }, source: i % 3 ? 'external' : 'internal', points: pts, timeline: { start: daysAgo(d, 9), end: daysAgo(d, 10) } })))]);
+      // profiles finished during this preview (like GET /me/rewards on the live site)
+      const credits = Object.entries(demoRewards(as) || {}).filter(([, r]) => !r.seed).map(([slug, r]) => ({ id: `pr-${slug}`, category: 'profile', slug, title: r.title, points: r.points, at: r.at }));
+      return adaptActivity([...fresh, ...(empty ? [] : ACTIVITY[as].map(([status, n, pts, d], i) => ({ _id: `a${i}`, status, survey: { name: n, slug: n, surveyCategory: ACT_CAT[n] || '', loi: 4 + ((i * 7) % 13) }, source: i % 3 ? 'external' : 'internal', points: pts, timeline: { start: daysAgo(d, 9), end: daysAgo(d, 10) } })))], credits);
     }
     case 'referrals':
       return adaptReferrals(

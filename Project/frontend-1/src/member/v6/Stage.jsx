@@ -90,6 +90,7 @@ export function useStage(allProfiles) {
       if (first && x && x.tier === 'primary' && !wasAbout && stateOf().aboutDone) setAllDone(true);
       reload('profiles');
       reload('points');
+      reload('activity'); // a finished profile survey is listed in the Survey history
       refreshMe?.();
       setView({ name: 'hub' });
       toTop();
