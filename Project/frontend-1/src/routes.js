@@ -359,6 +359,30 @@ export const ROUTES = [
     sitemap: false
   },
   {
+    // The two links in the change-email mails (issue #68)
+    path: '/change-email/',
+    load: page(() => import('./pages/ChangeEmail.jsx')),
+    seo: {
+      title: 'Change Email | Turn2Opinion',
+      description: 'Confirm the change of email address on your Turn2Opinion account.',
+      crumb: 'Change email',
+      robots: 'noindex,nofollow'
+    },
+    sitemap: false
+  },
+  {
+    // Old address of the same page, for change-email mails sent before issue #68 was fixed
+    path: '/auth/change-email/',
+    load: page(() => import('./pages/ChangeEmail.jsx')),
+    seo: {
+      title: 'Change Email | Turn2Opinion',
+      description: 'Confirm the change of email address on your Turn2Opinion account.',
+      crumb: 'Change email',
+      robots: 'noindex,nofollow'
+    },
+    sitemap: false
+  },
+  {
     path: '/privacy/',
     load: page(() => import('./pages/Privacy.jsx')),
     seo: {

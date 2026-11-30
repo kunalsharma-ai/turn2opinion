@@ -293,6 +293,7 @@ export default {
   'st.email.title': 'Email address',
   'st.email.d': 'For your security, a confirmation link goes to your current email first.',
   'st.email.btn': 'Request email change',
+  'st.email.id': 'Users who have changed their registered email address will be required to provide valid identification to redeem their earnings.',
   'st.privacy.agreement': 'Panel agreement',
   'st.privacy.accepted': 'Accepted choices',
   'st.privacy.review': 'Review my agreement',

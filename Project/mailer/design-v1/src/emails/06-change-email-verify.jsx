@@ -15,7 +15,7 @@ export const meta = {
   subjects: ['Verify your new Turn2Opinion email address', '{{ user.name.first }}, one last step to switch your email', 'Confirm this is your new address'],
   subjectsSample: ['Verify your new Turn2Opinion email address', 'Aarav, one last step to switch your email', 'Confirm this is your new address'],
   preheader: 'The last step of your email change. Until you verify, the account keeps the old address.',
-  cta: { label: 'Verify this address', dest: 'auth/change-email?updatecode=…' },
+  cta: { label: 'Verify this address', dest: 'change-email/?updatecode=…' },
   reason: 'You are receiving this because this address was given as the new address for a Turn2Opinion account.',
 };
 

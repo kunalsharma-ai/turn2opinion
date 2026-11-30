@@ -736,6 +736,11 @@ function AccountSettings() {
             {t('st.email.btn')}
           </Button>
         </div>
+        {/* issue #67 */}
+        <p className="mb-email-note" role="note">
+          <Icon name="id" size={16} />
+          <span>{t('st.email.id')}</span>
+        </p>
       </form>
     </Card>
   );
