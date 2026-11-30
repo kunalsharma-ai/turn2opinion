@@ -26,3 +26,4 @@ export { default as ProfileOptions } from "./ProfileOptions.js";
 
 //*/
 export { default as ContentPage } from "./ContentPage.js";
+export { default as QuestionVersion } from "./QuestionVersion.js";

@@ -27,7 +27,10 @@ export default mongooseModel(
         describeLabel:{
             type:String,
             default:""
-        }
+        },
+        // MADP super admin console: countries an option is limited to (ISO codes) and its label per language
+        countries: [{ type: String, lowercase: true, trim: true }],
+        translations: { type: mongoose.Schema.Types.Mixed, default: undefined },
     },
     [
         [

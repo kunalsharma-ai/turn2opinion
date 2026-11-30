@@ -7,6 +7,7 @@ import mongoose from "mongoose";
 import appRoute from "./routes/index.js";
 import compression from "compression";
 import { setOrigin, expressRoute, fsLogger,loadModule } from "./utils/index.js";
+const jsonBody = express.json();
 (async () => {
     const env = {
         port: process.env.port ?? 3000,
@@ -59,7 +60,8 @@ import { setOrigin, expressRoute, fsLogger,loadModule } from "./utils/index.js";
                     "Authorization"
                 ]
             }),
-            express.json(),
+            // The MADP admin API (/api/v1/admin) reads its own JSON with a larger limit: question bank files are several MB.
+            (req, res, next) => (req.path.startsWith("/api/v1/admin/") ? next() : jsonBody(req, res, next)),
             express.urlencoded({
                 extended: true
             }),

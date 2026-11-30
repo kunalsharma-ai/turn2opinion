@@ -28,6 +28,7 @@ import changeEmail from "./api/changeEmail.js"
 import contentRouter from "./api/Content.js";
 import changesRouter from "./api/Changes.js";
 import contractRouter from "./api/Contract.js";
+import adminRouter from "../admin/routes.js";
 import { requireAdmin } from "../utils/access.js";
 import { bindRequest } from "../utils/requestContext.js";
 import { securityHeaders, sanitizeInput } from "../utils/security.js";
@@ -78,6 +79,8 @@ router
     .use("/api/v1/changes", changesRouter)
     // MADP Panel API Contract discovery: which contract version and capabilities this backend serves
     .use("/api/v1/contract", contractRouter)
+    // MADP super admin console: members, question bank and profiles of this brand (admin/routes.js). Admin or app token.
+    .use("/api/v1/admin", adminRouter)
     .use("/api/v1/socials", socialsRouter)
     .use("/api/v1/follow-social", isAuthenticated, followSocialRouter)
 // router
