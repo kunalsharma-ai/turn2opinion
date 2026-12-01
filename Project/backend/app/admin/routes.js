@@ -9,9 +9,10 @@ import { handle, notHere } from "./http.js";
 import * as members from "./members.js";
 import * as qb from "./qb.js";
 import * as versions from "./versions.js";
+import * as token from "./token.js";
 
 // Capabilities of the MADP Panel API Contract served here (added to this backend's contract discovery).
-export const ADMIN_CAPABILITIES = ["admin.members", "admin.question_bank", "admin.profiles"];
+export const ADMIN_CAPABILITIES = ["admin.members", "admin.question_bank", "admin.profiles", "admin.token"];
 
 const router = express.Router();
 // Bank imports can be several MB (the app-wide JSON parser skips /api/v1/admin).
@@ -47,6 +48,10 @@ router.get("/qb/translations/missing", handle((req) => versions.missingTranslati
 router.get("/profiles", handle((req) => qb.listProfiles(req.adminOrigin, req.query)));
 router.get("/profiles/completion", handle((req) => qb.completionReport(req.adminOrigin, req.query)));
 router.put("/profiles/:id", handle((req) => qb.updateProfile(req.adminOrigin, req.params.id, req.body || {})));
+
+// The token MADP calls with: its lifetime, and renewing it (admin.token)
+router.get("/token", handle((req) => token.info(req)));
+router.post("/token/renew", handle((req) => token.renew(req)));
 
 router.use((req, res) => res.status(404).json({ status: "error", code: "not_found", message: "Not a route of this panel's admin API" }));
 

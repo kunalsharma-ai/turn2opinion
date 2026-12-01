@@ -6,6 +6,11 @@ import isAuthenticated from "./isAuthenticated.js";
 import { User as userModel } from "../model/index.js";
 import { isAdminRole } from "./memberAccess.js";
 
+// an integrated application's token (Apps.js) is an admin credential; members are read fresh from the database
+async function roleFor(req) {
+    if (req.appClient) return "root";
+    return roleOf(req.user?._id);
+}
 async function roleOf(id) {
     const u = await userModel.findById(id).select("+role").lean();
     return u?.role || "";
@@ -15,7 +20,7 @@ const deny = (res, status, message) => res.status(status).json({ status: "error"
 export function requireMember(req, res, next) {
     return isAuthenticated(req, res, async () => {
         try {
-            req.isAdmin = isAdminRole(await roleOf(req.user?._id));
+            req.isAdmin = isAdminRole(await roleFor(req));
         } catch (e) {
             req.isAdmin = false;
         }
@@ -26,7 +31,7 @@ export function requireMember(req, res, next) {
 export function requireAdmin(req, res, next) {
     return isAuthenticated(req, res, async () => {
         try {
-            const role = await roleOf(req.user?._id);
+            const role = await roleFor(req);
             if (!isAdminRole(role)) return deny(res, 403, "Forbidden");
             req.isAdmin = true;
             return next();
@@ -42,10 +47,10 @@ export function selfOrAdmin(param = "id") {
             try {
                 if (String(req.user?._id) === String(req.params[param])) {
                     req.isSelf = true;
-                    req.isAdmin = isAdminRole(await roleOf(req.user?._id));
+                    req.isAdmin = isAdminRole(await roleFor(req));
                     return next();
                 }
-                if (!isAdminRole(await roleOf(req.user?._id))) return deny(res, 403, "Forbidden");
+                if (!isAdminRole(await roleFor(req))) return deny(res, 403, "Forbidden");
                 req.isAdmin = true;
                 return next();
             } catch (e) {
