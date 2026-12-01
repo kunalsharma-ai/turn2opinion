@@ -6,6 +6,12 @@
 // (GET /api/v1/contract) lists only the capabilities below, so MADP hides the rest.
 import express from "express";
 import { requireMadp } from "./auth.js";
+import * as experts from "./experts.js";
+import * as help from "./help.js";
+import * as content from "./content.js";
+import * as rewards from "./rewards.js";
+import * as engagement from "./engagement.js";
+import * as dataRequests from "./datarequests.js";
 import { handle, notHere } from "./http.js";
 import * as members from "./members.js";
 import * as qb from "./qb.js";
@@ -110,6 +116,50 @@ router.post("/teens/:id/close", handle(notHere("Closing a teen account")));
 // The token MADP calls with: its lifetime, and renewing it (admin.token)
 router.get("/token", handle((req) => token.info(req)));
 router.post("/token/renew", handle((req) => token.renew(req)));
+
+// Expert verification, help centre, site and legal pages, rewards, engagement and data requests (ported from the MFR
+// backend for MADP): each over this panel's own records. See the comment at the top of each module.
+router.get("/experts", handle((req) => experts.list(req.adminOrigin, req.query)));
+router.get("/experts/:id", handle((req) => experts.get(req.adminOrigin, req.params.id)));
+router.post("/experts/:id/decision", handle((req) => experts.decide(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
+router.get("/content", handle((req) => content.listPages(req.adminOrigin, req.query)));
+router.post("/content", handle((req) => content.createPage(req.adminOrigin, req.body || {}, req.adminActor)));
+router.get("/content/:id", handle((req) => content.getPage(req.adminOrigin, req.params.id)));
+router.put("/content/:id", handle((req) => content.updateDraft(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
+router.post("/content/:id/:action(review|publish|discard)", handle((req) => content.move(req.adminOrigin, req.params.id, req.params.action, req.adminActor)));
+router.get("/content/:id/revisions", handle((req) => content.revisions(req.adminOrigin, req.params.id)));
+router.get("/content/:id/revisions/:version", handle((req) => content.revision(req.adminOrigin, req.params.id, req.params.version)));
+router.post("/content/:id/revisions/:version/restore", handle((req) => content.restore(req.adminOrigin, req.params.id, req.params.version, req.adminActor)));
+router.get("/help", handle((req) => help.list(req.adminOrigin, req.query)));
+router.post("/help", handle((req) => help.create(req.adminOrigin, req.body || {}, req.adminActor)));
+router.get("/help/:id", handle((req) => help.get(req.adminOrigin, req.params.id)));
+router.put("/help/:id", handle((req) => help.update(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
+router.post("/help/:id/status", handle((req) => help.setStatus(req.adminOrigin, req.params.id, req.body?.status, req.adminActor)));
+router.get("/rewards/catalogue", handle((req) => rewards.listCatalogue(req.adminOrigin)));
+router.post("/rewards/catalogue", handle((req) => rewards.createItem(req.adminOrigin, req.body || {})));
+router.put("/rewards/catalogue/:key", handle((req) => rewards.updateItem(req.adminOrigin, req.params.key, req.body || {})));
+router.get("/redemptions", handle((req) => rewards.listRedemptions(req.adminOrigin, req.query)));
+router.get("/redemptions/:id", handle((req) => rewards.getRedemption(req.adminOrigin, req.params.id)));
+router.post("/redemptions/:id/decision", handle((req) => rewards.decideRedemption(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
+router.get("/draws", handle((req) => rewards.listDraws(req.adminOrigin)));
+router.post("/draws", handle((req) => rewards.createDraw(req.adminOrigin, req.body || {})));
+router.post("/draws/:id/run", handle((req) => rewards.runDraw(req.adminOrigin, req.params.id)));
+router.post("/draws/:id/cancel", handle((req) => rewards.cancelDraw(req.adminOrigin, req.params.id)));
+router.get("/offers", handle((req) => rewards.listOffers(req.adminOrigin)));
+router.post("/offers", handle((req) => rewards.createOffer(req.adminOrigin, req.body || {})));
+router.post("/offers/:id/end", handle((req) => rewards.endOffer(req.adminOrigin, req.params.id)));
+router.get("/engagement/tasks", handle((req) => engagement.listTasks(req.adminOrigin, req.query)));
+router.post("/engagement/tasks", handle((req) => engagement.createTask(req.adminOrigin, req.body || {})));
+router.put("/engagement/tasks/:id", handle((req) => engagement.updateTask(req.adminOrigin, req.params.id, req.body || {})));
+router.get("/engagement/ideas", handle((req) => engagement.ideaQueue(req.adminOrigin, req.query)));
+router.post("/engagement/ideas/:id", handle((req) => engagement.moderate(req.adminOrigin, req.params.id, req.body?.status)));
+router.get("/engagement/stories", handle((req) => engagement.listStories(req.adminOrigin, req.query)));
+router.post("/engagement/stories", handle((req) => engagement.createStory(req.adminOrigin, req.body || {})));
+router.put("/engagement/stories/:id", handle((req) => engagement.updateStory(req.adminOrigin, req.params.id, req.body || {})));
+router.get("/engagement/streaks", handle((req) => engagement.streakStats(req.adminOrigin, req.query)));
+router.get("/data-requests", handle((req) => dataRequests.list(req.adminOrigin, req.query)));
+router.get("/data-requests/:id", handle((req) => dataRequests.get(req.adminOrigin, req.params.id)));
+router.post("/data-requests/:id/decision", handle((req) => dataRequests.decide(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
 
 router.use((req, res) => res.status(404).json({ status: "error", code: "not_found", message: "Not a route of this panel's admin API" }));
 

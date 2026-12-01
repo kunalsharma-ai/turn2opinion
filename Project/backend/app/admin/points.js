@@ -82,3 +82,12 @@ export async function decide(origin, id, { decision, note } = {}, actor) {
 export async function listHolds() {
     return [];
 }
+
+/** An approved engagement idea's points (admin/engagement.js): one credited Rewards row per idea, never twice. */
+export async function creditTask(origin, userId, refId, title, points) {
+    await Reward.collection.updateOne(
+        { user: oid(userId), origin, category: "task", remarks: `task:${refId}` },
+        { $setOnInsert: { user: oid(userId), origin, category: "task", remarks: `task:${refId}`, title: `Task: ${title}`, points, status: "credited", isActive: true, isDeleted: false, createdAt: new Date(), updatedAt: new Date() } },
+        { upsert: true },
+    );
+}

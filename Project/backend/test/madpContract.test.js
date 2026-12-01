@@ -24,7 +24,7 @@ test("declares special-category data only for the health panel", () => {
 
 test("serves the console features this panel has data for, and no other admin feature", () => {
     assert.equal(CONTRACT_VERSION, "1.5.0");
-    assert.deepEqual(CAPABILITIES.filter((c) => c.startsWith("admin.")), ["admin.members", "admin.question_bank", "admin.profiles", "admin.segments", "admin.audiences", "admin.surveys", "admin.points", "admin.quality", "admin.tickets", "admin.teens", "admin.token"]);
+    assert.deepEqual(CAPABILITIES.filter((c) => c.startsWith("admin.")), ["admin.members", "admin.question_bank", "admin.profiles", "admin.segments", "admin.audiences", "admin.surveys", "admin.points", "admin.quality", "admin.tickets", "admin.teens", "admin.experts", "admin.help", "admin.content", "admin.rewards", "admin.draws", "admin.offers", "admin.engagement", "admin.data_requests", "admin.token"]);
 });
 
 test("holds no personal data", () => {
