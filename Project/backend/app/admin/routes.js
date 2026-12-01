@@ -1,5 +1,6 @@
 // Panel admin API for the MADP super admin console (/api/v1/admin), ported from the MFR backend's app/admin so MADP's
-// Members, Question bank and Profiles screens work on this panel too. Token sign-in only (auth.js). MADP checks the
+// Members, Question bank, Profiles, Segments, Surveys, Points, Quality, Ticket desk and Teen Panel screens work on this
+// panel too (MADP issue #134). Token sign-in only (auth.js). MADP checks the
 // admin's permissions and writes the audit trail; this backend only does the data work for one brand at a time.
 // Routes of the MADP Panel API Contract that this panel does not serve answer 404, and its contract discovery
 // (GET /api/v1/contract) lists only the capabilities below, so MADP hides the rest.
@@ -10,9 +11,15 @@ import * as members from "./members.js";
 import * as qb from "./qb.js";
 import * as versions from "./versions.js";
 import * as token from "./token.js";
+import * as audiences from "./audiences.js";
+import * as surveys from "./surveys.js";
+import * as points from "./points.js";
+import * as quality from "./quality.js";
+import * as tickets from "./tickets.js";
+import * as teens from "./teens.js";
 
 // Capabilities of the MADP Panel API Contract served here (added to this backend's contract discovery).
-export const ADMIN_CAPABILITIES = ["admin.members", "admin.question_bank", "admin.profiles", "admin.token"];
+export const ADMIN_CAPABILITIES = ["admin.members", "admin.question_bank", "admin.profiles", "admin.segments", "admin.audiences", "admin.surveys", "admin.points", "admin.quality", "admin.tickets", "admin.teens", "admin.token"];
 
 const router = express.Router();
 // Bank imports can be several MB (the app-wide JSON parser skips /api/v1/admin).
@@ -48,6 +55,57 @@ router.get("/qb/translations/missing", handle((req) => versions.missingTranslati
 router.get("/profiles", handle((req) => qb.listProfiles(req.adminOrigin, req.query)));
 router.get("/profiles/completion", handle((req) => qb.completionReport(req.adminOrigin, req.query)));
 router.put("/profiles/:id", handle((req) => qb.updateProfile(req.adminOrigin, req.params.id, req.body || {})));
+
+// Segments and audiences (admin.segments, admin.audiences)
+router.get("/segments", handle((req) => audiences.listSegments(req.adminOrigin)));
+router.put("/segments/:name", handle((req) => audiences.updateSegment(req.adminOrigin, req.params.name, req.body || {})));
+router.post("/audiences/count", handle((req) => audiences.count(req.adminOrigin, req.body?.filter || {})));
+router.get("/audiences", handle((req) => audiences.listAudiences(req.adminOrigin)));
+router.post("/audiences", handle((req) => audiences.saveAudience(req.adminOrigin, null, req.body || {}, req.adminActor)));
+router.put("/audiences/:id", handle((req) => audiences.saveAudience(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
+router.post("/audiences/:id/count", handle((req) => audiences.audienceCount(req.adminOrigin, req.params.id)));
+
+// Surveys and invitations (admin.surveys). Invitations never send an e-mail.
+router.get("/surveys", handle((req) => surveys.listSurveys(req.adminOrigin, req.query)));
+router.post("/surveys", handle((req) => surveys.createSurvey(req.adminOrigin, req.body || {})));
+router.get("/surveys/:id", handle((req) => surveys.getSurvey(req.adminOrigin, req.params.id)));
+router.put("/surveys/:id", handle((req) => surveys.updateSurvey(req.adminOrigin, req.params.id, req.body || {})));
+router.post("/surveys/:id/status", handle((req) => surveys.setStatus(req.adminOrigin, req.params.id, req.body?.status)));
+router.post("/surveys/:id/feasibility", handle((req) => surveys.feasibility(req.adminOrigin, req.params.id, req.body || {})));
+router.post("/surveys/:id/invite", handle((req) => surveys.invite(req.adminOrigin, req.params.id, req.body || {}, { dryRun: req.query.dryRun !== "0" })));
+router.get("/surveys/:id/responses", handle((req) => surveys.responses(req.adminOrigin, req.params.id, req.query)));
+router.post("/surveys/:id/reconcile", handle((req) => surveys.reconcile(req.adminOrigin, req.params.id, req.body || {})));
+
+// Points (admin.points): adjustments with four eyes. This panel has no points holds.
+router.post("/members/:id/points", handle((req) => points.adjust(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
+router.get("/points/approvals", handle((req) => points.approvals(req.adminOrigin, req.query)));
+router.post("/points/approvals/:id", handle((req) => points.decide(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
+router.get("/points/holds", handle(() => points.listHolds()));
+router.post("/points/holds", handle(notHere("Holding points")));
+router.post("/points/holds/:id/release", handle(notHere("Holding points")));
+
+// Quality and referral review (admin.quality)
+router.get("/quality/tiers", handle(() => quality.tierList()));
+router.get("/quality/review", handle((req) => quality.review(req.adminOrigin, req.query)));
+router.get("/members/:id/quality", handle((req) => quality.history(req.adminOrigin, req.params.id)));
+router.post("/members/:id/quality", handle((req) => quality.changeScore(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
+router.get("/referrals/fraud", handle((req) => quality.referralFraud(req.adminOrigin, req.query)));
+
+// Ticket desk (admin.tickets). A reply shows in the member's Support page; nothing is e-mailed.
+router.get("/tickets", handle((req) => tickets.list(req.adminOrigin, req.query)));
+router.get("/tickets/:id", handle((req) => tickets.get(req.adminOrigin, req.params.id, req.query)));
+router.post("/tickets/:id/reply", handle((req) => tickets.reply(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
+router.post("/tickets/:id/status", handle((req) => tickets.setStatus(req.adminOrigin, req.params.id, req.body?.status, req.adminActor)));
+router.put("/tickets/:id", handle((req) => tickets.update(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
+
+// Teen Panel (admin.teens), read-only here: registrations are run by this panel's own guardian flow
+router.get("/teens/registrations", handle((req) => teens.pipeline(req.adminOrigin, req.query)));
+router.post("/teens/registrations/:id/:action(approve|cancel|remind|renew)", handle(notHere("Changing a teen registration from MADP")));
+router.get("/teens", handle((req) => teens.list(req.adminOrigin, req.query)));
+router.get("/teens/:id", handle((req) => teens.get(req.adminOrigin, req.params.id)));
+router.post("/teens/:id/revoke-links", handle(notHere("Revoking guardian links")));
+router.post("/teens/:id/graduate", handle(notHere("Moving a teen to adult terms")));
+router.post("/teens/:id/close", handle(notHere("Closing a teen account")));
 
 // The token MADP calls with: its lifetime, and renewing it (admin.token)
 router.get("/token", handle((req) => token.info(req)));

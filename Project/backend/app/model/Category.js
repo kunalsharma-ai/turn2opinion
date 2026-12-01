@@ -21,6 +21,8 @@ export default mongooseModel(
       type: Number,
       default: 200,
     },
+    // MADP console (issue #134): signupOpen, countries, minAge, coreProfiles, theme. Unset = as before.
+    settings: { type: mongoose.Schema.Types.Mixed, default: undefined },
     terms: [
       {
         name: {

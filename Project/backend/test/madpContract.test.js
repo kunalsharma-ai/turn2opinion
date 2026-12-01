@@ -22,9 +22,9 @@ test("declares special-category data only for the health panel", () => {
     assert.ok(!discoveryFor("www.myfrequentrewards.com").capabilities.includes("special_category"));
 });
 
-test("serves the console's members, question bank, profiles and token renew, and no other admin feature", () => {
+test("serves the console features this panel has data for, and no other admin feature", () => {
     assert.equal(CONTRACT_VERSION, "1.5.0");
-    assert.deepEqual(CAPABILITIES.filter((c) => c.startsWith("admin.")), ["admin.members", "admin.question_bank", "admin.profiles", "admin.token"]);
+    assert.deepEqual(CAPABILITIES.filter((c) => c.startsWith("admin.")), ["admin.members", "admin.question_bank", "admin.profiles", "admin.segments", "admin.audiences", "admin.surveys", "admin.points", "admin.quality", "admin.tickets", "admin.teens", "admin.token"]);
 });
 
 test("holds no personal data", () => {

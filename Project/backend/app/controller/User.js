@@ -11,7 +11,8 @@ import {
     Invites as invitesModel, Answers,
     Survey as modelSurvey,
     Response as responseModel,
-    Alerts as alertModel
+    Alerts as alertModel,
+    Category as categoryModel
 } from "../model/index.js";
 import fs from "fs"
 class User extends CrudController {
@@ -44,8 +45,29 @@ class User extends CrudController {
     async list(query = {}, populateFields = null, sort = {}, project = null) {
         return await super.list({ ...query, role: { $nin: ["superadmin", "root"] } }, populateFields, sort, project)
     }
+    // Segment settings from the MADP console (sign-up open, countries, minimum age; MADP issue #134). A segment with
+    // no settings saved keeps today's behaviour.
+    async checkSegmentRules(data) {
+        const origin = data?.origin || this.request?.origin;
+        const cat = String(data?.category || "b2c").toLowerCase();
+        const c = await categoryModel.findOne({ origin, name: cat, isDeleted: { $ne: true } }).lean();
+        const s = c?.settings;
+        if (!s) return;
+        if (s.signupOpen === false) throw new Error("Sign-up for this panel is closed at the moment.");
+        const country = String(data?.address?.[0]?.country || "").toLowerCase();
+        if (Array.isArray(s.countries) && s.countries.length && country && !s.countries.includes(country))
+            throw new Error("Sign-up isn't open in your country yet.");
+        if (s.minAge && data?.dob) {
+            const dob = new Date(data.dob);
+            const now = new Date();
+            let age = now.getUTCFullYear() - dob.getUTCFullYear();
+            if (now.getUTCMonth() < dob.getUTCMonth() || (now.getUTCMonth() === dob.getUTCMonth() && now.getUTCDate() < dob.getUTCDate())) age--;
+            if (age < s.minAge) throw new Error(`You need to be at least ${s.minAge} to join this panel.`);
+        }
+    }
     async create(data) {
         this.fixUserIssue();
+        await this.checkSegmentRules(data);
         await invitesModel.updateMany({
             email: data.mail
         }, {
