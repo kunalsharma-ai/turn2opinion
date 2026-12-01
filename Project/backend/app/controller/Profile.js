@@ -136,6 +136,12 @@ class ProfileController extends CrudController {
           },
           totalFilled: {
             $sum: { $cond: ["$isFilled", 1, 0] }
+          },
+          // issue #72: every question of the profile, and how many of them have a saved answer (an empty answer
+          // counts: the question screen saves a question that does not apply as empty)
+          totalQuestions: { $sum: 1 },
+          totalAnswered: {
+            $sum: { $cond: [{ $gt: [{ $size: "$answerDoc" }, 0] }, 1, 0] }
           }
         }
       },
@@ -145,7 +151,16 @@ class ProfileController extends CrudController {
           completion: {
             $cond: [
               { $eq: ["$totalApplicable", 0] },
-              0,
+              // No question applies to this member (issue #72: the Teen Health profile only holds follow-ups of a
+              // question Teens are never asked). Once the member has been through it (every question saved,
+              // empty or not) it is complete; before that it is 0, as before.
+              {
+                $cond: [
+                  { $and: [{ $gt: ["$totalQuestions", 0] }, { $eq: ["$totalAnswered", "$totalQuestions"] }] },
+                  100,
+                  0
+                ]
+              },
               {
                 $round: [
                   {
