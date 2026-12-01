@@ -20,11 +20,15 @@ router
         async req => {
             // Read all entries matching filter
             let message = "";
-            let status = await profileController.status();
+            let status = (await profileController.status(true)) || {};
             let data = Mutate(await profileController.list(req.body,null,{sortOrder:1},"+sortOrder"))
             for (let index = 0; index < data.length; index++) {
                 let profile = data[index];
-                profile["status"] = status[profile.slug] ?? -1;
+                const st = status[profile.slug];
+                profile["status"] = st ? st.completion : -1;
+                // issue #75: the member's own questions that still keep this profile under 100% (shown nowhere yet;
+                // the question screen opens on them, and they make a stuck profile easy to explain)
+                profile["pending"] = st && Array.isArray(st.pending) ? st.pending : [];
             }
             // throw new Error("it works")
             return { message, data };

@@ -121,6 +121,8 @@ export function adaptProfiles(list) {
       sortOrder: orderOf(p),
       completion: Math.min(100, Math.max(0, num(p.status, -1))),
       started: num(p.status, -1) >= 0,
+      // issue #75: questions the server still counts as unanswered (the question screen opens on them)
+      pending: Array.isArray(p.pending) ? p.pending.filter((n) => typeof n === 'string') : [],
       group: p.group || p.section || '',
       icon: p.icon || '',
       // primary profiles carry their own points; every other one is a survey card: 50 (short) or 70 (15+ questions)
