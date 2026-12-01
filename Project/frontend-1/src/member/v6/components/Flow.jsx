@@ -52,6 +52,9 @@ export default function Flow({ kind, source, wasDone, onHome, onDone, onSaveClos
   const toast = useToast();
   const pages = useMemo(() => (source.pages || []).filter((p) => Array.isArray(p) && p.length > 1), [source.pages]);
   const all = useMemo(() => [...new Set(pages.flatMap((p) => p.slice(1)))], [pages]);
+  // issue #75: questions the server still counts as unanswered, although the screen may show an answer (for example a
+  // value read from the member's account): asked again, so saving them lets the profile reach 100%
+  const pend = useMemo(() => new Set(kind === 'profile' ? source.pending || [] : []), [kind, source.pending]);
   const [values, setValues] = useState({});
   const [saved, setSaved] = useState({});
   const [loaded, setLoaded] = useState(false);
@@ -127,7 +130,7 @@ export default function Flow({ kind, source, wasDone, onHome, onDone, onSaveClos
   // land on the first page with an unanswered question (a completed profile opens at the start)
   useEffect(() => {
     if (!loaded || page !== null) return;
-    const i = wasDone ? -1 : pages.findIndex((pg) => pg.slice(1).some((n) => !filled(saved[n])));
+    const i = wasDone ? -1 : pages.findIndex((pg) => pg.slice(1).some((n) => !filled(saved[n]) || pend.has(n)));
     setPage(i < 0 ? 0 : i);
     setCur(wasDone || i < 0 ? '<first>' : '<open>');
   }, [loaded, page, pages, saved, wasDone]);
@@ -273,10 +276,10 @@ export default function Flow({ kind, source, wasDone, onHome, onDone, onSaveClos
       const st = vis(names[i]);
       if (st === 'wait') {
         // an answered question would be passed over anyway; going back, the earlier questions are already known
-        if (step < 0 || (unanswered && filled(values[names[i]]))) continue;
+        if (step < 0 || (unanswered && filled(values[names[i]]) && !pend.has(names[i]))) continue;
         return 'wait';
       }
-      if (st === 'show' && (!unanswered || !filled(values[names[i]]))) return names[i];
+      if (st === 'show' && (!unanswered || !filled(values[names[i]]) || pend.has(names[i]))) return names[i];
     }
     return null;
   };
@@ -376,7 +379,7 @@ export default function Flow({ kind, source, wasDone, onHome, onDone, onSaveClos
       // a follow-up whose chain is closed (its parent is unanswered or itself hidden) is removed: saved empty
       if (defs[n] && defs[n].parent && !chainOpen(defs[n])) out[n] = multi(defs[n]) ? [] : null;
       else if (n in values) out[n] = values[n];
-      else if (filled(saved[n])) return;
+      else if (filled(saved[n]) && !pend.has(n)) return;
       else out[n] = defs[n] && multi(defs[n]) ? [] : null;
     });
     return out;

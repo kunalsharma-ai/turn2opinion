@@ -1,22 +1,22 @@
 import { CrudController } from "../utils/index.js";
 import { Profile as profileModel } from "../model/index.js";
 
-class ProfileController extends CrudController {
+/** The Question filter for what the question screen can ask a member of this segment and brand (POST /api/v1/question
+ *  reads only active, not deleted questions of the request's brand that are tagged for the member's segment). */
+export function askableQuestions(category, origin) {
+  return {
+    isActive: { $ne: false },
+    isDeleted: { $ne: true },
+    ...(category ? { category } : {}),
+    ...(origin ? { origin } : {})
+  };
+}
 
-  async list(q = {}, populateFields = null, sort = {}, project = "+sortOrder +isActive") {
-    
-
-    return await super.list(q, populateFields, sort, project)
-  }
-  async status() {
-    const userID = this?.request?.user?._id?.toString();
-    // Only the member's own segment (b2c = Consumer, minor = Teen). Profiles of different segments share slugs
-    // (basic, educational, lifestyle-food...) and were grouped together by slug, so a Teen's Basic also counted
-    // the Consumer-only questions (email, phone, income...) that Teens are never asked, and could never reach 100%.
-    // Same for the panel: the other brands keep their own profiles under the same slugs.
-    const category = this?.request?.user?.category;
-    const origin = this?.request?.origin;
-    let temp = await profileModel.aggregate([
+/** The aggregation behind ProfileController.status(): { [slug]: completion 0-100 } for one member, or with detail
+ *  { [slug]: { completion, pending: [question names still missing an answer] } }. */
+export function statusPipeline(userID, category, origin, detail = false) {
+  const askable = askableQuestions(category, origin);
+  return [
 
       {
         $match: {
@@ -29,21 +29,38 @@ class ProfileController extends CrudController {
 
       {
         $addFields: {
+          // Each page is [title, question, question...]: the title is not a question and is never asked
+          // (issue #75: a question saved under a page's title name would be counted and could never be answered).
           questionNames: {
             $reduce: {
               input: "$pages",
               initialValue: [],
-              in: { $concatArrays: ["$$value", "$$this"] }
+              in: { $concatArrays: ["$$value", { $slice: ["$$this", 1, 100000] }] }
             }
           }
         }
       },
+      {
+        $addFields: {
+          // question names are kept lower case and trimmed (Question.name); a page that lists "Rural " still means "rural"
+          questionNames: { $map: { input: "$questionNames", as: "n", in: { $toLower: { $trim: { input: { $toString: "$$n" } } } } } }
+        }
+      },
 
       {
+        // Issue #75: only the questions the question screen can ask this member: active, not deleted, this brand
+        // and this segment, one per name (the same filter as POST /api/v1/question). Before, every Question with the
+        // name counted, from any brand or segment, deleted or not; one the member is never asked kept the profile
+        // under 100% although every answer was saved.
         $lookup: {
           from: "Question",
-          localField: "questionNames",
-          foreignField: "name",
+          let: { names: "$questionNames" },
+          pipeline: [
+            { $match: { $expr: { $in: ["$name", "$$names"] }, ...askable } },
+            { $sort: { _id: 1 } },
+            { $group: { _id: "$name", doc: { $first: "$$ROOT" } } },
+            { $replaceRoot: { newRoot: "$doc" } }
+          ],
           as: "questions"
         }
       },
@@ -59,7 +76,7 @@ class ProfileController extends CrudController {
               $match: {
                 $expr: {
                   $and: [
-                    { $eq: ["$question", "$$qName"] },
+                    { $eq: [{ $toLower: { $trim: { input: "$question" } } }, "$$qName"] },
                     { $eq: ["$user", userID] }
                   ]
                 }
@@ -76,7 +93,9 @@ class ProfileController extends CrudController {
           startWith: "$questions.parent",
           connectFromField: "parent",
           connectToField: "name",
-          as: "parentChain"
+          as: "parentChain",
+          // the same questions as above: a parent this member is never asked does not hold its follow-ups back
+          restrictSearchWithMatch: askable
         }
       },
 
@@ -98,7 +117,7 @@ class ProfileController extends CrudController {
       },
       {
         $addFields: {
-          answeredNames: "$allUserAnswers.question"
+          answeredNames: { $map: { input: "$allUserAnswers.question", as: "n", in: { $toLower: { $trim: { input: "$$n" } } } } }
         }
       },
 
@@ -142,6 +161,10 @@ class ProfileController extends CrudController {
           totalQuestions: { $sum: 1 },
           totalAnswered: {
             $sum: { $cond: [{ $gt: [{ $size: "$answerDoc" }, 0] }, 1, 0] }
+          },
+          // issue #75: the questions that still hold the profile under 100% (they apply and have no saved answer)
+          pending: {
+            $push: { $cond: [{ $and: ["$isApplicable", { $not: ["$isFilled"] }] }, "$questions.name", "$$REMOVE"] }
           }
         }
       },
@@ -181,7 +204,8 @@ class ProfileController extends CrudController {
         $project: {
           _id: 0,
           slug: "$_id",
-          completion: 1
+          completion: 1,
+          pending: 1
         }
       },
       {
@@ -190,7 +214,7 @@ class ProfileController extends CrudController {
           data: {
             $push: {
               k: "$slug",
-              v: "$completion"
+              v: detail ? { completion: "$completion", pending: "$pending" } : "$completion"
             }
           }
         }
@@ -200,7 +224,26 @@ class ProfileController extends CrudController {
           newRoot: { $arrayToObject: "$data" }
         }
       }
-    ])
+  ];
+}
+
+class ProfileController extends CrudController {
+
+  async list(q = {}, populateFields = null, sort = {}, project = "+sortOrder +isActive") {
+    
+
+    return await super.list(q, populateFields, sort, project)
+  }
+  /** detail: { [slug]: { completion, pending } } instead of { [slug]: completion } */
+  async status(detail = false) {
+    const userID = this?.request?.user?._id?.toString();
+    // Only the member's own segment (b2c = Consumer, minor = Teen). Profiles of different segments share slugs
+    // (basic, educational, lifestyle-food...) and were grouped together by slug, so a Teen's Basic also counted
+    // the Consumer-only questions (email, phone, income...) that Teens are never asked, and could never reach 100%.
+    // Same for the panel: the other brands keep their own profiles under the same slugs.
+    const category = this?.request?.user?.category;
+    const origin = this?.request?.origin;
+    let temp = await profileModel.aggregate(statusPipeline(userID, category, origin, detail))
     // console.log({temp,user:this.request.user});
     // console.log(temp)
     // throw new Error("under development")
