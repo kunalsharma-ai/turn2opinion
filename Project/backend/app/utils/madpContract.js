@@ -17,10 +17,18 @@ export const CAPABILITIES = [
     "changes.deletions",
     "changes.rewards",
     "changes.responses",
-    // MADP super admin console (app/admin/routes.js): members, question bank and profiles
+    // MADP super admin console (app/admin/routes.js): members, question bank and profiles, and (MADP issue #134)
+    // segments and audiences, surveys and invitations, points, quality and referrals, the ticket desk and the Teen Panel
     "admin.members",
     "admin.question_bank",
     "admin.profiles",
+    "admin.segments",
+    "admin.audiences",
+    "admin.surveys",
+    "admin.points",
+    "admin.quality",
+    "admin.tickets",
+    "admin.teens",
     // the token MADP calls with: lifetime and renew (app/admin/token.js)
     "admin.token"
 ];

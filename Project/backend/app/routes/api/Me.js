@@ -37,7 +37,7 @@ async function creditProfiles(req) {
     const category = req.user.category || "b2c";
     profileController.request = req;
     return creditCompletedProfiles({ user: req.user._id, origin: req.origin }, {
-        profiles: async () => Mutate(await profileModel.find({ category, isActive: true, isDeleted: false }, { slug: 1, name: 1, points: 1, primary: 1, pages: 1 }).lean()),
+        profiles: async () => Mutate(await profileModel.find({ category, origin: req.origin, isActive: true, isDeleted: false }, { slug: 1, name: 1, points: 1, primary: 1, pages: 1 }).lean()),
         status: async () => (await profileController.status()) || {},
         credited: async () => (await rewardsModel.find({ user: req.user._id, origin: req.origin, category: PROFILE_REWARD }, { remarks: 1 }).lean()).map((r) => r.remarks),
         upsert: (filter, update, options) => rewardsModel.updateOne(filter, update, options),

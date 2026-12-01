@@ -28,3 +28,6 @@ export { default as ProfileOptions } from "./ProfileOptions.js";
 export { default as ContentPage } from "./ContentPage.js";
 export { default as QuestionVersion } from "./QuestionVersion.js";
 export { default as IntegratedApp } from "./IntegratedApp.js";
+export { default as Audience } from "./Audience.js";
+export { default as PointsAdjustment } from "./PointsAdjustment.js";
+export { default as QualityEvent } from "./QualityEvent.js";

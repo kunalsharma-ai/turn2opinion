@@ -155,7 +155,7 @@ async function load(origin, id) {
 }
 
 /** Points ledger: credited rewards and completed surveys, newest first (this panel has no holds: all are cleared). */
-async function ledgerEntries(u, origin) {
+export async function ledgerEntries(u, origin) {
     const [rewards, responses] = await Promise.all([
         Reward.collection.find({ user: u._id, origin, isDeleted: { $ne: true } }).sort({ createdAt: -1 }).limit(1000).toArray(),
         Response.collection.find({ user: u._id, origin, status: "complete", isDeleted: { $ne: true } }).sort({ createdAt: -1 }).limit(1000).toArray(),
