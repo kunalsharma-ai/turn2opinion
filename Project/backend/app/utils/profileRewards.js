@@ -110,3 +110,20 @@ export function qualityUpdates(who, add, scale = 200) {
 export function sumCredited(rows = []) {
     return rows.filter((r) => r && (r.status || "credited") === "credited").reduce((a, r) => a + (Number(r.points) || 0), 0);
 }
+
+/**
+ * Issue #77: a profile whose completion was credited stays complete in the member's profile list. The credit is
+ * written the moment the count reaches 100%; the list recounts on every visit and could come out lower later (a
+ * question added to the profile, a changed question bank), so the member saw Basic "not complete" next to its
+ * credited reward, and the profiles after it stayed locked.
+ * status: { [slug]: { completion, pending } } from ProfileController.status(true); credited: [slug].
+ */
+export function keepCredited(status = {}, credited = []) {
+    const out = { ...(status && typeof status === "object" && !Array.isArray(status) ? status : {}) };
+    for (const slug of credited) {
+        if (!slug) continue;
+        const st = out[slug];
+        if (!st || Number(st.completion) < 100) out[slug] = { completion: 100, pending: [] };
+    }
+    return out;
+}

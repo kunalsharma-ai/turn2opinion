@@ -2,6 +2,8 @@ import express from "express";
 import { Profile as profileController } from "../../controller/index.js";
 import { Mutate, expressRoute, expressView, isAuthenticated, fsLogger, getMailer, sendMail, Token } from "../../utils/index.js"
 import { requireAdmin } from "../../utils/access.js";
+import { Rewards as rewardsModel } from "../../model/index.js";
+import { PROFILE_REWARD, keepCredited } from "../../utils/profileRewards.js";
 
 const router = express.Router();
 router
@@ -20,7 +22,12 @@ router
         async req => {
             // Read all entries matching filter
             let message = "";
-            let status = (await profileController.status(true)) || {};
+            // status() first: it reads the controller's current request, which a later await could hand to another request
+            const counted = (await profileController.status(true)) || {};
+            // a profile credited to this member (GET /me/rewards lists it) stays complete (issue #77)
+            const credited = await rewardsModel.find({ user: req.user._id, origin: req.origin, category: PROFILE_REWARD }, { remarks: 1 }).lean()
+                .then((rows) => rows.map((r) => r.remarks)).catch(() => []);
+            let status = keepCredited(counted, credited);
             let data = Mutate(await profileController.list(req.body,null,{sortOrder:1},"+sortOrder"))
             for (let index = 0; index < data.length; index++) {
                 let profile = data[index];
