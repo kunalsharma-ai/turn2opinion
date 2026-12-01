@@ -7,6 +7,7 @@
 // recorded in the consent record on page 1.
 import { ASSENT, CHAPTERS, DECLARATION, CONSENTS, PARENT_INFO, SECTIONS, STUDY_EXAMPLE, STUDY_FIELDS } from './content/terms.js';
 import BASE_EN from './i18n/strings/en.js';
+import { shownVersion } from './config.js';
 
 /* ── Helvetica metrics (1000-unit em) for correct line breaking ── */
 const W_REG = '278 278 355 556 556 889 667 191 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 556 278 278 584 584 584 556 1015 667 667 722 722 667 611 778 722 278 500 667 556 833 722 778 667 778 722 667 611 722 667 944 667 667 611 278 278 278 469 556 333 556 556 500 556 556 278 556 556 222 222 500 222 833 556 556 556 556 333 500 278 556 500 722 500 500 500 334 260 334 584'.split(' ').map(Number);
@@ -234,11 +235,11 @@ const when = (iso) => { try { return new Date(iso).toUTCString().replace('GMT', 
  * @param langName the member's language, for the record
  */
 export function agreementPdf({ cfg, record = null, langName = 'English' }) {
-  const d = new Doc('Minor Research Participation Terms & Conditions and Parental Consent Agreement');
-  d.masthead('Teen research participation terms & parental consent (ages 13-17)', `Version ${cfg.termsVersion}`);
-  d.h1('Minor Research Participation Terms & Conditions and Parental Consent Agreement');
+  const d = new Doc('Teen Research Participation Terms & Conditions and Parental Consent Agreement');
+  d.masthead('Teen research participation terms & parental consent (ages 13-17)', `Version ${shownVersion(cfg.termsVersion)}`);
+  d.h1('Teen Research Participation Terms & Conditions and Parental Consent Agreement');
   d.text(`${cfg.operator} — ${cfg.website}`, { size: 9.6, color: MUTED, after: 2 });
-  d.text(`Effective ${cfg.effectiveDate} · Document version ${cfg.termsVersion} · Privacy notice ${cfg.privacyNoticeVersion} · Assent text ${cfg.assentVersion}`, { size: 9, color: MUTED, after: 4 });
+  d.text(`Effective ${cfg.effectiveDate} · Document version ${shownVersion(cfg.termsVersion)} · Privacy notice ${cfg.privacyNoticeVersion} · Assent text ${cfg.assentVersion}`, { size: 9, color: MUTED, after: 4 });
 
   if (record) {
     const declined = record.teenAssent && record.teenAssent.status === 'declined';

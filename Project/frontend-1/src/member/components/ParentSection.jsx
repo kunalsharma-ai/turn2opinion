@@ -20,6 +20,7 @@ import { AnswersView, ConsentDoc, RewardGuide } from '../../components/parent/Pa
 import { CONSENT_FACTS, ONB_LABEL, CON_LABEL, onboardingProgress, workflow } from '../../components/parent/parentData.js';
 import Icon from '../../components/Icon.jsx';
 import { ParentRecordCard, ParentRecordSheet } from './ParentRecord.jsx';
+import { shownVersion } from '../../data/teen/agreement.js';
 
 const fullName = (n = {}) => [n.first, n.middle, n.last].filter(Boolean).join(' ');
 const dateOf = (d) => {
@@ -116,7 +117,7 @@ export function ParentSection() {
     },
     consent: {
       status: status.consent,
-      meta: approved ? `Submitted ${dateOf(f.consent?.acceptedAt)} · agreement ${f.consent?.version || CONSENT_FACTS.version}` : 'Your guardian gives consent from their secure email link',
+      meta: approved ? `Submitted ${dateOf(f.consent?.acceptedAt)} · agreement ${f.consent?.version ? shownVersion(f.consent.version) : CONSENT_FACTS.version}` : 'Your guardian gives consent from their secure email link',
       cta: approved ? 'View the consent form' : 'Read the consent form',
       note: `Agreement ${CONSENT_FACTS.version}: ${CONSENT_FACTS.sections} sections, the ${CONSENT_FACTS.declaration}-point declaration and ${CONSENT_FACTS.permissions} permissions, with what your ${rel} chose for each.`
     }

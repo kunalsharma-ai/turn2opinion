@@ -75,3 +75,6 @@ export function ageBandOf(cfg) {
   if (b === 'adult' || b === 'under') return b;
   return ''; // unknown → treated as a minor (backend decides who sees this page)
 }
+
+/** The version as families see it (issue #81: "Teen", never "Minor"); records keep termsVersion as is. */
+export const shownVersion = (v) => String(v || '').replace(/^MINOR-/i, 'TEEN-');

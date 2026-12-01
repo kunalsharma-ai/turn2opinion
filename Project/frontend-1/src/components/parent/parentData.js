@@ -9,7 +9,7 @@
 //     (backend utils/profileRewards.js), the payout milestone is the panel's thresholdPoints (GET /me/points),
 //     and Teens earn no referral rewards (member area, Referrals page).
 import { PARENT_SURVEY } from '../../data/teen/parentSurvey.js';
-import { DECLARATION, SECTIONS, SELECTIONS, TERMS_VERSION, CHAPTERS } from '../../data/teen/agreement.js';
+import { DECLARATION, SECTIONS, SELECTIONS, TERMS_VERSION, TERMS_VERSION_SHOWN, CHAPTERS, shownVersion } from '../../data/teen/agreement.js';
 import { answerText, isRequired, isShown, liveAnswers, qError } from '../survey/QInput.jsx';
 
 export const has = (v) => v != null && v !== '' && !(Array.isArray(v) && !v.length);
@@ -67,7 +67,7 @@ export const SURVEY_FACTS = {
   questions: PARENT_SURVEY.sections.reduce((n, s) => n + s.qs.length, 0)
 };
 export const CONSENT_FACTS = {
-  version: TERMS_VERSION,
+  version: shownVersion(TERMS_VERSION),
   sections: Object.keys(SECTIONS).length,
   chapters: CHAPTERS.length,
   declaration: DECLARATION.length,
@@ -85,7 +85,7 @@ const line = (n, i) => S(n).body[i];
  * `threshold` is the panel's live payout milestone when known (GET /me/points), otherwise null.
  */
 export function rewardGuide({ threshold = null } = {}) {
-  const AGR = (n) => `Agreement ${TERMS_VERSION} §${n}`;
+  const AGR = (n) => `Agreement ${TERMS_VERSION_SHOWN} §${n}`;
   const PLAT = 'How Turn2Opinion counts points';
   const milestone = threshold ? `${Number(threshold).toLocaleString('en')} points` : 'the payout milestone shown on the Rewards page';
   return [
@@ -118,7 +118,7 @@ export function rewardGuide({ threshold = null } = {}) {
       a: [
         [line(14, 0), AGR(14)],
         ['Only surveys your teen is invited to, which are checked for their age group. Some studies need your separate permission first.', AGR(7)],
-        ['Before every survey, a study card states the reward and its eligibility requirements, how long it takes and what it asks about.', `Agreement ${TERMS_VERSION} Part D (study card)`],
+        ['Before every survey, a study card states the reward and its eligibility requirements, how long it takes and what it asks about.', `Agreement ${TERMS_VERSION_SHOWN} Part D (study card)`],
         ['Completing a profile section is a rewarded activity too. Each section is rewarded once.', PLAT]
       ]
     },
@@ -149,7 +149,7 @@ export function rewardGuide({ threshold = null } = {}) {
       icon: 'shield',
       q: 'What are the conditions and restrictions?',
       a: [
-        [DECLARATION.find((d) => /reward/i.test(d)), `Agreement ${TERMS_VERSION} Part B (declaration)`],
+        [DECLARATION.find((d) => /reward/i.test(d)), `Agreement ${TERMS_VERSION_SHOWN} Part B (declaration)`],
         [line(14, 7), AGR(14)],
         [line(16, 0), AGR(16)],
         [line(16, 2), AGR(16)],

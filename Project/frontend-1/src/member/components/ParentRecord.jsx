@@ -13,6 +13,7 @@ import { Chip, HubStyles, Ring, Sheet } from '../../components/parent/ParentHub.
 import { AnswersView } from '../../components/parent/ParentViews.jsx';
 import { answerRows, onboardingProgress } from '../../components/parent/parentData.js';
 import { consentSelections, has, journey, onboardingAnswer, teenStatements } from '../data/family.js';
+import { shownVersion } from '../../data/teen/agreement.js';
 
 const cx = (...a) => a.filter(Boolean).join(' ');
 const NP = 'Not provided';
@@ -268,7 +269,7 @@ export function ParentRecordSheet({ open, onClose, state, onConsentForm }) {
             <dt>
               <Icon name="book" size={14} /> Agreement
             </dt>
-            <dd>{ready ? r.c.version || NP : '—'}</dd>
+            <dd>{ready ? shownVersion(r.c.version) || NP : '—'}</dd>
           </div>
           <div>
             <dt>

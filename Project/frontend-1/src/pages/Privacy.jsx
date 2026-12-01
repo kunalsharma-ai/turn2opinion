@@ -186,14 +186,14 @@ const sections = [
         </p>
         <p>Parents or guardians can at any time:</p>
         <ul className="tick-list">
-          <li>request details of the minor’s participation;</li>
-          <li>object to or restrict the minor’s use of the site;</li>
+          <li>request details of the teen’s participation;</li>
+          <li>object to or restrict the teen’s use of the site;</li>
           <li>request suspension or deletion of the account;</li>
           <li>withdraw their acknowledgement.</li>
         </ul>
         <p>
           On a valid request we may restrict, suspend or close the account and delete or anonymise associated data, subject to legal
-          requirements. We don’t knowingly collect sensitive information from minors without appropriate awareness.
+          requirements. We don’t knowingly collect sensitive information from teens without appropriate awareness.
         </p>
       </>
     )

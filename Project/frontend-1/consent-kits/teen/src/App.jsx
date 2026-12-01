@@ -24,7 +24,7 @@ import Celebrate from './components/Celebrate.jsx';
 import LanguagePicker from './components/LanguagePicker.jsx';
 import { DeclineDialog, Done, Notice, SendDock } from './components/Finish.jsx';
 import { CHAPTERS, CONSENTS } from './content/terms.js';
-import { ageBandOf } from './config.js';
+import { ageBandOf, shownVersion } from './config.js';
 import { guardianOnFile } from './guardian.js';
 import { useI18n } from './i18n/I18n.jsx';
 import { isSoundEnabled, setSoundEnabled } from './i18n/soundPrefs.js';
@@ -414,7 +414,7 @@ export default function App({ cfg }) {
           </span>
           <span className="top-doc">
             <span className="age-pill">{t('ages')}</span>
-            <span className="top-doc-t">{t('agreement')} · <span className="mono">{t('version', cfg.termsVersion)}</span></span>
+            <span className="top-doc-t">{t('agreement')} · <span className="mono">{t('version', shownVersion(cfg.termsVersion))}</span></span>
           </span>
           <span className="top-gap" />
           <button type="button" className="lang-btn" onClick={() => { play('unfold'); setPicker(true); }} aria-haspopup="dialog" aria-label={`${t('language')}: ${meta.native}`}>
@@ -480,7 +480,7 @@ export default function App({ cfg }) {
             {gm ? <TeenRecorded name={cfg.teenName || ''} t={t} /> : <TeenAssent name={name} assent={assent} setAssent={setAssentKey} locked={locked} onSaveNo={saveNo} busy={phase === 'saving'} showErr={showErr} onRead={openReader} />}
 
             {assent === 'no' ? null : <SendDock parentKey={parentKey} teenKey={teenKey} checks={checks} count={t('done_count', doneCount, 5)} onSend={send} onNotNow={() => { play('unfold'); setDecline(true); }} status={phase} error={error} />}
-            <p className="part-e"><Icon name="server" size={16} decorative />{t('partE_note', cfg.termsVersion)}</p>
+            <p className="part-e"><Icon name="server" size={16} decorative />{t('partE_note', shownVersion(cfg.termsVersion))}</p>
 
             <footer className="foot">
               <p>{t('footer_q').split('{0}').reduce((acc, part, i) => (i ? [...acc, <a key={i} href={`mailto:${cfg.supportEmail}`}>{cfg.supportEmail}</a>, part] : [part]), [])}</p>

@@ -24,6 +24,13 @@
  */
 
 export const TERMS_VERSION = 'MINOR-2026.10';
+
+/**
+ * The agreement version as members and guardians see it (issue #81: "Teen", never "Minor").
+ * Stored consent records keep the original id (MINOR-2026.10); only the label changes.
+ */
+export const shownVersion = (v) => String(v || '').replace(/^MINOR-/i, 'TEEN-');
+export const TERMS_VERSION_SHOWN = shownVersion(TERMS_VERSION);
 export const EFFECTIVE = '2026-10-21';
 
 export const COMPANY = {
@@ -104,7 +111,7 @@ export const SECTIONS = {
     "title": "Parent or legal guardian permission",
     "short": "A parent or guardian gives permission first, and we verify it. It covers only what is explained here — not every future study.",
     "body": [
-      "Where required by law or by our global participation policy, a parent or legal guardian must provide permission before a minor is enrolled in the panel or invited to participate in research.",
+      "Where required by law or by our global participation policy, a parent or legal guardian must provide permission before a teen is enrolled in the panel or invited to participate in research.",
       "We may require verification of the parent's or guardian's identity, contact method and authority to provide permission. The verification method will be selected in accordance with applicable law and the nature of the research.",
       "A parent or guardian must review the information provided about the programme, the applicable privacy notice and any additional study-specific information.",
       "Permission covers only the activities and purposes explained in the applicable notices and consent selections. It does not automatically authorise every future survey, sensitive-data collection, recording or other higher-risk activity.",
@@ -148,7 +155,7 @@ export const SECTIONS = {
       "Eligible participants may receive invitations to surveys based on relevant eligibility criteria, country, age group and research requirements.",
       "The frequency of invitations may vary. Registration does not guarantee a particular number of surveys or any minimum income or reward.",
       "Invitations will provide the material information reasonably needed to decide whether to participate, including the topic, expected duration, reward if applicable, and any additional permission requirements.",
-      "We will take reasonable steps to avoid excessive invitations or unnecessary contact with minors."
+      "We will take reasonable steps to avoid excessive invitations or unnecessary contact with teens."
     ]
   },
   "8": {
@@ -158,9 +165,9 @@ export const SECTIONS = {
     "short": "Every study is checked for your age. You can skip questions or leave, and serious safety concerns are handled carefully.",
     "body": [
       "We will assess research activities for suitability for the intended age group.",
-      "We will not intentionally expose minors to exploitative, unlawful or inappropriate research activities.",
+      "We will not intentionally expose teens to exploitative, unlawful or inappropriate research activities.",
       "Surveys involving potentially distressing subjects, sensitive personal information or elevated risks will receive additional review before recruitment.",
-      "Where required, we will obtain additional permission, provide additional explanations, implement enhanced safeguards or exclude minors from the study.",
+      "Where required, we will obtain additional permission, provide additional explanations, implement enhanced safeguards or exclude teens from the study.",
       "Participants may skip questions where the survey permits, leave a study or raise a concern through the designated contact channel.",
       "If a participant discloses information indicating a serious safety concern, we will handle it under applicable law and our safeguarding procedures. Any confidentiality limitations will be explained where appropriate."
     ]
@@ -195,9 +202,9 @@ export const SECTIONS = {
     "body": [
       "Certain information, including health information, disability information, religious beliefs, ethnicity, sexual orientation, political opinions and information about abuse or family difficulties, may require enhanced protection under applicable law.",
       "General panel registration or acceptance of these terms does not automatically authorise the collection or processing of such information.",
-      "Before a survey involving sensitive information is offered to a minor, we will assess its purpose, necessity, risks, lawful basis, age suitability and additional consent requirements.",
+      "Before a survey involving sensitive information is offered to a teen, we will assess its purpose, necessity, risks, lawful basis, age suitability and additional consent requirements.",
       "Where additional permission or another legal condition is required, it must be satisfied before collection begins.",
-      "If a survey cannot lawfully or appropriately be conducted with a minor, we will exclude the minor from that survey."
+      "If a survey cannot lawfully or appropriately be conducted with a teen, we will exclude the teen from that survey."
     ]
   },
   "11": {
@@ -252,8 +259,8 @@ export const SECTIONS = {
       "Redemption thresholds, reward availability, processing times and permitted payment methods may vary by country and age group.",
       "Where a payment provider or applicable law requires a parent or guardian to receive or authorise a reward, we may use a verified guardian-managed payout route.",
       "We will explain who will receive the reward, how the payment will be processed and what information is needed before a redemption request is completed.",
-      "We will not require a minor to create a personal bank, wallet or email account where an approved alternative is available and lawful.",
-      "Rewards will not be used to pressure minors into participating in a survey or answering questions they do not wish to answer.",
+      "We will not require a teen to create a personal bank, wallet or email account where an approved alternative is available and lawful.",
+      "Rewards will not be used to pressure teens into participating in a survey or answering questions they do not wish to answer.",
       "Any tax, financial or other legal obligations associated with rewards will be handled in accordance with applicable law and the information supplied by the relevant provider."
     ]
   },

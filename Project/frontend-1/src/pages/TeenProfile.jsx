@@ -20,6 +20,7 @@ import QInput, { isRequired, isShown, liveAnswers, qError } from '../components/
 import { MINOR_PROFILES } from '../data/teen/teenProfiles.js';
 import { exactAge, relWord } from '../data/teen/registration.js';
 import { TeenStatus } from '../components/TeenJoin.jsx';
+import { shownVersion } from '../data/teen/agreement.js';
 
 const has = (v) => v != null && v !== '' && !(Array.isArray(v) && !v.length);
 const DEMO = {
@@ -319,7 +320,7 @@ export default function TeenProfile() {
                 <li key={x.who}>
                   <b>{x.who === 'teen' ? 'Your confirmations' : 'Guardian consent'}</b>
                   <span>
-                    {x.version} · {x.at ? new Date(x.at).toLocaleDateString() : ''}
+                    {shownVersion(x.version)} · {x.at ? new Date(x.at).toLocaleDateString() : ''}
                   </span>
                 </li>
               ))}

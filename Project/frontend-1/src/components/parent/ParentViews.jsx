@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import Icon from '../Icon.jsx';
 import { COMPANY, EN, INFO, INFO_RULE } from '../../data/teen/agreement.js';
-import { CHAPTERS, DECLARATION, SECTIONS, SELECTIONS, TERMS_VERSION } from '../../data/teen/agreement.js';
+import { CHAPTERS, DECLARATION, SECTIONS, SELECTIONS, TERMS_VERSION, shownVersion } from '../../data/teen/agreement.js';
 import { ASSENT } from '../../data/teen/agreement.js';
 import { REWARD_PATH, answerRows, has, rewardGuide } from './parentData.js';
 import { Chip } from './ParentHub.jsx';
@@ -280,7 +280,7 @@ export function ConsentDoc({ consent, teen }) {
       </ul>
       {recorded && (
         <p className="pgs-note">
-          <Icon name="shield" size={14} /> Recorded {dateOf(consent.acceptedAt)} · agreement {consent.version || TERMS_VERSION}
+          <Icon name="shield" size={14} /> Recorded {dateOf(consent.acceptedAt)} · agreement {shownVersion(consent.version || TERMS_VERSION)}
           {consent.termsRead ? ' · agreement read in full' : ''}. The IP address and browser stored with the record are never shown.
         </p>
       )}
