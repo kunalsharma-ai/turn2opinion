@@ -51,6 +51,7 @@ import {
 import { familyRecord } from "../../utils/teenFamily.js";
 import { guardianAnswers } from "../../utils/parentProfile.js";
 import { MINOR_CATEGORIES, isMinorCategory, teenCategory } from "../../utils/goLiveSetup.js";
+import appsRouter from "./Apps.js";
 
 const TEEN_LINK_MS = 7 * 24 * 60 * 60 * 1000; // parent onboarding and teen activation links
 const TEEN_CONSENT_VERSION = "teen-consent-2026-11";
@@ -234,6 +235,8 @@ async function saveWelcome(req, user, answers, complete = true, strict = false) 
 }
 
 const router = express.Router();
+// integrated applications such as MADP and their tokens (Apps.js), before the /:id routes
+router.use("/apps", appsRouter);
 router
     .route('/')
     .get(
