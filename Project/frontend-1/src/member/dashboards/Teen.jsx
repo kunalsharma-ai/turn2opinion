@@ -10,6 +10,7 @@ import { EngageStrip, GuardianSummary, ImpactStories, LearningBadges, QuickPoll,
 import { BonusBanner } from '../components/Grow.jsx';
 import XHero from './Hero.jsx';
 import WorldTeaser from '../components/WorldTeaser.jsx';
+import { shownVersion } from '../../data/teen/agreement.js';
 
 export default function TeenDashboard() {
   const d = useDash();
@@ -128,7 +129,7 @@ function GuardianPanel() {
             {g.version && (
               <div>
                 <dt>{t('gc.version')}</dt>
-                <dd className="mb-mono">{g.version}</dd>
+                <dd className="mb-mono">{shownVersion(g.version)}</dd>
               </div>
             )}
           </dl>

@@ -3,7 +3,7 @@
 // Each section shows its plain-language summary; "Read the full section" opens the binding text.
 // Used by the guardian consent form and the /teen/agreement/ page (the Teen notice).
 import { useState } from 'react';
-import { CHAPTERS, COMPANY, EFFECTIVE, INFO, INFO_RULE, SECTION_EMOJI, SECTIONS, TERMS_VERSION } from '../../data/teen/agreement.js';
+import { CHAPTERS, COMPANY, EFFECTIVE, INFO, INFO_RULE, SECTION_EMOJI, SECTIONS, TERMS_VERSION_SHOWN } from '../../data/teen/agreement.js';
 import Icon from '../Icon.jsx';
 
 function Body({ items }) {
@@ -42,7 +42,7 @@ export default function AgreementReader({ audience = 'guardian' }) {
     <div className={`agr agr--${audience}`}>
       <div className="agr-info">
         <p className="agr-meta">
-          <span>Version {TERMS_VERSION}</span> <span>Effective {EFFECTIVE}</span> <span>Ages 13–17</span>
+          <span>Version {TERMS_VERSION_SHOWN}</span> <span>Effective {EFFECTIVE}</span> <span>Ages 13–17</span>
         </p>
         {INFO.map((p) => (
           <p key={p.slice(0, 20)}>{p}</p>

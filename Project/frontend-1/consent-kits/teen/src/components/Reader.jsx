@@ -10,6 +10,7 @@ import { ASSENT, ASSENT_ICONS, CHAPTERS, CONSENTS, DECLARATION, PARENT_INFO } fr
 import { useI18n } from '../i18n/I18n.jsx';
 import { play } from '../sound.js';
 import { trapTab } from './focusTrap.js';
+import { shownVersion } from '../config.js';
 
 export default function Reader({ open, focus, cfg, onClose, onPdf }) {
   const { t } = useI18n();
@@ -48,7 +49,7 @@ export default function Reader({ open, focus, cfg, onClose, onPdf }) {
         <header className="rd-top">
           <div className="rd-title">
             <h2 id="rd-h"><Icon name="book" size={22} decorative />{t('full_agreement')}</h2>
-            <p className="mono">{t('version', cfg.termsVersion)}</p>
+            <p className="mono">{t('version', shownVersion(cfg.termsVersion))}</p>
           </div>
           <div className="rd-acts">
             <button type="button" className="chip" onClick={onPdf}><Icon name="download" size={16} decorative />{t('download_pdf')}</button>
@@ -123,7 +124,7 @@ export default function Reader({ open, focus, cfg, onClose, onPdf }) {
 
           <section className="rd-chap" aria-label={t('contact_email')}>
             <Contact cfg={cfg} t={t} />
-            <p className="rd-foot">{cfg.operator} · {cfg.address} · <span className="mono">{t('version', cfg.termsVersion)}</span></p>
+            <p className="rd-foot">{cfg.operator} · {cfg.address} · <span className="mono">{t('version', shownVersion(cfg.termsVersion))}</span></p>
           </section>
         </div>
       </div>

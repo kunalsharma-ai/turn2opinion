@@ -52,6 +52,7 @@ import LocationFields, { locationErrors } from '../components/onboarding/Locatio
 import AccountSetup from '../components/onboarding/AccountSetup.jsx';
 import UnderThirteen from '../components/teen/UnderThirteen.jsx';
 import { ageRoute, apiGender, maskEmail, TEEN_REG_CONSENT_VERSION, TEEN_STATEMENTS } from '../data/teen/registration.js';
+import { shownVersion } from '../data/teen/agreement.js';
 
 const emailCheck = {
   validateDomain: async (v) => {
@@ -502,7 +503,7 @@ function ConsentReceipt({ info }) {
       {info.version && (
         <div>
           <dt>Consent version</dt>
-          <dd>{info.version}</dd>
+          <dd>{shownVersion(info.version)}</dd>
         </div>
       )}
       <div>

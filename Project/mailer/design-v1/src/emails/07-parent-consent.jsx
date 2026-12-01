@@ -38,14 +38,14 @@ Pvt. Ltd.
 WHY YOU ARE RECEIVING THIS
 During registration your child indicated that they are under the age of 18
 and gave your email address as their ${u.pRel()}. Under our Child Protection
-and Privacy Policy we require verified parental approval before a minor can
+and Privacy Policy we require verified parental approval before a teen can
 access the platform.
 
 ${kv([['Child', u.first()], ['Your relation', u.pRel()], ['Account status', 'Inactive, pending your approval'], ['Valid for', '24 hours']])}
 
 WHAT WE COLLECT, WITH YOUR CONSENT
 ${bullets(COLLECT)}
-We do not collect sensitive personal information from minors without
+We do not collect sensitive personal information from teens without
 explicit parental approval.
 
 BEFORE YOU APPROVE
@@ -83,13 +83,13 @@ export default function ParentConsent() {
       ]} />
 
       <Ask q="Why am I receiving this?" kicker="Why this email">
-        <P size={15}>During registration your child indicated they are under the age of 18 and gave your email address as their {u.pRel()}. Under our Child Protection and Privacy Policy we require verified parental approval before a minor can access the platform.</P>
+        <P size={15}>During registration your child indicated they are under the age of 18 and gave your email address as their {u.pRel()}. Under our Child Protection and Privacy Policy we require verified parental approval before a teen can access the platform.</P>
         <P size={15} mb={0}>Turn2Opinion is an online survey and market research community operated by Frequent Research Fieldwork Solutions Pvt. Ltd.</P>
       </Ask>
 
       <Ask q="What will you collect about my child?" kicker="Your child’s data">
         <Checks tone="violet" items={COLLECT} />
-        <P size={14} color="#56618C" mb={0}>We do not collect sensitive personal information from minors without explicit parental approval.</P>
+        <P size={14} color="#56618C" mb={0}>We do not collect sensitive personal information from teens without explicit parental approval.</P>
       </Ask>
 
       <Ask q="What am I confirming if I approve?" kicker="Before you approve">

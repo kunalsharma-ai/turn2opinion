@@ -305,7 +305,7 @@ const permittedParent = {
 You have completed the onboarding form and given consent for ${teen()} to join the Turn2Opinion Teen panel. We have sent ${teen()} a secure link to create their own password.
 
 YOUR CONSENT RECORD
-  Agreement: ${v('record.version | default: "MINOR-2026.10"', 'MINOR-2026.10')}
+  Agreement: ${v('record.version | default: "MINOR-2026.10" | replace: "MINOR-", "TEEN-"', 'TEEN-2026.10')}
   Recorded: ${v('record.acceptedAt | date: "%d %B %Y, %H:%M UTC"', '23 November 2026, 11:55 UTC')}
   Required permissions: participation, privacy notice, contact by email
   Optional: study contact ${yn('studyContact')} · recordings ${yn('recording')} · sensitive topics ${yn('sensitive')}
@@ -324,7 +324,7 @@ Registration reference: ${ref()}`,
         <Lead>You have completed the onboarding form and given consent for {teen()} to join the Turn2Opinion Teen panel.</Lead>
       </Hello>
       <Facts title="Your consent record" rows={[
-        { k: 'Agreement', v: v('record.version | default: "MINOR-2026.10"', 'MINOR-2026.10') },
+        { k: 'Agreement', v: v('record.version | default: "MINOR-2026.10" | replace: "MINOR-", "TEEN-"', 'TEEN-2026.10') },
         { k: 'Recorded', v: v('record.acceptedAt | date: "%d %B %Y, %H:%M UTC"', '23 November 2026, 11:55 UTC') },
         { k: 'Required permissions', v: 'Participation, privacy notice, contact by email' },
         { k: 'Optional', v: <>Study contact {yn('studyContact')} · recordings {yn('recording')} · sensitive topics {yn('sensitive')}</> },

@@ -6,6 +6,7 @@ import { REFERRAL_STEPS, surveyLink } from '../config/memberTypes.js';
 import { feedback } from '../theme/feedback.js';
 import { t, tn, fmt, relTime } from '../i18n/t.js';
 import { Badge, Button, Card, Counter, EmptyState, Icon, MLink, Progress, ProgressRing, Section, Skeleton, Tabs, Tooltip, cx, useToast, prefersReducedMotion } from './ui.jsx';
+import { shownVersion } from '../../data/teen/agreement.js';
 
 const money = (pts, rate) => {
   try {
@@ -672,7 +673,7 @@ export function GuardianConsentCard() {
                 <dt>{t('gc.version')}</dt>
                 <dd>
                   <Tooltip text={t('gc.verified')}>
-                    <span className="mb-mono">{g.version}</span>
+                    <span className="mb-mono">{shownVersion(g.version)}</span>
                   </Tooltip>
                 </dd>
               </div>

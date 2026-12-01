@@ -30,7 +30,7 @@ import { Chip, Cards, Hero, HubStyles, Sheet, Workflow } from '../components/par
 import { RewardGuide } from '../components/parent/ParentViews.jsx';
 import { liveOnboarding, onboardingProgress, sectionProgress, workflow } from '../components/parent/parentData.js';
 import ConsentKit from '../components/onboarding/ConsentKit.jsx';
-import { SELECTIONS } from '../data/teen/agreement.js';
+import { SELECTIONS, shownVersion } from '../data/teen/agreement.js';
 import { DECLINE_REASONS, GUARDIAN_TERMS_VERSION, relWord } from '../data/teen/registration.js';
 
 const DRAFT = 't2o_guardian_onboarding_v3';
@@ -591,7 +591,7 @@ function Done({ t, res }) {
         <dl className="gdn-cert-dl">
           <div>
             <dt>Agreement</dt>
-            <dd>{res?.consentVersion || GUARDIAN_TERMS_VERSION}</dd>
+            <dd>{shownVersion(res?.consentVersion || GUARDIAN_TERMS_VERSION)}</dd>
           </div>
           <div>
             <dt>Recorded</dt>
