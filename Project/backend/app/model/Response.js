@@ -59,7 +59,9 @@ export default mongooseModel(
             {
                 unique: 1
             }
-        ]
+        ],
+        // changed-since feed (routes/api/Changes.js), same index as the MFR and MHO backends
+        [{ origin: 1, updatedAt: 1, _id: 1 }]
     ],
     {
         methods: {

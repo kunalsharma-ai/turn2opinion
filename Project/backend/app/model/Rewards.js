@@ -32,7 +32,9 @@ let schema = new MongooseModel(
         [
             { user: 1, origin: 1, category: 1, remarks: 1 },
             { unique: true, partialFilterExpression: { category: "profile" } }
-        ]
+        ],
+        // changed-since feed (routes/api/Changes.js), same index as the MFR and MHO backends
+        [{ origin: 1, updatedAt: 1, _id: 1 }]
     ],
     null,
     {
