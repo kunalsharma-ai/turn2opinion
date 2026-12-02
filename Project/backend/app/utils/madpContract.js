@@ -31,6 +31,14 @@ export const CAPABILITIES = [
     "admin.teens",
     // members' delete / deactivate requests (app/admin/datarequests.js, filed by POST /api/v1/auth/delete)
     "admin.data_requests",
+    // Help centre, site and legal pages, portal messages, expert verification, feature switches and auto reminders
+    // (app/admin/help.js, content.js, messages.js, experts.js, switches.js, reminders.js)
+    "admin.help",
+    "admin.content",
+    "admin.messages",
+    "admin.experts",
+    "admin.switches",
+    "admin.reminders",
     // the token MADP calls with: lifetime and renew (app/admin/token.js)
     "admin.token"
 ];
