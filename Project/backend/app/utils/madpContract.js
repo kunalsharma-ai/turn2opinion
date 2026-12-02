@@ -29,6 +29,8 @@ export const CAPABILITIES = [
     "admin.quality",
     "admin.tickets",
     "admin.teens",
+    // members' delete / deactivate requests (app/admin/datarequests.js, filed by POST /api/v1/auth/delete)
+    "admin.data_requests",
     // the token MADP calls with: lifetime and renew (app/admin/token.js)
     "admin.token"
 ];
