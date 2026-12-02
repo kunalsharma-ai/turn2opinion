@@ -17,9 +17,10 @@ import * as points from "./points.js";
 import * as quality from "./quality.js";
 import * as tickets from "./tickets.js";
 import * as teens from "./teens.js";
+import * as dataRequests from "./datarequests.js";
 
 // Capabilities of the MADP Panel API Contract served here (added to this backend's contract discovery).
-export const ADMIN_CAPABILITIES = ["admin.members", "admin.question_bank", "admin.profiles", "admin.segments", "admin.audiences", "admin.surveys", "admin.points", "admin.quality", "admin.tickets", "admin.teens", "admin.token"];
+export const ADMIN_CAPABILITIES = ["admin.members", "admin.question_bank", "admin.profiles", "admin.segments", "admin.audiences", "admin.surveys", "admin.points", "admin.quality", "admin.tickets", "admin.teens", "admin.data_requests", "admin.token"];
 
 const router = express.Router();
 // Bank imports can be several MB (the app-wide JSON parser skips /api/v1/admin).
@@ -106,6 +107,11 @@ router.get("/teens/:id", handle((req) => teens.get(req.adminOrigin, req.params.i
 router.post("/teens/:id/revoke-links", handle(notHere("Revoking guardian links")));
 router.post("/teens/:id/graduate", handle(notHere("Moving a teen to adult terms")));
 router.post("/teens/:id/close", handle(notHere("Closing a teen account")));
+
+// Data requests (admin.data_requests): members' delete / deactivate requests. Nothing is deleted here.
+router.get("/data-requests", handle((req) => dataRequests.list(req.adminOrigin, req.query)));
+router.get("/data-requests/:id", handle((req) => dataRequests.get(req.adminOrigin, req.params.id)));
+router.post("/data-requests/:id/decision", handle((req) => dataRequests.decide(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
 
 // The token MADP calls with: its lifetime, and renewing it (admin.token)
 router.get("/token", handle((req) => token.info(req)));
