@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import { mongooseModel } from "../utils/index.js";
 
-// Read here, edited only through the MFR admin API (all brands share one database). Site pages edited in the super admin console: the legal pages (privacy, terms, gdpr, cookies) and other text pages.
+// Edited through this backend's admin API (admin/content.js) and read by the site (routes/api/Content.js). Site pages edited in the super admin console: the legal pages (privacy, terms, gdpr, cookies) and other text pages.
 // One document per brand, key and language. `live` is what members see (a copy of the newest ContentRevision);
 // `draft` is the console's working copy. body is a list of blocks, never HTML (see admin/content.js).
 const copy = {

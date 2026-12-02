@@ -1,6 +1,7 @@
 // Panel admin API for the MADP super admin console (/api/v1/admin), ported from the MFR backend's app/admin so MADP's
 // Members, Question bank, Profiles, Segments, Surveys, Points, Quality, Ticket desk and Teen Panel screens work on this
-// panel too (MADP issue #134). Token sign-in only (auth.js). MADP checks the
+// panel too (MADP issue #134), plus Data requests, Help centre, Site & legal pages, Portal messages, Expert
+// verification, Feature switches and Auto reminders. Token sign-in only (auth.js). MADP checks the
 // admin's permissions and writes the audit trail; this backend only does the data work for one brand at a time.
 // Routes of the MADP Panel API Contract that this panel does not serve answer 404, and its contract discovery
 // (GET /api/v1/contract) lists only the capabilities below, so MADP hides the rest.
@@ -18,9 +19,15 @@ import * as quality from "./quality.js";
 import * as tickets from "./tickets.js";
 import * as teens from "./teens.js";
 import * as dataRequests from "./datarequests.js";
+import * as help from "./help.js";
+import * as content from "./content.js";
+import * as messages from "./messages.js";
+import * as experts from "./experts.js";
+import * as switches from "./switches.js";
+import * as reminders from "./reminders.js";
 
 // Capabilities of the MADP Panel API Contract served here (added to this backend's contract discovery).
-export const ADMIN_CAPABILITIES = ["admin.members", "admin.question_bank", "admin.profiles", "admin.segments", "admin.audiences", "admin.surveys", "admin.points", "admin.quality", "admin.tickets", "admin.teens", "admin.data_requests", "admin.token"];
+export const ADMIN_CAPABILITIES = ["admin.members", "admin.question_bank", "admin.profiles", "admin.segments", "admin.audiences", "admin.surveys", "admin.points", "admin.quality", "admin.tickets", "admin.teens", "admin.data_requests", "admin.help", "admin.content", "admin.messages", "admin.experts", "admin.switches", "admin.reminders", "admin.token"];
 
 const router = express.Router();
 // Bank imports can be several MB (the app-wide JSON parser skips /api/v1/admin).
@@ -112,6 +119,51 @@ router.post("/teens/:id/close", handle(notHere("Closing a teen account")));
 router.get("/data-requests", handle((req) => dataRequests.list(req.adminOrigin, req.query)));
 router.get("/data-requests/:id", handle((req) => dataRequests.get(req.adminOrigin, req.params.id)));
 router.post("/data-requests/:id/decision", handle((req) => dataRequests.decide(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
+
+// Help centre (admin.help). Kept for MADP only: this panel's member Help centre does not read these entries yet.
+router.get("/help", handle((req) => help.list(req.adminOrigin, req.query)));
+router.post("/help", handle((req) => help.create(req.adminOrigin, req.body || {}, req.adminActor)));
+router.get("/help/:id", handle((req) => help.get(req.adminOrigin, req.params.id)));
+router.put("/help/:id", handle((req) => help.update(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
+router.post("/help/:id/status", handle((req) => help.setStatus(req.adminOrigin, req.params.id, req.body?.status, req.adminActor)));
+
+// Site and legal pages (admin.content). Published pages show on the site (GET /api/v1/content/:key). Legal pages
+// need a second admin to publish.
+router.get("/content", handle((req) => content.listPages(req.adminOrigin, req.query)));
+router.post("/content", handle((req) => content.createPage(req.adminOrigin, req.body || {}, req.adminActor)));
+router.get("/content/:id", handle((req) => content.getPage(req.adminOrigin, req.params.id)));
+router.put("/content/:id", handle((req) => content.updateDraft(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
+router.post("/content/:id/:action(review|publish|discard)", handle((req) => content.move(req.adminOrigin, req.params.id, req.params.action, req.adminActor)));
+router.get("/content/:id/revisions", handle((req) => content.revisions(req.adminOrigin, req.params.id)));
+router.get("/content/:id/revisions/:version", handle((req) => content.revision(req.adminOrigin, req.params.id, req.params.version)));
+router.post("/content/:id/revisions/:version/restore", handle((req) => content.restore(req.adminOrigin, req.params.id, req.params.version, req.adminActor)));
+
+// Portal messages (admin.messages): drafts and counts. Sending answers 501 (no member inbox here yet).
+router.get("/messages", handle((req) => messages.list(req.adminOrigin, req.query)));
+router.post("/messages", handle((req) => messages.create(req.adminOrigin, req.body || {}, req.adminActor)));
+router.get("/messages/:id", handle((req) => messages.get(req.adminOrigin, req.params.id)));
+router.put("/messages/:id", handle((req) => messages.update(req.adminOrigin, req.params.id, req.body || {})));
+router.post("/messages/:id/preview", handle((req) => messages.preview(req.adminOrigin, req.params.id, req.body || {})));
+router.post("/messages/:id/send", handle((req) => messages.send(req.adminOrigin, req.params.id)));
+router.post("/messages/:id/withdraw", handle((req) => messages.withdraw(req.adminOrigin, req.params.id, req.adminActor)));
+
+// Expert verification (admin.experts). Empty until this panel's members can file a request.
+router.get("/experts", handle((req) => experts.list(req.adminOrigin, req.query)));
+router.get("/experts/:id", handle((req) => experts.get(req.adminOrigin, req.params.id)));
+router.post("/experts/:id/decision", handle((req) => experts.decide(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
+
+// Feature switches (admin.switches). Saved with a reason; this panel's features do not read them yet.
+router.get("/switches", handle((req) => switches.boardFor(req.adminOrigin, req.query)));
+router.put("/switches/:key", handle((req) => switches.set(req.adminOrigin, req.params.key, req.body || {}, req.adminActor)));
+
+// Auto reminders (admin.reminders). Settings are saved; this panel has no reminder job, so nothing is sent.
+router.get("/reminders", handle((req) => reminders.get(req.adminOrigin)));
+router.put("/reminders", handle((req) => reminders.save(req.adminOrigin, req.body || {}, req.adminActor)));
+router.post("/reminders/preview", handle(reminders.preview));
+router.get("/channels", handle(() => reminders.channels()));
+router.put("/channels/:channel", handle(reminders.channelNotHere));
+router.post("/channels/:channel/check", handle(reminders.channelNotHere));
+router.post("/channels/:channel/remove", handle(reminders.channelNotHere));
 
 // The token MADP calls with: its lifetime, and renewing it (admin.token)
 router.get("/token", handle((req) => token.info(req)));
