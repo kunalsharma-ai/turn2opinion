@@ -23,6 +23,7 @@ import { api, Page } from "@/util";
 import data from "@/data/data.json";
 
 import { useToast } from "@/hooks";
+import Helpdesk from "@/components/Helpdesk";
 
 function TabPanel({ children, value, index }) {
   return (
@@ -179,7 +180,18 @@ function FAQ() {
   );
 }
 
+// While MADP's automated help desk is switched on for this panel (GET /api/v1/helpdesk/status), tickets go there;
+// otherwise this page keeps the panel's own tickets, exactly as before.
 function ContactSupport() {
+  const [helpdesk, setHelpdesk] = React.useState(null);
+  React.useEffect(() => {
+    api.get("/api/v1/helpdesk/status").then((r) => setHelpdesk(r?.status === "success" && r.data?.enabled === true)).catch(() => setHelpdesk(false));
+  }, []);
+  if (helpdesk === null) return null;
+  return helpdesk ? <Helpdesk /> : <PanelTickets />;
+}
+
+function PanelTickets() {
   const [createTicket, setCreateTicket] = React.useState(false);
   const [activeTicket, setActiveTicket] = React.useState(true);
   const [reload, setReload] = React.useState(0);

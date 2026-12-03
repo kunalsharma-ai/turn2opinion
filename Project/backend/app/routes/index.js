@@ -14,6 +14,7 @@ import profileRouter from "./api/Profile.js";
 import userRouter from "./api/User.js";
 import projectRouter from "./api/ProjectLaunch.js";
 import supportRouter from "./api/Support.js";
+import helpdeskRouter from "./api/Helpdesk.js";
 import meResponse from "./api/Response.js";
 import llmRouter from "./api/llm.js"
 import integrationRoutes from "./api/integrationRoutes.js";
@@ -73,6 +74,8 @@ router
     .use("/api/v1/me", isAuthenticated, meRouter)
     .use("/api/v1/response", isAuthenticated, meResponse)
     .use("/api/v1/support", isAuthenticated, supportRouter)
+    // Help desk answered by MADP's automated support (member/helpdesk.js); off until MADP_SUPPORT_URL/KEY are set
+    .use("/api/v1/helpdesk", isAuthenticated, helpdeskRouter)
     .use("/api/v1/project", requireAdmin, projectRouter)
     .use("/api/v1/batch", requireAdmin, batchRouter)
     .use("/api/v1/integration", requireAdmin, integrationRoutes)
