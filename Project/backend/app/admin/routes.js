@@ -28,7 +28,7 @@ import * as reminders from "./reminders.js";
 import * as support from "./support.js";
 
 // Capabilities of the MADP Panel API Contract served here (added to this backend's contract discovery).
-export const ADMIN_CAPABILITIES = ["admin.members", "admin.question_bank", "admin.profiles", "admin.segments", "admin.audiences", "admin.surveys", "admin.points", "admin.quality", "admin.tickets", "admin.teens", "admin.data_requests", "admin.help", "admin.content", "admin.messages", "admin.experts", "admin.switches", "admin.reminders", "admin.token", "admin.support.status", "admin.support.actions"];
+export const ADMIN_CAPABILITIES = ["admin.members", "admin.question_bank", "admin.profiles", "admin.segments", "admin.audiences", "admin.surveys", "admin.points", "admin.quality", "admin.tickets", "admin.teens", "admin.data_requests", "admin.help", "admin.content", "admin.messages", "admin.experts", "admin.switches", "admin.reminders", "admin.token", "admin.support.status", "admin.support.actions", "admin.quality_settings"];
 
 const router = express.Router();
 // Bank imports can be several MB (the app-wide JSON parser skips /api/v1/admin).
@@ -94,7 +94,10 @@ router.post("/points/holds", handle(notHere("Holding points")));
 router.post("/points/holds/:id/release", handle(notHere("Holding points")));
 
 // Quality and referral review (admin.quality)
-router.get("/quality/tiers", handle(() => quality.tierList()));
+router.get("/quality/tiers", handle((req) => quality.tierList(req.adminOrigin)));
+// Quality score settings set from MADP's Quality thresholds screen (admin.quality_settings, contract 1.7.0)
+router.get("/quality/settings", handle((req) => quality.settings(req.adminOrigin)));
+router.put("/quality/settings", handle((req) => quality.updateSettings(req.adminOrigin, req.body || {}, req.adminActor)));
 router.get("/quality/review", handle((req) => quality.review(req.adminOrigin, req.query)));
 router.get("/members/:id/quality", handle((req) => quality.history(req.adminOrigin, req.params.id)));
 router.post("/members/:id/quality", handle((req) => quality.changeScore(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));

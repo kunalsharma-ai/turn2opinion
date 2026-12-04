@@ -10,6 +10,7 @@ import mongoose from "mongoose";
 import { Survey, Response, User } from "../model/index.js";
 import { query as audienceQuery, audienceFilter } from "./audiences.js";
 import { AdminError } from "./http.js";
+import { creditSurveyQuality } from "../utils/qualitySettings.js";
 
 const oid = (v) => new mongoose.Types.ObjectId(String(v));
 const isId = (v) => /^[a-f0-9]{24}$/i.test(String(v || ""));
@@ -231,5 +232,10 @@ export async function reconcile(origin, id, { approve = [], reject = [], reason 
         a.length ? Response.updateMany({ ...base, _id: { $in: a.map(oid) }, status: { $in: ["dropout", "invited"] } }, { $set: { status: "complete", points: s.points ?? 0, "timeline.end": new Date() } }) : { modifiedCount: 0 },
         r.length ? Response.updateMany({ ...base, _id: { $in: r.map(oid) }, status: "complete" }, { $set: { status: "rejected" } }) : { modifiedCount: 0 },
     ]);
+    // the brand's per-survey quality points (0 unless MADP set them), once per newly completed response
+    if (ap.modifiedCount) {
+        const done = await Response.find({ ...base, _id: { $in: a.map(oid) }, status: "complete", qualityCredited: { $ne: true } }).select("user origin").lean();
+        for (const resp of done) await creditSurveyQuality(resp, { Response, User });
+    }
     return { approved: ap.modifiedCount, rejected: rj.modifiedCount, skipped: a.length + r.length - ap.modifiedCount - rj.modifiedCount };
 }

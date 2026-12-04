@@ -7,6 +7,7 @@ import mongoose from "mongoose";
 import appRoute from "./routes/index.js";
 import compression from "compression";
 import { setOrigin, expressRoute, fsLogger,loadModule } from "./utils/index.js";
+import { warmQualitySettings } from "./utils/qualitySettings.js";
 const jsonBody = express.json();
 (async () => {
     const env = {
@@ -14,6 +15,8 @@ const jsonBody = express.json();
         db: process.env.mongodb ?? "mongodb://db/mfr"
     }
     await mongoose.connect(env.db);
+    // starting quality score of every brand that MADP set, so new members start there (utils/qualitySettings.js)
+    await warmQualitySettings().catch((e) => console.error("quality settings not loaded", e));
     const app = express();
     app
         .disable("x-powered-by")

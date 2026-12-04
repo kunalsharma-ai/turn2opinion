@@ -48,6 +48,10 @@ export default mongooseModel(
         // Responses completed before this field existed have none (their answers stayed in the Answer collection).
         answers: {
             type: mongoose.Schema.Types.Mixed
+        },
+        // the brand's per-survey quality points were added for this response (utils/qualitySettings.js); never twice
+        qualityCredited: {
+            type: Boolean
         }
     },
     [

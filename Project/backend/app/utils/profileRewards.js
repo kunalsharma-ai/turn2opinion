@@ -81,10 +81,12 @@ export async function creditCompletedProfiles({ user, origin }, deps) {
             if (!isDuplicate(e)) throw e;
         }
     }
-    if (out.length && deps.addQuality) {
+    // per finished profile: the brand's setting from MADP (utils/qualitySettings.js), else 1
+    const per = Number.isInteger(deps.perProfile) ? deps.perProfile : QUALITY_PER_PROFILE;
+    if (out.length && deps.addQuality && per > 0) {
         try {
-            await deps.addQuality(out.length * QUALITY_PER_PROFILE);
-            out.forEach((p) => (p.quality = QUALITY_PER_PROFILE));
+            await deps.addQuality(out.length * per);
+            out.forEach((p) => (p.quality = per));
         } catch (e) {
             console.error("profile quality score update failed", e); // the points stay credited
         }
