@@ -14,7 +14,9 @@ import Category from "../../model/Category.js";
 import UserModel from "../../model/User.js";
 import * as Marketing from "../../utils/marketing.js";
 import { Profile as profileModel, Rewards as rewardsModel } from "../../model/index.js";
-import { PROFILE_REWARD, creditCompletedProfiles, qualityUpdates, sumCredited } from "../../utils/profileRewards.js";
+import { PROFILE_REWARD, creditCompletedProfiles, sumCredited } from "../../utils/profileRewards.js";
+import { getSettings as qualitySettings, scoreUpdates, creditSurveyQuality } from "../../utils/qualitySettings.js";
+import { Response as ResponseModel } from "../../model/index.js";
 import { linkFor, teenMail, teenMailData, guardianLinks, brand } from "../../utils/teen.js";
 
 const TEEN_LINK_MS = 7 * 24 * 60 * 60 * 1000; // guardian links last 7 days, as the email says
@@ -36,16 +38,22 @@ async function myRewards(req) {
 async function creditProfiles(req) {
     const category = req.user.category || "b2c";
     profileController.request = req;
+    // the brand's quality settings from MADP (utils/qualitySettings.js); without them +1 per profile, as before
+    const qs = await qualitySettings(req.origin);
     return creditCompletedProfiles({ user: req.user._id, origin: req.origin }, {
         profiles: async () => Mutate(await profileModel.find({ category, origin: req.origin, isActive: true, isDeleted: false }, { slug: 1, name: 1, points: 1, primary: 1, pages: 1 }).lean()),
         status: async () => (await profileController.status()) || {},
         credited: async () => (await rewardsModel.find({ user: req.user._id, origin: req.origin, category: PROFILE_REWARD }, { remarks: 1 }).lean()).map((r) => r.remarks),
         upsert: (filter, update, options) => rewardsModel.updateOne(filter, update, options),
-        // +1 quality score per newly finished profile (issue #40), capped at the segment's scale
+        perProfile: qs.perProfile,
+        // quality score per newly finished profile (issue #40), capped at the scale: MADP's when set, else the segment's
         addQuality: async (n) => {
-            const cat = await Category.findOne({ name: category }).select("qualityScoreScale").lean();
-            const scale = cat?.qualityScoreScale ?? Category.schema.path("qualityScoreScale").defaultValue;
-            for (const op of qualityUpdates({ _id: req.user._id, origin: req.origin }, n, scale)) await UserModel.updateOne(op.filter, op.update);
+            let scale = qs.scale;
+            if (!qs.stored) {
+                const cat = await Category.findOne({ name: category }).select("qualityScoreScale").lean();
+                scale = cat?.qualityScoreScale ?? Category.schema.path("qualityScoreScale").defaultValue;
+            }
+            for (const op of scoreUpdates({ _id: req.user._id, origin: req.origin }, n, { scale, startScore: qs.startScore })) await UserModel.updateOne(op.filter, op.update);
         }
     });
 }
@@ -588,6 +596,8 @@ router
             response.status = "complete";
             response.timeline.end = new Date();
             await response.save()
+            // the brand's per-survey quality points (0 unless MADP set them), once per response
+            await creditSurveyQuality({ _id: response._id, user: req.user._id, origin: req.origin }, { Response: ResponseModel, User: UserModel }).catch((e) => console.error("survey quality credit failed", e));
             return { message, data }
         },
         responseController

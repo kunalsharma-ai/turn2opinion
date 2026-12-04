@@ -9,34 +9,42 @@
 import mongoose from "mongoose";
 import { User, QualityEvent, Response } from "../model/index.js";
 import { AdminError } from "./http.js";
+import { getSettings, putSettings, tierOf as tierIn, SettingsError } from "../utils/qualitySettings.js";
 
 const oid = (v) => new mongoose.Types.ObjectId(String(v));
 const isId = (v) => /^[a-f0-9]{24}$/i.test(String(v || ""));
-const DEFAULT = 100;
+// The scale, starting score and tiers are the brand's quality settings (utils/qualitySettings.js): set from MADP's
+// Quality thresholds screen (contract 1.7.0), else 0-200, start 100, Bronze 0 / Silver 90 / Gold 120 / Platinum 160.
 export const SCALE = 200;
-const TIERS = [
-    { key: "bronze", label: "Bronze", min: 0 },
-    { key: "silver", label: "Silver", min: 90 },
-    { key: "gold", label: "Gold", min: 120 },
-    { key: "platinum", label: "Platinum", min: 160 },
-];
-export const tiers = () => TIERS.map((t) => ({ ...t }));
-export function tierOf(score) {
-    let i = 0;
-    TIERS.forEach((t, k) => { if (score >= t.min) i = k; });
-    return { tier: TIERS[i] || null, index: i, next: TIERS[i + 1] || null, toNext: TIERS[i + 1] ? Math.max(0, TIERS[i + 1].min - score) : 0 };
-}
 const shortName = (u) => [u?.name?.first, u?.name?.last ? `${String(u.name.last)[0]}.` : ""].filter(Boolean).join(" ") || "Member";
 export const RULES = ["speeding", "straightlining", "open_end_quality", "attention_check", "client_rejection", "duplicate_account", "manual_review", "restore"];
 
-export function tierList() {
-    return { scale: SCALE, default: DEFAULT, tiers: tiers() };
+export async function tierList(origin) {
+    const s = await getSettings(origin);
+    return { scale: s.scale, default: s.startScore, tiers: s.tiers };
+}
+
+/** The brand's quality settings (admin.quality_settings). */
+export async function settings(origin) {
+    const { stored, updatedAt, ...s } = await getSettings(origin, { fresh: true });
+    return { ...s, setByMadp: stored, updatedAt };
+}
+
+/** Store the settings MADP sends after two MADP admins approved them. */
+export async function updateSettings(origin, body, actor) {
+    try {
+        return await putSettings(origin, body, actor);
+    } catch (e) {
+        if (e instanceof SettingsError) throw new AdminError(e.code, e.message);
+        throw e;
+    }
 }
 
 /** Members at or below a score, lowest first, with how many responses were rejected. */
 export async function review(origin, { below = 60, category, page = 1 } = {}) {
+    const qs = await getSettings(origin);
     const max = Number(below);
-    if (!Number.isFinite(max) || max < 0 || max > SCALE) throw new AdminError("invalid_value", `below is 0 to ${SCALE}`);
+    if (!Number.isFinite(max) || max < 0 || max > qs.scale) throw new AdminError("invalid_value", `below is 0 to ${qs.scale}`);
     const q = { origin, isDeleted: { $ne: true }, qualityScore: { $lte: max } };
     if (category) q.category = String(category).toLowerCase();
     const p = Math.max(1, Number(page) || 1);
@@ -53,7 +61,7 @@ export async function review(origin, { below = 60, category, page = 1 } = {}) {
     const ev = new Map(last.map((r) => [String(r._id), r]));
     return {
         total, page: p,
-        rows: rows.map((u) => ({ member: String(u._id), name: shortName(u), category: u.category, score: u.qualityScore, tier: tierOf(u.qualityScore).tier?.key || null, status: u.registrationClosedAt ? "closed" : "active", rejectedResponses: rj.get(String(u._id)) || 0, lastRule: ev.get(String(u._id))?.rule || null, lastChangeAt: ev.get(String(u._id))?.at || null })),
+        rows: rows.map((u) => ({ member: String(u._id), name: shortName(u), category: u.category, score: u.qualityScore, tier: tierIn(u.qualityScore, qs.tiers).tier?.key || null, status: u.registrationClosedAt ? "closed" : "active", rejectedResponses: rj.get(String(u._id)) || 0, lastRule: ev.get(String(u._id))?.rule || null, lastChangeAt: ev.get(String(u._id))?.at || null })),
     };
 }
 
@@ -61,19 +69,20 @@ export async function review(origin, { below = 60, category, page = 1 } = {}) {
 export async function changeScore(origin, memberId, { rule, delta, note, survey } = {}, actor) {
     if (!isId(memberId)) throw new AdminError("not_found", "Member not found", 404);
     if (!RULES.includes(rule)) throw new AdminError("invalid_value", `rule is one of ${RULES.join(", ")}`);
+    const qs = await getSettings(origin);
     const d = Number(delta);
-    if (!Number.isInteger(d) || d === 0 || Math.abs(d) > SCALE) throw new AdminError("invalid_value", `delta is a whole number from -${SCALE} to ${SCALE}, not 0`);
+    if (!Number.isInteger(d) || d === 0 || Math.abs(d) > qs.scale) throw new AdminError("invalid_value", `delta is a whole number from -${qs.scale} to ${qs.scale}, not 0`);
     if (!note || String(note).trim().length < 5) throw new AdminError("reason_required", "A note is required");
     const u = await User.findOne({ _id: oid(memberId), origin, isDeleted: { $ne: true } }).select("qualityScore").lean();
     if (!u) throw new AdminError("not_found", "Member not found", 404);
-    const from = Number.isFinite(Number(u.qualityScore)) && u.qualityScore !== null ? Number(u.qualityScore) : DEFAULT;
-    const to = Math.max(0, Math.min(SCALE, from + d));
+    const from = Number.isFinite(Number(u.qualityScore)) && u.qualityScore !== null ? Number(u.qualityScore) : qs.startScore;
+    const to = Math.max(0, Math.min(qs.scale, from + d));
     // only write if nobody changed it in between
     const guard = u.qualityScore == null ? { $in: [null] } : from;
     const r = await User.updateOne({ _id: u._id, origin, qualityScore: guard }, { $set: { qualityScore: to } });
     if (!r.matchedCount) throw new AdminError("conflict", "The score changed meanwhile; reload and try again", 409);
     await QualityEvent.create({ origin, user: u._id, rule, delta: to - from, from, to, note: String(note).trim().slice(0, 500), survey: survey ? String(survey).slice(0, 80) : undefined, actor });
-    return { before: { score: from }, after: { score: to }, tier: tierOf(to).tier?.key || null };
+    return { before: { score: from }, after: { score: to }, tier: tierIn(to, qs.tiers).tier?.key || null };
 }
 
 export async function history(origin, memberId) {

@@ -5,6 +5,7 @@ import dns from "dns";
 import { promisify } from "util"
 import { parsePhoneNumberFromString } from "libphonenumber-js"
 import { isMinorCategory } from "../utils/goLiveSetup.js";
+import { startScoreFor } from "../utils/qualityStart.js";
 
 
 const resolveMx = promisify(dns.resolveMx)
@@ -382,6 +383,14 @@ export default mongooseModel(
         [{ origin: 1, updatedAt: 1, _id: 1 }]
     ],
     {
+        pre: {
+            // a new member starts at the brand's starting quality score when MADP set one (utils/qualitySettings.js)
+            validate: function () {
+                if (!this.isNew || this.qualityScore !== 100) return;
+                const start = startScoreFor(this.origin);
+                if (start !== null && start !== 100) this.qualityScore = start;
+            }
+        },
         virtuals: {
             country: function () {
                 let { address } = this;
