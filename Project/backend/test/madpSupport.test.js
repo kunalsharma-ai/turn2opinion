@@ -108,11 +108,11 @@ test("survey statuses in the words of MADP's rules", () => {
     assert.equal(S.surveyStatus("invited"), "invited");
 });
 
-test("the contract declares both support capabilities", async () => {
+test("the contract declares the support capabilities", async () => {
     const { CAPABILITIES, CONTRACT_VERSION } = await import("../app/utils/madpContract.js");
     const { ADMIN_CAPABILITIES } = await import("../app/admin/routes.js");
-    assert.equal(CONTRACT_VERSION, "1.7.0");
-    for (const c of ["admin.support.status", "admin.support.actions"]) {
+    assert.equal(CONTRACT_VERSION, "1.8.0");
+    for (const c of ["admin.support.status", "admin.support.actions", "admin.support.link"]) {
         assert.ok(CAPABILITIES.includes(c), c);
         assert.ok(ADMIN_CAPABILITIES.includes(c), c);
     }
@@ -208,9 +208,9 @@ const withMadp = async (fn) => {
 test("the help desk is off until MADP's address and the ticket key are set", async () => {
     delete process.env.MADP_SUPPORT_URL;
     delete process.env.MADP_SUPPORT_KEY;
-    assert.deepEqual(H.status(), { enabled: false });
+    assert.deepEqual(await H.status(memberReq()), { enabled: false });
     await assert.rejects(H.topics(memberReq()), { status: 503, code: "not_configured" });
-    await withMadp(async () => assert.deepEqual(H.status(), { enabled: true }));
+    await withMadp(async () => assert.deepEqual(await H.status(memberReq()), { enabled: true }));
 });
 
 test("signing matches the Panel API Contract's canonical string", () => {
@@ -274,4 +274,63 @@ test("app tokens and a wrong key never reach MADP as a member", async () => {
         process.env.MADP_SUPPORT_KEY = "b".repeat(64);
         await assert.rejects(H.topics(memberReq()), { status: 503, code: "not_connected" });
     });
+});
+
+// ---- the help desk link over the panel token (contract 1.8.0, admin.support.link) ------------------------------
+
+test("MADP's address is https, or http to a local or internal name, and never has a path", async () => {
+    const L = await import("../app/admin/supportLink.js");
+    assert.equal(L.madpUrl("https://madp.example.com/"), "https://madp.example.com");
+    assert.equal(L.madpUrl("http://madp-api:4000"), "http://madp-api:4000");
+    assert.equal(L.madpUrl("http://127.0.0.1:9"), "http://127.0.0.1:9");
+    for (const bad of ["http://madp.example.com", "https://madp.example.com/api", "https://u:p@madp.example.com", "ftp://x", "nonsense", ""])
+        assert.throws(() => L.madpUrl(bad), { code: "invalid" }, bad);
+});
+
+test("MADP links the help desk over the panel token: no environment values needed", async (t) => {
+    if (!up) return t.skip("no MongoDB");
+    delete process.env.MADP_SUPPORT_URL;
+    delete process.env.MADP_SUPPORT_KEY;
+    H.forget();
+    let r = await call("/support/link");
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.body.data, { linked: false, source: null, madp_url: null, panel_code: null, key_last4: null, linked_at: null });
+    // the old way still shows, so MADP can tell it apart
+    await withMadp(async () => {
+        const e = await call("/support/link");
+        assert.equal(e.body.data.source, "env");
+        assert.equal(e.body.data.key_last4, "aaaa");
+    });
+    for (const body of [{ madp_url: "http://madp.example.com", panel_code: "t2o", key: KEY }, { madp_url: madpUrl, panel_code: "T 2", key: KEY }, { madp_url: madpUrl, panel_code: "t2o", key: "short" }]) {
+        const bad = await call("/support/link", { method: "PUT", body });
+        assert.equal(bad.status, 400, JSON.stringify(body));
+        assert.equal(bad.body.code, "invalid");
+    }
+    r = await call("/support/link", { method: "PUT", body: { madp_url: `${madpUrl}/`, panel_code: "t2o", key: KEY } });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.data.linked, true);
+    assert.equal(r.body.data.source, "madp");
+    assert.equal(r.body.data.madp_url, madpUrl);
+    assert.equal(r.body.data.key_last4, "aaaa");
+    assert.ok(!JSON.stringify(r.body).includes(KEY), "the key is never sent back");
+    // the help desk now works with nothing in the environment
+    assert.deepEqual(await H.status(memberReq()), { enabled: true });
+    madpSeen = [];
+    const topics = await H.topics(memberReq());
+    assert.deepEqual(topics, { topics: [{ category: "Points", sub_categories: [] }] });
+    assert.equal(madpSeen.length, 1);
+    // another brand on the same backend is not linked by it
+    assert.deepEqual(await H.status({ ...memberReq(), origin: "www.other.example" }), { enabled: false });
+    // the link wins over stale environment values (an old key in .env no longer matters)
+    process.env.MADP_SUPPORT_URL = "http://127.0.0.1:1";
+    process.env.MADP_SUPPORT_KEY = "b".repeat(64);
+    await H.topics(memberReq());
+    delete process.env.MADP_SUPPORT_URL;
+    delete process.env.MADP_SUPPORT_KEY;
+    // a new key from MADP is used at once on this replica
+    r = await call("/support/link", { method: "PUT", body: { madp_url: madpUrl, panel_code: "t2o", key: "c".repeat(64) } });
+    assert.equal(r.body.data.key_last4, "cccc");
+    await assert.rejects(H.topics(memberReq()), { status: 503, code: "not_connected" });
+    await models.SupportLink.deleteMany({});
+    H.forget();
 });
