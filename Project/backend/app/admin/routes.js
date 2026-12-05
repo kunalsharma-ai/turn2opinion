@@ -26,9 +26,10 @@ import * as experts from "./experts.js";
 import * as switches from "./switches.js";
 import * as reminders from "./reminders.js";
 import * as support from "./support.js";
+import * as supportLink from "./supportLink.js";
 
 // Capabilities of the MADP Panel API Contract served here (added to this backend's contract discovery).
-export const ADMIN_CAPABILITIES = ["admin.members", "admin.question_bank", "admin.profiles", "admin.segments", "admin.audiences", "admin.surveys", "admin.points", "admin.quality", "admin.tickets", "admin.teens", "admin.data_requests", "admin.help", "admin.content", "admin.messages", "admin.experts", "admin.switches", "admin.reminders", "admin.token", "admin.support.status", "admin.support.actions", "admin.quality_settings"];
+export const ADMIN_CAPABILITIES = ["admin.members", "admin.question_bank", "admin.profiles", "admin.segments", "admin.audiences", "admin.surveys", "admin.points", "admin.quality", "admin.tickets", "admin.teens", "admin.data_requests", "admin.help", "admin.content", "admin.messages", "admin.experts", "admin.switches", "admin.reminders", "admin.token", "admin.support.status", "admin.support.actions", "admin.quality_settings", "admin.support.link"];
 
 const router = express.Router();
 // Bank imports can be several MB (the app-wide JSON parser skips /api/v1/admin).
@@ -173,6 +174,10 @@ router.post("/channels/:channel/remove", handle(reminders.channelNotHere));
 // rules read, and one approved fix at a time with an idempotency key.
 router.get("/support/members/:id/snapshot", handle((req) => support.snapshot(req.adminOrigin, req.params.id, req.query)));
 router.post("/support/actions", handle((req) => support.action(req.adminOrigin, req.body || {}, req.adminActor)));
+// Where the member help desk sends tickets (admin.support.link, contract 1.8.0): set by MADP over this same token, so
+// the server needs no MADP_SUPPORT_* environment values.
+router.get("/support/link", handle((req) => supportLink.get(req.adminOrigin)));
+router.put("/support/link", handle((req) => supportLink.put(req.adminOrigin, req.body || {}, req.adminActor)));
 
 // The token MADP calls with: its lifetime, and renewing it (admin.token)
 router.get("/token", handle((req) => token.info(req)));

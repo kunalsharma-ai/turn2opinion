@@ -41,3 +41,4 @@ export { default as FeatureSwitch } from "./FeatureSwitch.js";
 export { default as ReminderSetting } from "./ReminderSetting.js";
 export { default as SupportAutoAction } from "./SupportAutoAction.js";
 export { default as QualitySetting } from "./QualitySetting.js";
+export { default as SupportLink } from "./SupportLink.js";
