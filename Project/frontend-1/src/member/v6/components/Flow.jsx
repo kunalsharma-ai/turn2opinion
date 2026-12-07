@@ -23,8 +23,11 @@ import { Multi } from './fields/Multi.jsx';
 import ComboBox from './fields/ComboBox.jsx';
 import MultiCombo from './fields/MultiCombo.jsx';
 import TextField from './fields/TextField.jsx';
+import { SOCIAL_NETS } from '../lib/validate/social.js';
 import { t, nf } from '../i18n/index.js';
 import { CHOICE, dateOnly, filled, loadOptions, loadQuestion, matchOption, maxHint, moneyLabel, normalise6, sortMoney, safeHtml, specFor, specifyLabel, validate6, withExtras } from '../questions.js';
+
+const SOCIAL_Q = /^social-media-(instagram|facebook|linkedin|youtube|x)$/;
 
 // Question types that can't be answered on this screen (a file upload): never shown, never saved as answered.
 const NEVER_BLANK = ['document', 'file'];
@@ -644,6 +647,11 @@ export default function Flow({ kind, source, wasDone, onHome, onDone, onSaveClos
           {me?.type === 'teen' && /^asked to: parent/i.test(q.description || '') ? <p className="hint6">{mt(/teen/i.test(q.description) ? 'qz.guardian.together' : 'qz.guardian.ask')}</p> : null}
           {kind === 'survey' && page === 0 && idx === 0 && source.description ? <div className="hint6 html6" dangerouslySetInnerHTML={{ __html: safeHtml(source.description) }} /> : null}
           {multi(q) && <p className="hint6">{q.max > 0 ? maxHint(q.max) : t('select_all')}</p>}
+          {SOCIAL_Q.test(q.name) && SOCIAL_NETS[q.name.slice(13)] ? (
+            <p className="hint6 hint6--social">{mt('qz.social.url', { net: SOCIAL_NETS[q.name.slice(13)].label, ex: SOCIAL_NETS[q.name.slice(13)].ex })}</p>
+          ) : q.name === 'social-media-whatsapp' ? (
+            <p className="hint6">{mt('qz.social.wa')}</p>
+          ) : null}
           <div id="fld" className="fld6">
             <fieldset className="fs6" disabled={disabled}>
               <Field6

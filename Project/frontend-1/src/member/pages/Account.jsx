@@ -11,6 +11,7 @@ import { ColorPaletteSelector, LanguageSelector, ThemeSelector, useSound } from 
 import { GuardianConsentCard } from '../components/Modules.jsx';
 import { ParentSection } from '../components/ParentSection.jsx';
 import PaymentMethods from '../components/PaymentMethods.jsx';
+import SocialAccounts from '../components/SocialAccounts.jsx';
 import { DataCentre, LevelCard, LinkedAccounts, ProfileFreshness, QuietHours, SurveyPrefs } from '../components/Grow.jsx';
 import { engageOn } from '../data/engage.js';
 import { IdentityEditor, LocationEditor } from '../components/AccountEdits.jsx';
@@ -417,6 +418,7 @@ export function ProfilePage() {
           </Card>
         </div>
       </div>
+      {!teen && <SocialAccounts id="social" />}
       {teen && <ParentSection />}
     </div>
   );

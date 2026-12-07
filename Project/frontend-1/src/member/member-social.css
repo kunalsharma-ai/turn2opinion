@@ -1,0 +1,393 @@
+/* Social accounts card on My account (components/SocialAccounts.jsx). Brand colour per network, v6 card style.
+   Buttons inside #t2o are styled by member-v6.css, so the only button-like control here (the Save button) uses
+   the shared .mb-btn; nothing in this file styles a bare <button>. */
+.xsoc {
+  margin-top: var(--s5);
+  --wa: #25d366;
+  --ig: linear-gradient(45deg, #feda75 0%, #fa7e1e 25%, #d62976 50%, #962fbf 75%, #4f5bd5 100%);
+  --fb: #1877f2;
+  --li: #0a66c2;
+  --yt: #ff0033;
+  --xx: #0f1419;
+  padding: 0;
+  overflow: hidden;
+  position: relative;
+}
+.xsoc__hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--s4);
+  align-items: center;
+  padding: var(--s5);
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(37, 211, 102, 0.16), transparent 55%),
+    radial-gradient(120% 140% at 100% 0%, rgba(214, 41, 118, 0.16), transparent 55%),
+    radial-gradient(120% 140% at 60% 120%, rgba(24, 119, 242, 0.16), transparent 60%),
+    var(--mb-surface);
+  border-bottom: 1px solid var(--mb-border);
+}
+.xsoc__orbit {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  flex: none;
+}
+.xsoc__bubble {
+  --a: calc(var(--i) * 60deg - 90deg);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  box-shadow: 0 6px 14px rgba(var(--mb-shadow-ink), 0.18);
+  transform: rotate(var(--a)) translate(39px) rotate(calc(-1 * var(--a)));
+  animation: xsoc-pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+  animation-delay: calc(var(--i) * 70ms);
+}
+@keyframes xsoc-pop {
+  from {
+    opacity: 0;
+    transform: rotate(var(--a)) translate(0) rotate(calc(-1 * var(--a))) scale(0.4);
+  }
+}
+.xsoc__intro h2 {
+  margin: 2px 0 4px;
+  font-size: 1.35rem;
+}
+.xsoc__intro p {
+  margin: 0;
+  color: var(--mb-muted);
+}
+.xsoc__intro .mb-eyebrow {
+  color: var(--mb-primary);
+}
+.xsoc__meter {
+  --p: 0;
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  background:
+    radial-gradient(closest-side, var(--mb-surface) 78%, transparent 80%),
+    conic-gradient(var(--mb-success) calc(var(--p) * 360deg), var(--mb-border) 0);
+  line-height: 1.05;
+}
+.xsoc__meter strong {
+  font-size: 1.25rem;
+}
+.xsoc__meter span {
+  font-size: 0.72rem;
+  color: var(--mb-muted);
+}
+
+.xsoc__note {
+  display: flex;
+  gap: var(--s3);
+  margin: var(--s5) var(--s5) 0;
+  padding: var(--s3) var(--s4);
+  border-radius: var(--r2);
+  background: var(--mb-primary-softer);
+  border: 1px dashed var(--mb-primary-ring);
+}
+.xsoc__note p {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--mb-text);
+}
+.xsoc__note code {
+  margin: 0 3px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--mb-primary-soft);
+  color: var(--mb-primary);
+  font-size: 0.85em;
+}
+.xsoc__note-icon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: var(--mb-grad);
+}
+.xsoc > .mb-small,
+.xsoc > .xpay__skel {
+  margin: var(--s4) var(--s5);
+}
+
+.xsoc__form {
+  padding: var(--s5);
+}
+.xsoc__grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s4);
+}
+@media (max-width: 1180px) {
+  .xsoc__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.xsoc__item {
+  --c: var(--mb-primary);
+  --cbg: var(--c);
+  position: relative;
+  padding: var(--s4);
+  border-radius: var(--r2);
+  background: var(--mb-surface);
+  border: 1px solid var(--mb-border);
+  box-shadow: 0 1px 2px rgba(var(--mb-shadow-ink), 0.04);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s,
+    transform 0.2s;
+  overflow: hidden;
+}
+.xsoc__item::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--cbg);
+  opacity: 0.85;
+}
+.xsoc__item:focus-within {
+  border-color: color-mix(in srgb, var(--c) 55%, transparent);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--c) 18%, transparent);
+  transform: translateY(-1px);
+}
+.xsoc__item.has-error {
+  border-color: var(--mb-danger);
+}
+.is-whatsapp {
+  --c: var(--wa);
+}
+.is-instagram {
+  --c: #d62976;
+  --cbg: var(--ig);
+}
+.is-facebook {
+  --c: var(--fb);
+}
+.is-linkedin {
+  --c: var(--li);
+}
+.is-youtube {
+  --c: var(--yt);
+}
+.is-x {
+  --c: var(--xx);
+}
+html[data-mb-mode='dark'] .xsoc .is-x,
+html[data-mb-mode='night'] .xsoc .is-x {
+  --c: #e7e9ea;
+}
+.xsoc__bubble,
+.xsoc__brand {
+  background: var(--cbg, var(--c));
+}
+.xsoc__bubble.is-x,
+.xsoc__brand {
+  color: #fff;
+}
+html[data-mb-mode='dark'] .xsoc .is-x .xsoc__brand,
+html[data-mb-mode='night'] .xsoc .is-x .xsoc__brand {
+  color: #0f1419;
+}
+.xsoc__top {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  margin-bottom: var(--s3);
+}
+.xsoc__brand {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--c) 35%, transparent);
+}
+.xsoc__label {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  cursor: pointer;
+}
+.xsoc__label small {
+  color: var(--mb-muted);
+  font-size: 0.78rem;
+}
+.xsoc__pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--mb-muted);
+  background: var(--mb-background-2);
+}
+.xsoc__pill.is-on {
+  color: var(--mb-success);
+  background: var(--mb-success-soft);
+}
+.xsoc__field {
+  display: flex;
+  align-items: stretch;
+  border: 1.5px solid var(--mb-border-strong);
+  border-radius: 12px;
+  background: var(--mb-background);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.xsoc__field:focus-within {
+  border-color: var(--c);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 22%, transparent);
+  background: var(--mb-surface);
+}
+.has-error .xsoc__field {
+  border-color: var(--mb-danger);
+  box-shadow: 0 0 0 3px var(--mb-danger-soft);
+}
+.is-valid .xsoc__field {
+  border-color: color-mix(in srgb, var(--mb-success) 60%, transparent);
+}
+.xsoc .xsoc__field .xsoc__input,
+.xsoc .xsoc__field .xsoc__input:focus,
+.xsoc .xsoc__field .xsoc__input:hover {
+  border: 0;
+  box-shadow: none;
+  outline: none;
+  background: transparent;
+  border-radius: 0 12px 12px 0;
+}
+.xsoc__input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 11px 12px;
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--mb-text);
+  outline: none;
+}
+.xsoc__input::placeholder {
+  color: var(--mb-faint);
+}
+.xsoc__cc {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  border-right: 1px solid var(--mb-border-strong);
+}
+.xsoc__cc-face {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px 0 12px;
+  font-size: 0.92rem;
+  pointer-events: none;
+}
+.xsoc__cc-face .flag6 {
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgba(var(--mb-shadow-ink), 0.12);
+}
+.xsoc__cc select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+.xsoc__cc:focus-within .xsoc__cc-face {
+  color: var(--c);
+}
+.xsoc__open {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  color: var(--c);
+  border-left: 1px solid var(--mb-border);
+}
+.xsoc__open:hover {
+  background: color-mix(in srgb, var(--c) 10%, transparent);
+}
+.xsoc__msg {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin: 6px 2px 0;
+  font-size: 0.78rem;
+  color: var(--mb-faint);
+  overflow-wrap: anywhere;
+}
+.xsoc__msg .icon {
+  flex: none;
+  margin-top: 2px;
+}
+.is-valid .xsoc__msg {
+  color: var(--mb-success);
+}
+.xsoc__msg.is-error {
+  color: var(--mb-danger);
+  font-weight: 500;
+}
+.xsoc__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3) var(--s4);
+  margin-top: var(--s5);
+}
+.xsoc__actions p {
+  margin: 0;
+}
+
+@media (max-width: 760px) {
+  .xsoc__hero {
+    grid-template-columns: 1fr auto;
+    padding: var(--s4);
+  }
+  .xsoc__orbit {
+    display: none;
+  }
+  .xsoc__note {
+    margin: var(--s4) var(--s4) 0;
+  }
+  .xsoc__form {
+    padding: var(--s4);
+  }
+  .xsoc__grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xsoc__bubble {
+    animation: none;
+  }
+  .xsoc__item:focus-within {
+    transform: none;
+  }
+}
