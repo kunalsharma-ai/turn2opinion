@@ -5,6 +5,7 @@
 // stable objects so components never read backend field names directly. If the backend changes a
 // field, only this file changes.
 import { api } from '../../utils/api.js';
+import { ipCountry } from '../../utils/ipCountry.js';
 import { ENV } from '../../config/env.js';
 import { memberTypeOf, PRIMARY_SLUGS, SHORT_PROFILE_POINTS, HIGH_PROFILE_POINTS, HIGH_PROFILE_MIN_QUESTIONS } from '../config/memberTypes.js';
 import { demoPrefs, demoSection, demoSurveyDone } from './demo.js';
@@ -487,8 +488,8 @@ export const actions = {
   },
   async country() {
     if (ENV.DEMO_MODE) return 'in';
-    const r = await api.get('/api/v1/get-country').catch(() => null);
-    return String(r?.country || r?.data?.country || '').toLowerCase().trim();
+    // issue #92: the shared helper reads every answer shape and falls back to the device time zone
+    return (await ipCountry()).toLowerCase();
   },
   async logout() {
     if (!ENV.DEMO_MODE) await api.delete?.('/api/v1/me').catch(() => {});

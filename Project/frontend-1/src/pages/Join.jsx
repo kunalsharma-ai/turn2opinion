@@ -47,7 +47,7 @@ import { saveAgreementTerms } from '../utils/consentTerms.js';
 import { ipCountry } from '../utils/ipCountry.js';
 import ProWorkFields, { proWorkAnswers } from '../components/onboarding/ProWorkFields.jsx';
 import { loadBank } from '../components/onboarding/WelcomeQuestions.jsx';
-import { fullPhone, NAME_RE, phoneError, validateParent } from '../utils/signup.js';
+import { fullPhone, nameError, phoneError, validateParent } from '../utils/signup.js';
 import LocationFields, { locationErrors } from '../components/onboarding/LocationFields.jsx';
 import AccountSetup from '../components/onboarding/AccountSetup.jsx';
 import UnderThirteen from '../components/teen/UnderThirteen.jsx';
@@ -320,9 +320,9 @@ function validate(step, f) {
   if (step === 0) {
     // Only the first name is required; middle and last are checked only when filled in.
     if (!f.firstName.trim()) e.firstName = 'Enter your first name.';
-    else if (!NAME_RE.test(f.firstName.trim())) e.firstName = 'Use letters only for your first name.';
-    if (f.middleName.trim() && !NAME_RE.test(f.middleName.trim())) e.middleName = 'Use letters only.';
-    if (f.lastName.trim() && !NAME_RE.test(f.lastName.trim())) e.lastName = 'Use letters only.';
+    else if (nameError(f.firstName, 'first', f.lastName)) e.firstName = nameError(f.firstName, 'first', f.lastName); // issue #92: same check as the profile
+    if (f.middleName.trim() && nameError(f.middleName, 'middle')) e.middleName = nameError(f.middleName, 'middle');
+    if (f.lastName.trim() && nameError(f.lastName, 'last', f.firstName)) e.lastName = nameError(f.lastName, 'last', f.firstName);
     if (teen && !f.lastName.trim()) e.lastName = 'Enter your last name.';
     if (!EMAIL_RE.test(f.email.trim())) e.email = 'Enter a valid email address, like name@example.com.';
     const de = dobError(f.dob, f.type);

@@ -622,7 +622,11 @@ export default function Flow({ kind, source, wasDone, onHome, onDone, onSaveClos
     const spec = specifyLabel(q, values[q.name], list);
     const ok = !err && !notice && filled(values[q.name]) && !validate6(q, values, CHOICE.includes(q.type) ? list : o, ctxFor(q), raw.current[q.name]);
     const lockedPhone = q.name === 'phone' && filled(saved.phone);
-    const disabled = (!q.editable && filled(saved[q.name])) || lockedPhone;
+    // issue #92: the member's own name can always be corrected here (a name sign-up let through could block Basic),
+    // and so can any other locked answer whose saved value no longer passes its check
+    const nameQ = q.name === 'firstname' || q.name === 'lastname' || q.name === 'middlename';
+    const badSaved = filled(saved[q.name]) && validate6(q, saved, CHOICE.includes(q.type) ? list : o, ctxFor(q))?.level === 'block';
+    const disabled = (!q.editable && filled(saved[q.name]) && !nameQ && !badSaved) || (lockedPhone && !badSaved);
     card = (
       <div className={'qcard' + (err ? ' bad' : notice ? ' warn' : ok ? ' ok' : '') + (shake ? ' shake' : '')} id="cd">
         <div className={'qb6 ' + (dir > 0 ? 'in-f' : 'in-b')} key={qKey}>

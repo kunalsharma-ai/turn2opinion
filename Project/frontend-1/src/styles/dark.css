@@ -237,3 +237,10 @@ html[data-mode='dark'] .rc-line::before {
 html[data-mode='dark'] .bh-grad {
   background-image: linear-gradient(100deg, #7fe3ff, #b794ff 35%, #ff8fab 65%, #ffd166);
 }
+
+/* Issue #92: the shared Earn sections (xm-*) turn night navy, but on the Earn pages they inherit the page's
+   ink (.ec-page { color: var(--ec-ink) }, a dark navy), so text with no colour of its own (the "What to
+   expect" titles, compare labels) nearly vanished. Zero specificity: any colour a rule sets still wins. */
+:where(html[data-mode='dark']) :where([class*='xm-']) {
+  color: #d9ddec;
+}
