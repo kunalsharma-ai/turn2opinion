@@ -17,6 +17,7 @@ import { Profile as profileModel, Rewards as rewardsModel } from "../../model/in
 import { PROFILE_REWARD, creditCompletedProfiles, sumCredited } from "../../utils/profileRewards.js";
 import { getSettings as qualitySettings, scoreUpdates, creditSurveyQuality } from "../../utils/qualitySettings.js";
 import { Response as ResponseModel } from "../../model/index.js";
+import { editIdentity, editLocation, setAddress, addressFromAnswers, stripIdentity, AccountEditError } from "../../member/accountEdits.js";
 import { linkFor, teenMail, teenMailData, guardianLinks, brand } from "../../utils/teen.js";
 
 const TEEN_LINK_MS = 7 * 24 * 60 * 60 * 1000; // guardian links last 7 days, as the email says
@@ -144,7 +145,8 @@ router
     .put(expressRoute(
         async req => {
             const [message, data] = ["Updated successfully", []];
-            const body = { ...(req.body || {}) };
+            // name and phone change only through PUT /me/identity (once); other fields as before
+            const body = stripIdentity(req.body);
             for (const k of Marketing.PROTECTED) delete body[k]; // only through PUT /me/marketing or the terms below
             // the consent kit's "marketing" id is the marketing e-mail opt-in: keep User.marketingOptIn in step
             let termsBefore = null;
@@ -165,6 +167,20 @@ router
         })
         return res.json({})
     })
+// My account: one-time name + mobile edit, and the home location (member/accountEdits.js)
+const editRoute = (fn, message) => async (req, res) => {
+    try {
+        if (!req.user?._id) throw new AccountEditError("Invalid request", 401, "unauthorized");
+        const data = await fn(req.user._id, req.origin, req.body || {});
+        res.json({ status: "success", message, data });
+    } catch (e) {
+        if (e instanceof AccountEditError) return res.status(e.status).json({ status: "error", error: e.code, field: e.field, message: e.message });
+        fsLogger.Log(`me edit failed: ${e?.message}`);
+        res.status(500).json({ status: "error", error: "server_error", message: "Something went wrong. Please try again." });
+    }
+};
+router.put("/identity", editRoute(editIdentity, "Your name and mobile number are updated."));
+router.put("/location", editRoute(editLocation, "Your location is updated."));
 // "News and offers": the member's marketing e-mail consent (utils/marketing.js)
 router
     .route("/marketing")
@@ -470,6 +486,9 @@ router
                 }
             }).filter(q => Boolean(q))
             await answerController.save(updatedAnswers)
+            // a Basic profile location answer moves the home address with it (My account shows the address)
+            const addr = addressFromAnswers(answers);
+            if (addr) await setAddress(user._id, req.origin, addr).catch((e) => console.error("address sync failed", e?.message));
             // profiles this save completed earn their points once; data lists them ([] when none)
             let credited = [];
             try {

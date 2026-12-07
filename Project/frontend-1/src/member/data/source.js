@@ -38,6 +38,9 @@ export function adaptMe(d) {
     category: d.category || 'b2c',
     firstName: name.first || d.firstname || '',
     lastName: name.last || d.lastname || '',
+    middleName: name.middle || '',
+    // the one-time name + mobile edit (PUT /api/v1/me/identity); null until used
+    identityEditedAt: d.identityEditedAt || null,
     salutation: name.salutation || '',
     fullName: [name.first, name.middle, name.last].filter(Boolean).join(' ') || d.fullName || '',
     email: d.mail || d.email || '',
@@ -373,6 +376,20 @@ export const actions = {
     const s = await api.put('/api/v1/me', { profilePicture: url });
     if (!ok(s)) throw new Error('save');
     return url;
+  },
+  /** One-time name + mobile change: { first, middle, last, phone (digits with dial code), phoneCountry }. */
+  async saveIdentity(body) {
+    if (ENV.DEMO_MODE) return { first: body.first, middle: body.middle, last: body.last, phone: body.phone, identityEditedAt: new Date().toISOString() };
+    const r = await api.put('/api/v1/me/identity', body);
+    if (!ok(r)) throw Object.assign(new Error(r?.message || 'error'), { code: r?.error, field: r?.field });
+    return r.data;
+  },
+  /** Home location, any number of times: { country: 'IN', state: 'IN-DL', city, zip }. */
+  async saveLocation(body) {
+    if (ENV.DEMO_MODE) return { ...body };
+    const r = await api.put('/api/v1/me/location', body);
+    if (!ok(r)) throw Object.assign(new Error(r?.message || 'error'), { code: r?.error, field: r?.field });
+    return r.data;
   },
   async removePhoto() {
     if (ENV.DEMO_MODE) return true;

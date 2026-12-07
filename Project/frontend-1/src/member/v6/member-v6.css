@@ -861,3 +861,59 @@ html[data-mb-mode='dark'] :is(#t2o, body) .shx-pro, html[data-mb-mode='night'] :
   :is(#t2o, body) .shx-foot { justify-content: center; }
   :is(#t2o, body) .shx-showing { margin: 0; order: -1; width: 100%; text-align: center; }
 }
+
+/* ---- My account edits: one-time name + mobile, location (components/AccountEdits.jsx) ----
+   :is(#t2o, body) lifts these over the v6 button reset (#t2o :where(button)) */
+:is(#t2o, body) .mb-modal .mb-modal__panel:has(> .xed) { top: 4vh; width: min(640px, calc(100vw - 24px)); max-height: 92dvh; overflow: auto; padding: 0; }
+:is(#t2o, body) .xed { display: grid; gap: 0; }
+:is(#t2o, body) .xed__head { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: start; padding: 22px 22px 14px; border-bottom: 1px solid var(--mb-border); }
+:is(#t2o, body) .xed__head h2 { margin: 0; font-size: 1.15rem; font-weight: 800; line-height: 1.3; }
+:is(#t2o, body) .xed__icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; color: #fff; background: linear-gradient(135deg, var(--mb-primary), var(--mb-secondary, var(--mb-primary))); box-shadow: 0 8px 20px -10px var(--mb-primary); }
+:is(#t2o, body) .xed__icon--loc { background: linear-gradient(135deg, #10b981, #0ea5e9); box-shadow: 0 8px 20px -10px #0ea5e9; }
+:is(#t2o, body) .xed__x { align-self: start; }
+:is(#t2o, body) .xed__steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 0.78rem; font-weight: 700; }
+:is(#t2o, body) .xed__steps li { padding: 4px 10px; border-radius: 999px; background: var(--mb-surface); color: var(--mb-muted); border: 1px solid var(--mb-border); }
+:is(#t2o, body) .xed__steps li.is-now { background: var(--mb-primary-soft); color: var(--mb-primary); border-color: transparent; }
+:is(#t2o, body) .xed__steps li.is-done { color: var(--mb-success); }
+:is(#t2o, body) .xed__body { display: grid; gap: 16px; padding: 18px 22px 22px; }
+:is(#t2o, body) .xed__lead { margin: 4px 0 0; color: var(--mb-muted); font-size: 0.9rem; line-height: 1.5; }
+:is(#t2o, body) .xed-warn { display: grid; grid-template-columns: auto 1fr; gap: 12px; padding: 14px 16px; border-radius: 14px; background: var(--mb-warning-soft); border: 1px solid color-mix(in srgb, var(--mb-warning) 45%, transparent); color: var(--mb-text); }
+:is(#t2o, body) .xed-warn > svg { color: var(--mb-warning); margin-top: 2px; }
+:is(#t2o, body) .xed-warn strong { display: block; font-weight: 800; margin-bottom: 2px; }
+:is(#t2o, body) .xed-warn p { margin: 0; font-size: 0.88rem; line-height: 1.5; }
+:is(#t2o, body) .xed-grid { display: grid; gap: 12px 14px; }
+:is(#t2o, body) .xed-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+:is(#t2o, body) .xed-grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+:is(#t2o, body) .xed-grid--phone { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
+:is(#t2o, body) .xed-field { margin: 0; min-width: 0; }
+:is(#t2o, body) .xed-opt { font-weight: 500; color: var(--mb-faint); font-size: 0.75rem; margin-left: 4px; }
+:is(#t2o, body) .xed-phone { display: flex; align-items: stretch; }
+:is(#t2o, body) .xed-phone__cc { display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border: 1px solid var(--mb-border-strong); border-right: 0; border-radius: 12px 0 0 12px; background: var(--mb-card); font-weight: 700; white-space: nowrap; }
+:is(#t2o, body) .xed-phone .mb-input { border-radius: 0 12px 12px 0; min-width: 0; }
+:is(#t2o, body) .xed-pick { position: relative; }
+:is(#t2o, body) .xed-pick__list { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 4px); max-height: 240px; overflow: auto; margin: 0; padding: 6px; list-style: none; border-radius: 12px; background: var(--mb-raised); border: 1px solid var(--mb-border-strong); box-shadow: var(--e3, 0 12px 30px rgba(0, 0, 0, 0.3)); }
+:is(#t2o, body) .xed-pick__list li { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 0.92rem; }
+:is(#t2o, body) .xed-pick__list li.is-hi, :is(#t2o, body) .xed-pick__list li:hover { background: var(--mb-primary-soft); }
+:is(#t2o, body) .xed-pick__list li.is-sel { font-weight: 700; color: var(--mb-primary); }
+:is(#t2o, body) .xed-pick__free { color: var(--mb-primary); font-weight: 700; }
+:is(#t2o, body) .xed-review { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid var(--mb-border); border-radius: 14px; overflow: hidden; font-size: 0.92rem; }
+:is(#t2o, body) .xed-review th, :is(#t2o, body) .xed-review td { padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--mb-border); vertical-align: top; overflow-wrap: anywhere; }
+:is(#t2o, body) .xed-review thead th { background: var(--mb-surface); color: var(--mb-muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; }
+:is(#t2o, body) .xed-review tbody tr:last-child > * { border-bottom: 0; }
+:is(#t2o, body) .xed-review tbody th { background: var(--mb-surface); color: var(--mb-muted); font-weight: 600; width: 28%; }
+:is(#t2o, body) .xed-review thead th:first-child { background: var(--mb-surface); }
+:is(#t2o, body) .xed-review td:nth-child(2) { color: var(--mb-muted); }
+:is(#t2o, body) .xed-review tr.is-changed td:last-child { background: var(--mb-warning-soft); }
+:is(#t2o, body) .xed-review tr.is-changed td:last-child strong { color: var(--mb-text); }
+:is(#t2o, body) .xed-same { margin-left: 6px; font-size: 0.75rem; color: var(--mb-faint); font-weight: 500; }
+:is(#t2o, body) .xed-tick { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 12px 14px; border-radius: 12px; background: var(--mb-surface); border: 1px solid var(--mb-border); font-size: 0.9rem; line-height: 1.45; cursor: pointer; }
+:is(#t2o, body) .xed-tick input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--mb-primary); }
+:is(#t2o, body) .xed__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding-top: 4px; }
+/* the panel lets the city / country list hang below it on wider screens (it scrolls only on phones) */
+@media (min-width: 641px) { :is(#t2o, body) .mb-modal .mb-modal__panel:has(> .xed) { overflow: visible; } }
+:is(#t2o, body) .xed-review tr.is-phone td { white-space: nowrap; }
+@media (max-width: 640px) {
+  :is(#t2o, body) .xed-grid--3, :is(#t2o, body) .xed-grid--2, :is(#t2o, body) .xed-grid--phone { grid-template-columns: 1fr; }
+  :is(#t2o, body) .xed__head, :is(#t2o, body) .xed__body { padding-left: 16px; padding-right: 16px; }
+  :is(#t2o, body) .xed__actions > * { flex: 1 1 auto; }
+}
