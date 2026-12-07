@@ -345,6 +345,8 @@ function demoSocialStore() {
   } catch {
     return {};
   }
+}
+
 // ---------------- messages (/api/v1/messages: chats answered from MADP + messages the team sent) ----------------
 export function adaptConversation(c) {
   return {
