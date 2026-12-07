@@ -23,6 +23,8 @@ export const ROUTES = {
   profiles: { path: '/member/profiles/', icon: 'map', label: 'nav.profiles' },
   settings: { path: '/member/settings/', icon: 'gear', label: 'nav.settings' },
   help: { path: '/member/help/', icon: 'help', label: 'nav.help' },
+  // Messages: chats with the team (answered from MADP) and messages the team sent
+  messages: { path: '/member/messages/', icon: 'chat', label: 'nav.messages' },
   // The old Support page is replaced by Help (FAQs, guides and "raise a query" on the same ticket API).
   support: { path: '/member/help/#help-ask', icon: 'headset', label: 'nav.support' },
   // Payment methods now live on My account (Round 23), on the same endpoints as the old page.
@@ -35,8 +37,9 @@ export const surveyLink = (slug) => `${ROUTES.surveys.path}#start-${slug}`;
 
 // Sidebar (desktop) and bottom bar (phone). The bottom bar holds the four most used places plus "More".
 // Order follows the member journey: complete your profile -> participate -> earn -> improve -> track.
-export const NAV = ['dashboard', 'profiles', 'surveys', 'rewards', 'quality', 'referrals', 'activity', 'profile', 'settings', 'help'];
-export const BOTTOM_NAV = ['dashboard', 'profiles', 'surveys', 'rewards', 'help'];
+export const NAV = ['dashboard', 'profiles', 'surveys', 'rewards', 'quality', 'referrals', 'activity', 'messages', 'profile', 'settings', 'help'];
+// Help stays one tap away in the header (Help button); Messages takes its place here so replies are easy to reach.
+export const BOTTOM_NAV = ['dashboard', 'profiles', 'surveys', 'rewards', 'messages'];
 
 // Dashboard composition. Module ids map to components in dashboards/Composer.jsx.
 //   wide: spans the main column;  side: right column on wide screens

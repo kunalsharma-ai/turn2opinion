@@ -349,7 +349,8 @@ export const HELP_FAQS = [
   { cat: 'trouble', q: 'I was signed out.', a: 'For your security we sign you out after a while. Sign in again and you return to the page you were on.' },
   { cat: 'trouble', q: 'A survey link didn’t work.', a: 'The survey may have closed or reached its quota. Check Activity for its status. If it still looks wrong, raise a query with the survey name.' },
   { cat: 'trouble', q: 'I didn’t get an email from you.', a: 'Check your spam or promotions folder and add us to your contacts. Make sure your email is right in My account.' },
-  { cat: 'trouble', q: 'How do I contact support?', a: 'Under “Still need help?” on this page, pick a topic or choose Other, describe the problem and send it. You get a ticket number and replies by email.', anchor: 'help-ask' }
+  { cat: 'trouble', q: 'How do I contact support?', a: 'Under “Still need help?” on this page, pick a topic or choose Other, describe the problem and send it. You get a ticket number and replies by email.', anchor: 'help-ask' },
+  { cat: 'trouble', q: 'Where do I see replies from the team?', a: 'Open Messages in the menu. Every question you send, and every reply from our team, is kept there as a chat. You can answer straight away, and messages we send to members show there too.', go: '/member/messages/' }
 ];
 
 /** Entries that apply to this member type (and whose feature is switched on, see data/engage.js). */
@@ -374,5 +375,6 @@ export const PAGE_TOPIC = {
   referrals: 'referrals',
   activity: 'surveys',
   profile: 'account',
-  settings: 'settings'
+  settings: 'settings',
+  messages: 'trouble'
 };

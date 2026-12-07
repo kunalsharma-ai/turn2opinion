@@ -1,8 +1,8 @@
 import mongoose from "mongoose";
 import { mongooseModel } from "../utils/index.js";
 
-// A portal message from the team to members, drafted in the MADP console (same shape as the MFR backend). This panel's
-// member area has no inbox for these yet, so a draft can be written and counted but not sent (admin/messages.js).
+// A portal message from the team to members, drafted and sent from the MADP console (same shape as the MFR backend).
+// Each recipient gets a MessageReceipt; members read it in the member area's Messages page (member/messages.js).
 export default mongooseModel(
     "AdminMessage",
     {

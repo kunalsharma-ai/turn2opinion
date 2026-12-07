@@ -116,7 +116,7 @@ router.get("/members/:id/quality", handle((req) => quality.history(req.adminOrig
 router.post("/members/:id/quality", handle((req) => quality.changeScore(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
 router.get("/referrals/fraud", handle((req) => quality.referralFraud(req.adminOrigin, req.query)));
 
-// Ticket desk (admin.tickets). A reply shows in the member's Support page; nothing is e-mailed.
+// Ticket desk (admin.tickets). A reply shows in the member's Messages and Help pages; nothing is e-mailed.
 router.get("/tickets", handle((req) => tickets.list(req.adminOrigin, req.query)));
 router.get("/tickets/:id", handle((req) => tickets.get(req.adminOrigin, req.params.id, req.query)));
 router.post("/tickets/:id/reply", handle((req) => tickets.reply(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
@@ -155,13 +155,13 @@ router.get("/content/:id/revisions", handle((req) => content.revisions(req.admin
 router.get("/content/:id/revisions/:version", handle((req) => content.revision(req.adminOrigin, req.params.id, req.params.version)));
 router.post("/content/:id/revisions/:version/restore", handle((req) => content.restore(req.adminOrigin, req.params.id, req.params.version, req.adminActor)));
 
-// Portal messages (admin.messages): drafts and counts. Sending answers 501 (no member inbox here yet).
+// Portal messages (admin.messages): drafts, counts and sending. A sent message shows in the member's Messages page.
 router.get("/messages", handle((req) => messages.list(req.adminOrigin, req.query)));
 router.post("/messages", handle((req) => messages.create(req.adminOrigin, req.body || {}, req.adminActor)));
 router.get("/messages/:id", handle((req) => messages.get(req.adminOrigin, req.params.id)));
 router.put("/messages/:id", handle((req) => messages.update(req.adminOrigin, req.params.id, req.body || {})));
 router.post("/messages/:id/preview", handle((req) => messages.preview(req.adminOrigin, req.params.id, req.body || {})));
-router.post("/messages/:id/send", handle((req) => messages.send(req.adminOrigin, req.params.id)));
+router.post("/messages/:id/send", handle((req) => messages.send(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
 router.post("/messages/:id/withdraw", handle((req) => messages.withdraw(req.adminOrigin, req.params.id, req.adminActor)));
 
 // Expert verification (admin.experts). Empty until this panel's members can file a request.

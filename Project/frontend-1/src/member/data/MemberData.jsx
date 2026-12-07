@@ -6,7 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { loadSection } from './source.js';
 
 const Ctx = createContext(null);
-const SECTIONS = ['points', 'stats', 'surveys', 'profiles', 'activity', 'referrals', 'alerts', 'guardian', 'answers', 'socials'];
+const SECTIONS = ['points', 'stats', 'surveys', 'profiles', 'activity', 'referrals', 'alerts', 'guardian', 'answers', 'socials', 'messages'];
 
 export function MemberDataProvider({ children }) {
   const [me, setMe] = useState({ status: 'loading', data: null, error: null });

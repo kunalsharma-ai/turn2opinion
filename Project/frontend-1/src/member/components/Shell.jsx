@@ -343,7 +343,7 @@ function UserMenu({ me }) {
 
 /* ---------------- header ---------------- */
 // Each place has its own colour, used for its icon tile, active state and page accent.
-export const ROUTE_COLOR = { help: '#0ea5a4', dashboard: '#1f5bff', profiles: '#7b5cff', surveys: '#0b8bd6', rewards: '#d49100', quality: '#0f9f6e', referrals: '#e23d8f', activity: '#ea6a12', profile: '#5b5bf0', settings: '#4f6b8a', support: '#64748b', myaccount: '#0f766e' };
+export const ROUTE_COLOR = { help: '#0ea5a4', dashboard: '#1f5bff', profiles: '#7b5cff', surveys: '#0b8bd6', rewards: '#d49100', quality: '#0f9f6e', referrals: '#e23d8f', activity: '#ea6a12', profile: '#5b5bf0', settings: '#4f6b8a', messages: '#c026d3', support: '#64748b', myaccount: '#0f766e' };
 
 /** Avatar with a ring that shows how complete the profile is. */
 function ProgressAvatar({ me, size = 36 }) {
@@ -498,6 +498,8 @@ function CommandPalette({ open, onClose }) {
 /* ---------------- navigation ---------------- */
 function NavList({ path, onPick, collapsed }) {
   const on = NAV.findIndex((id) => isActive(path, id));
+  const [inbox] = useSection('messages');
+  const unread = inbox?.unread?.total || 0;
   return (
     <ul className="mb-nav__list xnav" style={{ '--on': on }}>
       {on >= 0 && <li className="xnav__slider" aria-hidden="true" style={{ '--nc': ROUTE_COLOR[NAV[on]] }} />}
@@ -511,6 +513,11 @@ function NavList({ path, onPick, collapsed }) {
                 <Icon name={r.icon} size={18} />
               </span>
               <span className="mb-nav__label">{t(r.label)}</span>
+              {id === 'messages' && unread > 0 && (
+                <span className="xnav__count" aria-label={`${unread} unread`}>
+                  {unread > 9 ? '9+' : unread}
+                </span>
+              )}
               {r.external && <Icon name="external" size={13} className="mb-nav__ext" />}
             </MLink>
           </li>
@@ -557,6 +564,8 @@ function Sidebar({ path, collapsed, onToggle }) {
 }
 
 function BottomNav({ path, onMore }) {
+  const [inbox] = useSection('messages');
+  const unread = inbox?.unread?.total || 0;
   return (
     <nav className="mb-bottom" aria-label={t('nav.main')}>
       {BOTTOM_NAV.map((id) => {
@@ -566,6 +575,11 @@ function BottomNav({ path, onMore }) {
           <MLink key={id} to={id} className={cx('mb-bottom__item', on && 'is-on')} aria-current={on ? 'page' : undefined} style={{ '--nc': ROUTE_COLOR[id] }}>
             <Icon name={r.icon} size={22} />
             <span>{t(r.label)}</span>
+            {id === 'messages' && unread > 0 && (
+              <span className="mb-bottom__count" aria-label={`${unread} unread`}>
+                {unread > 9 ? '9+' : unread}
+              </span>
+            )}
           </MLink>
         );
       })}
