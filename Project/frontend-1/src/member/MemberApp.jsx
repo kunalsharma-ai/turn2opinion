@@ -20,7 +20,8 @@ const loaders = {
   account: () => import('./pages/Account.jsx'),
   profiles: () => import('./pages/Profiles.jsx'),
   surveys: () => import('./pages/Surveys.jsx'),
-  help: () => import('./pages/Help.jsx')
+  help: () => import('./pages/Help.jsx'),
+  messages: () => import('./pages/Messages.jsx')
 };
 const pick = (load, name) => lazy(() => load().then((m) => ({ default: m[name] })));
 const DashboardPage = pick(loaders.dashboard, 'default');
@@ -33,6 +34,7 @@ const SettingsPage = pick(loaders.account, 'SettingsPage');
 const ProfilesPage = pick(loaders.profiles, 'ProfilesPage');
 const SurveysPage = pick(loaders.surveys, 'SurveysPage');
 const HelpPage = pick(loaders.help, 'HelpPage');
+const MessagesPage = pick(loaders.messages, 'MessagesPage');
 
 function usePrefetchPages() {
   useEffect(() => {
@@ -53,9 +55,10 @@ import helpCss from './member-help.css?inline';
 import polishCss from './member-polish.css?inline';
 import r23Css from './member-r23.css?inline';
 import hdrCss from './member-hdr.css?inline';
+import msgCss from './member-messages.css?inline';
 import { BrandLoader } from './components/art.jsx';
 
-const memberCss = `${baseCss}\n${xCss}\n${xpCss}\n${xeCss}\n${v6Css}\n${v6MemberCss}\n${worldCss}\n${helpCss}\n${polishCss}\n${r23Css}\n${hdrCss}`;
+const memberCss = `${baseCss}\n${xCss}\n${xpCss}\n${xeCss}\n${v6Css}\n${v6MemberCss}\n${worldCss}\n${helpCss}\n${polishCss}\n${r23Css}\n${hdrCss}\n${msgCss}`;
 
 const PAGES = {
   dashboard: DashboardPage,
@@ -67,7 +70,8 @@ const PAGES = {
   activity: ActivityPage,
   profile: ProfilePage,
   settings: SettingsPage,
-  help: HelpPage
+  help: HelpPage,
+  messages: MessagesPage
 };
 
 function useMemberStyles() {

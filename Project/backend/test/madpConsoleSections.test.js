@@ -107,7 +107,7 @@ test("site and legal pages: a legal page needs a second admin; the site reads th
     assert.equal(r.status, 400);
 });
 
-test("portal messages: draft, edit and count; sending is not available here and changes nothing", async (t) => {
+test("portal messages: draft, edit, count, send once to members' inboxes, and withdraw", async (t) => {
     if (!up) return t.skip("no MongoDB");
     let r = await call("/messages", { method: "POST", body: { title: "Hello", body: "New surveys this week", cta: "/member/surveys" } });
     assert.equal(r.status, 200, JSON.stringify(r.body));
@@ -119,14 +119,29 @@ test("portal messages: draft, edit and count; sending is not available here and 
     r = await call(`/messages/${id}/preview`, { method: "POST", body: {} });
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.equal(r.body.data.teens, 0); // teens only when the filter names them
-    assert.ok(r.body.data.recipients >= 2);
+    const expected = r.body.data.recipients;
+    assert.ok(expected >= 2);
     r = await call(`/messages/${id}/send`, { method: "POST", body: {} });
-    assert.equal(r.status, 501);
-    assert.equal(await models.MessageReceipt.countDocuments({}), 0);
-    r = await call(`/messages/${id}`);
-    assert.equal(r.body.data.status, "draft");
-    r = await call(`/messages/${id}/withdraw`, { method: "POST" });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal(r.body.data.recipients, expected);
+    assert.equal(await models.MessageReceipt.countDocuments({ message: new mongoose.Types.ObjectId(id) }), expected);
+    // no teen, no other brand, no staff got it
+    const users = (await models.MessageReceipt.find({ message: new mongoose.Types.ObjectId(id) }).lean()).map((x) => String(x.user));
+    const got = await models.User.collection.find({ _id: { $in: users.map((u) => new mongoose.Types.ObjectId(u)) } }).toArray();
+    assert.ok(got.every((u) => u.origin === ORIGIN && u.category !== TEEN && u.role === "user"));
+    // a second send (double click, retry) sends nothing more
+    r = await call(`/messages/${id}/send`, { method: "POST", body: {} });
     assert.equal(r.status, 409);
+    assert.equal(await models.MessageReceipt.countDocuments({ message: new mongoose.Types.ObjectId(id) }), expected);
+    r = await call(`/messages/${id}`);
+    assert.equal(r.body.data.status, "sent");
+    assert.equal(r.body.data.recipients, expected);
+    r = await call(`/messages/${id}`, { method: "PUT", body: { subtitle: "Too late" } });
+    assert.equal(r.status, 409);
+    r = await call(`/messages/${id}/withdraw`, { method: "POST" });
+    assert.equal(r.status, 200);
+    r = await call(`/messages/${id}`);
+    assert.equal(r.body.data.status, "withdrawn");
 });
 
 test("expert verification: list, open and decide a waiting request", async (t) => {

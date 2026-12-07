@@ -21,6 +21,7 @@ export default {
   'nav.settings': 'Settings',
   'nav.support': 'Contact support',
   'nav.help': 'Help',
+  'nav.messages': 'Messages',
   'nav.helpHere': 'Help with this page',
   'nav.more': 'More',
   'nav.logout': 'Log out',

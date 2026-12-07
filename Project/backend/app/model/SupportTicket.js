@@ -87,6 +87,12 @@ export default mongooseModel(
             type: String,
             lowercase: true,
             trim: true
+        },
+        // Member Messages (member/messages.js): when the member last opened this conversation, so replies from
+        // MADP's Ticket desk after that count as unread
+        memberReadAt: {
+            type: Date,
+            default: null
         }
     },
     [

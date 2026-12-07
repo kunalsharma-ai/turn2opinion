@@ -34,6 +34,8 @@ const view = (t, member, full = false) => ({
     overdue: OPEN.slice(0, 2).includes(t.status || "new") && Date.now() - new Date(t.createdAt).getTime() > OVERDUE_HOURS * 36e5,
     member: member ? { id: String(member._id), segment: String(member.category || "").includes("minor") ? "teen" : member.category } : null,
     createdAt: t.createdAt, updatedAt: t.updatedAt,
+    // when the member last opened the conversation in the member area's Messages page (null: not yet)
+    memberSeenAt: t.memberReadAt || null,
     ageHours: Math.round((Date.now() - new Date(t.createdAt).getTime()) / 36e5),
 });
 
