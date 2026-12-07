@@ -1,7 +1,8 @@
 // Portal messages for the MADP console (admin.messages), ported from the MFR backend's app/admin/messages.js with the
-// same answers for drafts and counts. This panel's member area has no inbox for these messages yet, so sending answers
-// 501 (nothing is sent, nothing is e-mailed); withdraw only applies to a sent message, so it never matches here either.
-// Teens are only counted when the filter names the teen segment explicitly, as on MFR.
+// same answers for drafts and counts. Sending gives each matching member a MessageReceipt, and the member reads the
+// message in the member area's Messages page (member/messages.js, GET /api/v1/messages). Nothing is e-mailed.
+// Withdrawing a sent message hides it from every inbox. Teens are only reached when the filter names the teen segment
+// explicitly, as on MFR.
 import mongoose from "mongoose";
 import { AdminMessage, MessageReceipt, User } from "../model/index.js";
 import { query as audienceQuery, cleanFilter, audienceFilter } from "./audiences.js";
@@ -90,10 +91,41 @@ export async function preview(origin, id, { audienceId } = {}) {
     return { recipients: count, teens, filter };
 }
 
-/** This panel's member area can't show portal messages yet, so nothing is sent: a clear 501, never a silent no-op. */
-export async function send(origin, id) {
-    await find(origin, id);
-    throw new AdminError("not_supported", "Sending portal messages is not available on this panel yet: its member area has no inbox for them. The draft is kept.", 501);
+/**
+ * Send a draft: one receipt per matching member, in batches. The draft is claimed first (draft -> sent in one update),
+ * so a double click or a retry never sends twice; the unique (message, user) index stops any duplicate receipt.
+ * With audienceId, the saved audience's filter is used and kept on the message.
+ */
+export async function send(origin, id, { audienceId } = {}, actor) {
+    const m = await find(origin, id);
+    if (m.status !== "draft") throw new AdminError("bad_transition", "Only a draft can be sent", 409);
+    const filter = audienceId ? await audienceFilter(origin, audienceId) : m.filter;
+    const q = await recipientQuery(origin, filter);
+    const claimed = await AdminMessage.updateOne({ _id: m._id, origin, status: "draft" }, { $set: { status: "sent", sentAt: new Date(), sentBy: actor || null, filter: filter || {} } });
+    if (!claimed.modifiedCount) throw new AdminError("bad_transition", "Only a draft can be sent", 409);
+    let recipients = 0;
+    let batch = [];
+    const flush = async () => {
+        if (!batch.length) return;
+        const docs = batch.map((user) => ({ origin, message: m._id, user, readAt: null }));
+        batch = [];
+        try {
+            const r = await MessageReceipt.insertMany(docs, { ordered: false });
+            recipients += r.length;
+        } catch (e) {
+            // duplicates (a receipt already there) are skipped; anything else is a real failure
+            if (e?.code !== 11000 && !e?.writeErrors?.every?.((w) => (w.code ?? w.err?.code) === 11000)) throw e;
+            recipients += e.insertedDocs?.length ?? e.result?.insertedCount ?? 0;
+        }
+    };
+    for await (const u of User.find(q).select("_id").lean().cursor()) {
+        batch.push(u._id);
+        if (batch.length >= 1000) await flush();
+    }
+    await flush();
+    await AdminMessage.updateOne({ _id: m._id, origin }, { $set: { recipients } });
+    // the same answer as the MFR backend: MADP reads `recipients`
+    return { before: { status: "draft" }, after: { status: "sent" }, recipients, emailSent: false };
 }
 
 export async function withdraw(origin, id, actor) {
