@@ -10,7 +10,7 @@ export const ENV = {
   BASE_URL: str(env.BASE_URL, '/'),
   API_SIGNUP_URL: str(env.VITE_API_SIGNUP_URL, '/api/register'),
   API_LOGIN_URL: str(env.VITE_API_LOGIN_URL, '/api/login'),
-  API_ENQUIRY_URL: str(env.VITE_API_ENQUIRY_URL, '/api/enquiry'),
+  API_ENQUIRY_URL: str(env.VITE_API_ENQUIRY_URL, '/api/v1/enquiry'), // issue #93: served by backend routes/api/Enquiry.js
   API_REVIEWS_URL: str(env.VITE_API_REVIEWS_URL, '/api/reviews'),
   ACTIVITY_FEED_URL: str(env.VITE_ACTIVITY_FEED_URL),
   DASHBOARD_URL: str(env.VITE_DASHBOARD_URL, '/dashboard'),

@@ -5,6 +5,10 @@ import { ageOn, EMAIL_RE } from '../components/FormFields.jsx';
 
 export const NAME_RE = /^[\p{L}][\p{L} .'-]{0,48}$/u;
 
+import { nameError } from './nameCheck.js';
+
+export { nameError };
+
 export function phoneError(dial, phone) {
   const digits = String(phone || '').replace(/\D/g, '');
   const dialDigits = (COUNTRIES.find((c) => c.c === dial) || { d: '' }).d.replace(/\D/g, '');
@@ -29,9 +33,10 @@ export function validateParent(p, teenEmail, prefix = 'parent') {
   const e = {};
   const k = (n) => `${prefix}.${n}`;
   if (!p.rel) e[k('rel')] = 'Choose Mother, Father or Legal guardian.';
-  if (!NAME_RE.test(p.first.trim())) e[k('first')] = 'Enter their first name using letters only.';
-  if (p.middle.trim() && !NAME_RE.test(p.middle.trim())) e[k('middle')] = 'Use letters only, or leave it empty.';
-  if (p.last.trim() && !NAME_RE.test(p.last.trim())) e[k('last')] = 'Use letters only, or leave it empty.';
+  if (!p.first.trim()) e[k('first')] = 'Enter their first name.';
+  else if (nameError(p.first, 'first', p.last)) e[k('first')] = nameError(p.first, 'first', p.last);
+  if (p.middle.trim() && nameError(p.middle, 'middle')) e[k('middle')] = `${nameError(p.middle, 'middle')} Or leave it empty.`;
+  if (p.last.trim() && nameError(p.last, 'last', p.first)) e[k('last')] = `${nameError(p.last, 'last', p.first)} Or leave it empty.`;
   if (!EMAIL_RE.test(p.email.trim())) e[k('email')] = 'Enter their email address, like name@example.com.';
   else if (teenEmail && p.email.trim().toLowerCase() === String(teenEmail).trim().toLowerCase()) e[k('email')] = 'Use the parent or guardian’s own email, not the teen’s.';
   if (String(p.phone || '').trim()) {

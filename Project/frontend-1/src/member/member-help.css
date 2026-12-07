@@ -1332,3 +1332,9 @@
   outline: 0;
   box-shadow: none;
 }
+
+/* Issue #92: category colours are tuned for a light page; a few (the slate "Privacy & your data", deep blues)
+   all but vanish on the dark member theme. On any non-light theme the coloured labels are lifted toward white. */
+html:not([data-mb-mode='light']) :is(.hc-topic__n, .hc-group__t, .hc-gm__cat, .hc-gm__n, .hc-gm__dots button.is-on, .hc-form__topic, .hc-qtopics button .icon) {
+  color: color-mix(in srgb, var(--c) 55%, #fff);
+}

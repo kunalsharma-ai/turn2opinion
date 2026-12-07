@@ -1,30 +1,31 @@
 // The visitor's country from their IP (issue #61): GET /api/v1/get-country answers {"ip": "...", "country": "in"}.
 // The code arrives in lower case, while every country and dial-code picker on the site uses upper-case ISO codes
 // ("IN"), so a raw "in" matched nothing and the pickers stayed empty. Asked once per page load and shared.
+//
+// Issue #92: the dial code still stayed empty for some visitors, because the lookup can fail, time out, or answer
+// with nothing usable (a private/proxy IP, "unknown", "XX", a country name, or the code under another key). The
+// answer is now read from any of those shapes, and when the IP gives nothing the device's time zone (then its
+// language region) is used instead, so a country is always preselected. It stays a starting point only: people
+// can pick another country.
 import { useEffect, useState } from "react";
 import { api } from "./api.js";
-import { COUNTRIES } from "../data/countries.js";
+import { countryFromAnswer, deviceCountry } from "./countryGuess.js";
+
+export { normCountry, countryFromAnswer, deviceCountry } from "./countryGuess.js";
 
 let pending = null;
 let known = "";
 
-/** Upper-case ISO alpha-2 code the site knows, or ''. */
-export function normCountry(v) {
-  const c = String(v || "")
-    .trim()
-    .toUpperCase();
-  return /^[A-Z]{2}$/.test(c) && COUNTRIES.some((x) => x.c === c) ? c : "";
-}
-
-/** The visitor's country ("IN"), or '' when the lookup fails. Never throws. */
+/** The visitor's country ("IN"): from the IP, else from the device. '' only when nothing is known. Never throws. */
 export function ipCountry() {
   if (!pending) {
     pending = api
       .get("/api/v1/get-country", { timeoutMs: 8000 })
-      .then((r) => (known = normCountry(r?.country || r?.data?.country)))
-      .catch(() => {
-        pending = null; // a failed lookup is asked again next time
-        return "";
+      .then((r) => countryFromAnswer(r))
+      .catch(() => "")
+      .then((c) => {
+        if (!c) pending = null; // the IP lookup is asked again next time; the device guess is used meanwhile
+        return (known = c || deviceCountry());
       });
   }
   return pending;
