@@ -1710,7 +1710,7 @@
 }
 .mt-station.is-on {
   color: #fff;
-  background: color-mix(in srgb, var(--c) 72%, #000);
+  background: color-mix(in srgb, var(--c) 58%, #000);
   transform: scale(1.06);
   box-shadow: 0 12px 24px -12px var(--c);
 }
@@ -8404,3 +8404,19 @@ button.vm-lcd:focus-visible {
 @media (max-width:520px){.tth{aspect-ratio:1/1.5}.tth-phone{width:46%;left:60%;top:41%;animation-name:tthFloatM}.tth-safe{left:0;width:40%;top:1%;padding:9px 10px}.tth-board{right:auto;left:4%;width:62%;bottom:0;padding:9px 12px}}
 @keyframes tthFloatM{0%,100%{transform:translate(-50%,-50%) rotateY(-10deg) rotateZ(2deg)}50%{transform:translate(-50%,-52%) rotateY(-6deg) rotateZ(1deg)}}
 @media (prefers-reduced-motion:reduce){.tth *{animation:none!important}}
+
+/* ---------- WCAG AA text contrast (Dec 2026) ----------
+   White text on the bright coral/peach machine and tote tiles was 2.5-3.2:1; the machines' own deep ink
+   reads at 5:1 or more on the same colours. */
+.vm:not(.vm-professional) .vm-range,
+.vm:not(.vm-professional) .vm-note,
+.vm:not(.vm-professional) .vc-reward {
+  color: var(--deep);
+}
+.rx-shopping {
+  --sub: rgba(58, 12, 8, 0.86);
+  color: #3a0c08;
+}
+.aud-new {
+  background: linear-gradient(100deg, #d42a78, #7344e0);
+}

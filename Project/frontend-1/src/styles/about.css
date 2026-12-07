@@ -628,7 +628,7 @@
 .abt-who {
   font-size: 12.5px;
   font-weight: 700;
-  color: var(--t1);
+  color: color-mix(in srgb, var(--t1) 85%, #000);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
@@ -647,7 +647,7 @@
   border-radius: 999px;
   font: 700 13px var(--ui);
   color: #fff;
-  background: linear-gradient(120deg, var(--t1), var(--t2));
+  background: linear-gradient(rgba(0, 0, 0, 0.22), rgba(0, 0, 0, 0.22)), linear-gradient(120deg, var(--t1), var(--t2));
   text-decoration: none;
 }
 @media (max-width: 760px) {
@@ -740,11 +740,11 @@
 .abw--consumer h3 em {
   font-family: var(--serif);
   font-style: italic;
-  color: #ff4f7b;
+  color: #d0305a;
 }
 .abw--consumer .abw-tags li {
   color: #fff;
-  background: var(--c);
+  background: color-mix(in srgb, var(--c) 64%, #000);
   transform: rotate(-2deg);
 }
 .abw--consumer .abw-tags li:nth-child(even) {
@@ -752,7 +752,7 @@
 }
 .abw--consumer .abw-cta {
   color: #fff;
-  background: linear-gradient(120deg, #ff4f7b, #ff9a3d);
+  background: linear-gradient(120deg, #d6305a, #b8560f);
   box-shadow: 0 14px 30px -14px #ff4f7b;
 }
 .abw-polaroids {

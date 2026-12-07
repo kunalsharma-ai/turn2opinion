@@ -19,7 +19,8 @@ function darkHref() {
     return null;
   }
 }
-function ensureDarkCss() {
+/** Production ships the dark rules as their own stylesheet: link it (once) before anything turns dark. */
+export function ensureDarkCss() {
   const href = darkHref();
   if (!href || document.querySelector('link[data-css="dark"]')) return Promise.resolve();
   return new Promise((resolve) => {

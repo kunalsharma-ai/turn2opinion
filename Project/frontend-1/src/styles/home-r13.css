@@ -69,7 +69,7 @@
   margin-bottom: 8px;
   font: 800 0.75rem/1 var(--ui);
   letter-spacing: 0.12em;
-  color: color-mix(in srgb, var(--k) 80%, #0b1440);
+  color: color-mix(in srgb, var(--k) 55%, #0b1440);
 }
 .sb-card h3 {
   margin: 0 0 10px;

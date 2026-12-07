@@ -214,7 +214,7 @@
   font: 700 0.7rem/1 var(--ui);
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #7a809c;
+  color: #5f6580;
 }
 .aat-msg {
   display: grid;
@@ -240,7 +240,7 @@
   align-items: center;
   gap: 4px;
   font: 700 0.68rem/1 var(--ui);
-  color: #7a809c;
+  color: #5f6580;
 }
 .aat-bubble {
   padding: 10px 13px;
@@ -286,7 +286,7 @@
   grid-column: 1 / -1;
   margin: 4px 0 0;
   font-size: 0.82rem;
-  color: #7a809c;
+  color: #5f6580;
   text-align: center;
 }
 
@@ -392,7 +392,7 @@
   font-style: normal;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--c);
+  color: color-mix(in srgb, var(--c) 60%, #000);
 }
 .arv-card b {
   display: block;
@@ -783,7 +783,7 @@
   font: 600 0.66rem/1 var(--ui);
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #a08a50;
+  color: #76622c;
 }
 .acf-paper b {
   font: 800 1.02rem/1.2 var(--display);

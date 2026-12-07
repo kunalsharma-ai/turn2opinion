@@ -45,7 +45,8 @@
   width: 100%;
 }
 .btn-primary {
-  background: linear-gradient(135deg, var(--blue), #3d7bff 55%, var(--violet));
+  /* deep enough everywhere for white text at 4.5:1 (the lighter #3d7bff / violet middle was 4.2:1) */
+  background: linear-gradient(135deg, var(--blue), #2f68f2 55%, #6845ee);
   color: #fff;
   box-shadow: 0 10px 26px -10px rgba(31, 91, 255, 0.75);
 }
@@ -213,7 +214,7 @@
   gap: 8px;
   font-family: var(--display);
   font-weight: 700;
-  color: var(--blue);
+  color: #1a4fe0;
   margin-bottom: 10px;
   padding: 5px 12px 5px 6px;
   background: rgba(31, 91, 255, 0.08);
@@ -1337,4 +1338,9 @@ select.input {
 }
 .section + .section {
   padding-top: clamp(40px, 5vw, 72px);
+}
+
+/* "Learn how…" links inside the navy night sections (royal blue was 3.5:1 there). */
+.s-night .center-link .link-arrow:not(.light) {
+  color: #9db8ff;
 }

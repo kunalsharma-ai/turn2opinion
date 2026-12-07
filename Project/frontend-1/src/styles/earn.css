@@ -532,7 +532,7 @@
   border-radius: 6px 14px 14px 6px;
   text-align: left;
   color: #fff;
-  background: var(--c);
+  background: color-mix(in srgb, var(--c) 68%, #000);
   clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%);
   transform-origin: 0 50%;
   animation: ecSwing 4s ease-in-out infinite;
@@ -683,7 +683,7 @@
 }
 .ec-slot small {
   font: 700 0.68rem var(--ui);
-  color: #8a94b8;
+  color: #646d8f;
 }
 .ec-slot:hover {
   transform: translateY(-3px);
@@ -1700,7 +1700,7 @@
   background: var(--ej-ink);
 }
 .ej-btn.is-pop {
-  background: linear-gradient(120deg, #ff5fa2, #8b5cf6);
+  background: linear-gradient(120deg, #d42a78, #6d42e6);
 }
 .ej-textlink {
   font-weight: 700;
@@ -2053,7 +2053,7 @@
   border-radius: 6px;
   font: 700 0.74rem ui-monospace, monospace;
   color: #fff;
-  background: var(--dc);
+  background: color-mix(in srgb, var(--dc) 78%, #000);
 }
 .ej-door b {
   font: 800 1.3rem var(--display);
@@ -2064,7 +2064,7 @@
   font-style: normal;
   font-size: 0.7rem;
   color: #fff;
-  background: #e2448f;
+  background: #b92a6f;
   vertical-align: 3px;
 }
 .ej-door ul {
@@ -2093,7 +2093,7 @@
   gap: 6px;
   margin-top: 10px;
   font-weight: 700;
-  color: var(--dc);
+  color: color-mix(in srgb, var(--dc) 72%, #000);
 }
 
 /* notepad */
@@ -2212,7 +2212,7 @@
 }
 .ej-tag small {
   font: 700 0.74rem ui-monospace, monospace;
-  color: var(--c);
+  color: color-mix(in srgb, var(--c) 52%, #000);
   filter: brightness(0.75);
 }
 .ej-tag ul {
@@ -3618,7 +3618,7 @@ html[data-mode='dark'] .ej-hero h1 { color: #0f3b3a; }
   border-radius: 20px 20px 6px 20px;
   color: #fff;
   font-weight: 700;
-  background: linear-gradient(120deg, #ff2e97, #8a5cff);
+  background: linear-gradient(120deg, #d61f7c, #6d42e6);
   box-shadow: 0 10px 24px -12px rgba(255, 46, 151, 0.8);
   transition: transform 0.3s var(--spring), box-shadow 0.3s;
 }

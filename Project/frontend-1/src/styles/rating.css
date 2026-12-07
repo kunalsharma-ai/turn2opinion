@@ -796,7 +796,8 @@
 .gs-rail li.is-on button {
   color: #fff;
   border-color: transparent;
-  background: linear-gradient(120deg, var(--a1), var(--a2));
+  /* a deeper shade keeps the white step name at 4.5:1 */
+  background: linear-gradient(120deg, color-mix(in srgb, var(--a1) 72%, #000), color-mix(in srgb, var(--a2) 72%, #000));
   box-shadow: 0 10px 20px -12px var(--a1);
 }
 .gs-rail li.is-done button {

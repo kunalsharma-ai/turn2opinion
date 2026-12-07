@@ -1083,7 +1083,7 @@ html[data-mb-mode='night'] .xa-loop__center {
   height: 70px;
   margin: -35px 0 0 -35px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #e23d8f, #7b5cff);
+  background: linear-gradient(135deg, #c42a77, #6a48f0);
   color: #fff;
   font: 800 15px/1 'Manrope', sans-serif;
   box-shadow: 0 0 0 8px color-mix(in srgb, #e23d8f 16%, transparent), 0 18px 34px -16px rgba(226, 61, 143, 0.8);

@@ -244,3 +244,37 @@ html[data-mode='dark'] .bh-grad {
 :where(html[data-mode='dark']) :where([class*='xm-']) {
   color: #d9ddec;
 }
+
+/* Text contrast audit (Dec 2026): colours that kept their light-page value on dark surfaces. */
+html[data-mode='dark'] :is(.xm-page-n b, .xm-page dt) {
+  color: color-mix(in srgb, var(--c) 50%, #fff);
+}
+html[data-mode='dark'] .ecx-tag {
+  color: #fff;
+  background: color-mix(in srgb, var(--c) 55%, #000);
+}
+html[data-mode='dark'] .gv-note {
+  color: #a3adcf;
+}
+html[data-mode='dark'] .abt-who {
+  color: color-mix(in srgb, var(--t1) 35%, #fff);
+}
+
+html[data-mode='dark'] .arv-card em {
+  color: color-mix(in srgb, var(--c) 50%, #fff);
+}
+
+/* "Rate us" studio in dark mode: sentence starters kept white-card ink, the gem name its light-page shade. */
+html[data-mode='dark'] .gs-starters button {
+  color: #d9deef;
+  background: rgba(255, 255, 255, 0.05);
+}
+html[data-mode='dark'] .gs-starters button:hover {
+  color: #fff;
+}
+html[data-mode='dark'] .gs-recap b {
+  color: color-mix(in srgb, var(--g3) 45%, #fff);
+}
+html[data-mode='dark'] .relay-st strong {
+  color: color-mix(in srgb, var(--c) 45%, #fff);
+}

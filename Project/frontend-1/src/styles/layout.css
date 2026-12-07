@@ -1115,7 +1115,7 @@ html.nav-open body {
   margin-bottom: 10px;
 }
 .cta-copy p {
-  color: #d9e2ff;
+  color: #fff;
   margin: 0;
   max-width: 52ch;
 }
@@ -1337,6 +1337,11 @@ html.nav-open body {
 }
 .site-footer a:hover {
   color: var(--gold);
+}
+/* Filled buttons in the footer keep white text (the light link colour is only 4.1:1 on the blue). */
+.site-footer a.btn-primary,
+.site-footer a.btn-primary:hover {
+  color: #fff;
 }
 @keyframes floatCard {
   50% {

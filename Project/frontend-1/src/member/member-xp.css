@@ -148,7 +148,7 @@
   background: var(--mb-warning-soft);
 }
 .xhd-pill--quality.is-good {
-  color: var(--mb-primary);
+  color: var(--mb-primary-text, var(--mb-primary));
   background: var(--mb-primary-soft);
 }
 .xhd-ring {
@@ -891,7 +891,7 @@
   gap: var(--s2);
 }
 .xrf__link .mb-btn--primary {
-  background: var(--sx);
+  background: color-mix(in srgb, var(--sx) 76%, #000);
 }
 .xrj {
   position: relative;
@@ -1058,7 +1058,7 @@
 }
 .xact-band span {
   font: 600 13px/1.2 'Inter', sans-serif;
-  color: #ffe9d4;
+  color: #fff;
 }
 .xact-band__icon {
   display: grid !important;
