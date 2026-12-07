@@ -65,7 +65,9 @@ export default mongooseModel(
             }
         ],
         // changed-since feed (routes/api/Changes.js), same index as the MFR and MHO backends
-        [{ origin: 1, updatedAt: 1, _id: 1 }]
+        [{ origin: 1, updatedAt: 1, _id: 1 }],
+        // a member's responses (points, statistics, surveys, activity): the unique index above starts with the slug
+        [{ user: 1, origin: 1, status: 1 }]
     ],
     {
         methods: {

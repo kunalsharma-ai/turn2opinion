@@ -43,6 +43,8 @@ export default mongooseModel(
             {
                 unique: 1
             }
-        ]
+        ],
+        // dependent lists (cities of a state: 129,000 city options) are read by question and parent answer
+        [{ question: 1, parentValue: 1, origin: 1 }]
     ]
 )

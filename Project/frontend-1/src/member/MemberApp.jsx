@@ -2,7 +2,7 @@
 // data loads once and survives navigation between Dashboard, Rewards, Referrals and the rest.
 // Profiles (/member/profiles/) and Surveys (/member/surveys/) are rebuilt here too, on the same
 // profile, question and survey endpoints the existing member app uses.
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { usePath } from '../router/Router.jsx';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { ENV } from '../config/env.js';
@@ -11,12 +11,37 @@ import { AppearanceProvider } from './theme/AppearanceProvider.jsx';
 import { setMemberLanguage, t } from './i18n/t.js';
 import DashboardShell from './components/Shell.jsx';
 import { Button, ToastProvider } from './components/ui.jsx';
-import DashboardPage from './dashboards/Dashboards.jsx';
-import { ActivityPage, QualityPage, ReferralsPage, RewardsPage } from './pages/Pages.jsx';
-import { ProfilePage, SettingsPage } from './pages/Account.jsx';
-import { ProfilesPage } from './pages/Profiles.jsx';
-import { SurveysPage } from './pages/Surveys.jsx';
-import { HelpPage } from './pages/Help.jsx';
+// Each page is its own chunk, loaded when it is first opened (the dashboard's code no longer waits for the
+// Profiles, Surveys, Help... code). Once the first page is up, the rest are fetched while the browser is idle,
+// so moving between pages stays instant.
+const loaders = {
+  dashboard: () => import('./dashboards/Dashboards.jsx'),
+  pages: () => import('./pages/Pages.jsx'),
+  account: () => import('./pages/Account.jsx'),
+  profiles: () => import('./pages/Profiles.jsx'),
+  surveys: () => import('./pages/Surveys.jsx'),
+  help: () => import('./pages/Help.jsx')
+};
+const pick = (load, name) => lazy(() => load().then((m) => ({ default: m[name] })));
+const DashboardPage = pick(loaders.dashboard, 'default');
+const ActivityPage = pick(loaders.pages, 'ActivityPage');
+const QualityPage = pick(loaders.pages, 'QualityPage');
+const ReferralsPage = pick(loaders.pages, 'ReferralsPage');
+const RewardsPage = pick(loaders.pages, 'RewardsPage');
+const ProfilePage = pick(loaders.account, 'ProfilePage');
+const SettingsPage = pick(loaders.account, 'SettingsPage');
+const ProfilesPage = pick(loaders.profiles, 'ProfilesPage');
+const SurveysPage = pick(loaders.surveys, 'SurveysPage');
+const HelpPage = pick(loaders.help, 'HelpPage');
+
+function usePrefetchPages() {
+  useEffect(() => {
+    const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1500));
+    const cancel = window.cancelIdleCallback || clearTimeout;
+    const id = idle(() => Object.values(loaders).forEach((load) => load().catch(() => {})));
+    return () => cancel(id);
+  }, []);
+}
 import baseCss from './member.css?inline';
 import xCss from './member-x.css?inline';
 import xpCss from './member-xp.css?inline';
@@ -98,6 +123,7 @@ function Themed({ me, children }) {
 
 export default function MemberApp() {
   useMemberStyles();
+  usePrefetchPages();
   const path = usePath();
   const { lang } = useI18n();
   useEffect(() => setMemberLanguage(lang), [lang]);
@@ -114,7 +140,9 @@ export default function MemberApp() {
             {(me) => (
               <Themed me={me}>
                 <DashboardShell>
-                  <Page key={slug} />
+                  <Suspense fallback={<Loading />}>
+                    <Page key={slug} />
+                  </Suspense>
                 </DashboardShell>
               </Themed>
             )}

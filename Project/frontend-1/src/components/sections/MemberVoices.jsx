@@ -7,7 +7,7 @@
 //
 // Real time is unchanged: a review posted anywhere on the site (this tab, or another one through
 // BroadcastChannel) is merged straight away, and approved reviews from the backend are polled every
-// 30 s while the section is on screen.
+// 2 min while the section is on screen.
 import { useCallback, useEffect, useState } from 'react';
 import { fetchApprovedReviews, getMyReviews, onReview, seedTestimonials, summarise } from '../../utils/reviews.js';
 import { useInView } from '../../hooks/useMounted.js';
@@ -54,9 +54,10 @@ export default function MemberVoices() {
   useEffect(() => {
     if (!inView) return undefined;
     let alive = true;
-    const poll = () => fetchApprovedReviews().then((r) => alive && r.length && merge(r)).catch(() => {});
+    // every 2 minutes and only while the tab is in front: each open home page asked the API every 30 seconds
+    const poll = () => (document.hidden ? null : fetchApprovedReviews().then((r) => alive && r.length && merge(r)).catch(() => {}));
     poll();
-    const iv = setInterval(poll, 30000);
+    const iv = setInterval(poll, 120000);
     return () => {
       alive = false;
       clearInterval(iv);

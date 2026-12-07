@@ -1,6 +1,7 @@
 import express from "express";
 import { Response as responseController } from "../../controller/index.js";
-import { expressRoute, expressView, isAuthenticated, fsLogger } from "../../utils/index.js"
+import { expressRoute, expressView, isAuthenticated, fsLogger, Mutate } from "../../utils/index.js"
+import { paginate } from "../../utils/paginate.js"
 Date.prototype.resetTime = function (type = "start") {
     if (type === "end") {
         this.setHours(23);
@@ -20,7 +21,8 @@ router
             // Read all entries
             let message = "";
             let data = await responseController.list({ user: req.user._id })
-            return { message, data };
+            // ?limit= pages the list (utils/paginate.js); without it the whole list, as before
+            return { message, data: req.query?.limit ? paginate(req, Mutate(data)) : data };
         },
         responseController
     ))
@@ -44,7 +46,7 @@ router
                 }
             }
             let data = await responseController.list({ ...filters, user: req.user._id })
-            return { message, data };
+            return { message, data: req.query?.limit ? paginate(req, Mutate(data)) : data };
         },
         responseController
     ))

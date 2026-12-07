@@ -33,13 +33,28 @@ import adminRouter from "../admin/routes.js";
 import { requireAdmin } from "../utils/access.js";
 import { bindRequest } from "../utils/requestContext.js";
 import { securityHeaders, sanitizeInput } from "../utils/security.js";
+import { clearMemo } from "../utils/memo.js";
+
+// The question bank (questions, options, profiles) is cached for a few minutes (utils/memo.js "bank:" keys).
+// Any change to it through this server (the MADP admin API, or an admin PUT/PATCH/DELETE on the bank routes)
+// clears that cache once the change is answered, so edits show straight away. Member POSTs on these routes are reads.
+const BANK_ROUTES = /^\/api\/v1\/(question|option|options|profile|category|survey)(\/|$)/;
+function clearBankOnWrite(req, res, next) {
+    const m = req.method;
+    const write = m !== "GET" && m !== "HEAD" && m !== "OPTIONS";
+    const path = req.originalUrl.split("?")[0];
+    if (write && (path.startsWith("/api/v1/admin/") || (m !== "POST" && BANK_ROUTES.test(path)))) {
+        res.once("finish", () => clearMemo("bank:"));
+    }
+    next();
+}
 const router = express.Router();
 router
     // every answer gets the browser security headers; member routes run in their own request context (so two
     // requests can't swap brands or members while they wait for the database) and never see code-running Mongo
     // operators
     .use(securityHeaders)
-    .use("/api/v1", bindRequest, sanitizeInput)
+    .use("/api/v1", bindRequest, sanitizeInput, clearBankOnWrite)
     .use("/api/v1/testimonial", testimonialRouter)
     .use("/api/v1/llm", llmRouter)
     .use("/api/v1/newsletter", (r, s) => {
