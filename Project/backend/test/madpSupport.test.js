@@ -111,7 +111,7 @@ test("survey statuses in the words of MADP's rules", () => {
 test("the contract declares the support capabilities", async () => {
     const { CAPABILITIES, CONTRACT_VERSION } = await import("../app/utils/madpContract.js");
     const { ADMIN_CAPABILITIES } = await import("../app/admin/routes.js");
-    assert.equal(CONTRACT_VERSION, "1.8.0");
+    assert.equal(CONTRACT_VERSION, "1.9.0");
     for (const c of ["admin.support.status", "admin.support.actions", "admin.support.link"]) {
         assert.ok(CAPABILITIES.includes(c), c);
         assert.ok(ADMIN_CAPABILITIES.includes(c), c);

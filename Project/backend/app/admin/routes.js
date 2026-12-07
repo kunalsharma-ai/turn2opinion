@@ -29,7 +29,7 @@ import * as support from "./support.js";
 import * as supportLink from "./supportLink.js";
 
 // Capabilities of the MADP Panel API Contract served here (added to this backend's contract discovery).
-export const ADMIN_CAPABILITIES = ["admin.members", "admin.question_bank", "admin.profiles", "admin.segments", "admin.audiences", "admin.surveys", "admin.points", "admin.quality", "admin.tickets", "admin.teens", "admin.data_requests", "admin.help", "admin.content", "admin.messages", "admin.experts", "admin.switches", "admin.reminders", "admin.token", "admin.support.status", "admin.support.actions", "admin.quality_settings", "admin.support.link"];
+export const ADMIN_CAPABILITIES = ["admin.members", "admin.question_bank", "admin.profiles", "admin.segments", "admin.audiences", "admin.surveys", "admin.points", "admin.quality", "admin.tickets", "admin.teens", "admin.data_requests", "admin.help", "admin.content", "admin.messages", "admin.experts", "admin.switches", "admin.reminders", "admin.token", "admin.support.status", "admin.support.actions", "admin.quality_settings", "admin.support.link", "admin.members.contact"];
 
 const router = express.Router();
 // Bank imports can be several MB (the app-wide JSON parser skips /api/v1/admin).
@@ -41,6 +41,8 @@ router.get("/members", handle((req) => members.search(req.adminOrigin, req.query
 router.get("/members/:id", handle((req) => members.detail(req.adminOrigin, req.params.id)));
 router.get("/members/:id/ledger", handle((req) => members.ledger(req.adminOrigin, req.params.id)));
 router.put("/members/:id", handle((req) => members.update(req.adminOrigin, req.params.id, req.body || {})));
+// E-mail, phone, date of birth and address on the member's request (admin.members.contact, contract 1.9.0)
+router.put("/members/:id/contact", handle((req) => members.updateContact(req.adminOrigin, req.params.id, req.body || {})));
 router.post("/members/:id/status", handle(notHere("Suspending or closing a member")));
 router.post("/members/:id/segment", handle(notHere("Moving a member to another segment")));
 router.post("/members/:id/unmask", handle((req) => members.unmask(req.adminOrigin, req.params.id, req.body?.fields || [])));

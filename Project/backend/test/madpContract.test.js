@@ -6,7 +6,7 @@ import { CAPABILITIES, CONTRACT_VERSION, discoveryFor } from "../app/utils/madpC
 const CORE = ["contract.discovery", "questions.read", "options.read", "questionnaires.read",
     "changes.members", "changes.answers", "changes.deletions"];
 
-test("declares contract 1.8.0, the tenant and every core capability", () => {
+test("declares contract 1.9.0, the tenant and every core capability", () => {
     const d = discoveryFor("www.turn2opinion.com", { GIT_SHA: "abc123" });
     assert.equal(d.contract, "madp-panel-api");
     assert.equal(d.version, CONTRACT_VERSION);
@@ -23,7 +23,7 @@ test("declares special-category data only for the health panel", () => {
 });
 
 test("serves the console features this panel has data for, and no other admin feature", () => {
-    assert.equal(CONTRACT_VERSION, "1.8.0");
+    assert.equal(CONTRACT_VERSION, "1.9.0");
     assert.deepEqual(CAPABILITIES.filter((c) => c.startsWith("admin.")), ["admin.members", "admin.question_bank", "admin.profiles", "admin.segments", "admin.audiences", "admin.surveys", "admin.points", "admin.quality", "admin.tickets", "admin.teens", "admin.data_requests", "admin.help", "admin.content", "admin.messages", "admin.experts", "admin.switches", "admin.reminders", "admin.token", "admin.support.status", "admin.support.actions", "admin.quality_settings", "admin.support.link"]);
 });
 
