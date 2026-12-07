@@ -11,9 +11,9 @@ import { ColorPaletteSelector, LanguageSelector, ThemeSelector, useSound } from 
 import { GuardianConsentCard } from '../components/Modules.jsx';
 import { ParentSection } from '../components/ParentSection.jsx';
 import PaymentMethods from '../components/PaymentMethods.jsx';
-import { IdentityEditor, LocationEditor } from '../components/AccountEdits.jsx';
 import { DataCentre, LevelCard, LinkedAccounts, ProfileFreshness, QuietHours, SurveyPrefs } from '../components/Grow.jsx';
 import { engageOn } from '../data/engage.js';
+import { IdentityEditor, LocationEditor } from '../components/AccountEdits.jsx';
 import { Avatar, Badge, Button, Card, Field, Icon, MLink, Toggle, cx, useToast } from '../components/ui.jsx';
 
 const MAX = 5 * 1024 * 1024;
@@ -397,6 +397,8 @@ export function ProfilePage() {
             <p className="mb-faint mb-small">{t('ma.editLoc')}</p>
           </Card>
           <ProfileFreshness />
+          <IdentityEditor open={editing === 'identity' && !idUsed} onClose={() => setEditing(null)} />
+          <LocationEditor open={editing === 'location'} onClose={() => setEditing(null)} />
         </div>
         <div className="mb-col-side">
           <div id="xid-photo">
@@ -416,8 +418,6 @@ export function ProfilePage() {
         </div>
       </div>
       {teen && <ParentSection />}
-      <IdentityEditor open={editing === 'identity' && !idUsed} onClose={() => setEditing(null)} />
-      <LocationEditor open={editing === 'location'} onClose={() => setEditing(null)} />
     </div>
   );
 }
