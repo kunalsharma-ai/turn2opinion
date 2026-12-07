@@ -2,7 +2,7 @@
 // GET /api/v1/contract tells MADP which contract version this backend speaks and which capabilities it serves, so
 // MADP only calls those. It holds no personal data. Admin token only, like the changes feeds.
 export const CONTRACT = "madp-panel-api";
-export const CONTRACT_VERSION = "1.8.0";
+export const CONTRACT_VERSION = "1.9.0";
 
 // What this backend serves for every tenant (routes/api/Question.js, Option.js, Profile.js, User.js, Changes.js).
 export const CAPABILITIES = [
