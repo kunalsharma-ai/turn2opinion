@@ -390,7 +390,9 @@ export default mongooseModel(
             }
         ],
         // changed-since feed (routes/api/Changes.js)
-        [{ origin: 1, updatedAt: 1, _id: 1 }]
+        [{ origin: 1, updatedAt: 1, _id: 1 }],
+        // a member's referrals (POST /api/v1/user, Referrals page): read on every dashboard load
+        [{ referredBy: 1, origin: 1 }]
     ],
     {
         pre: {

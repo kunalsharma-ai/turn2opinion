@@ -96,5 +96,7 @@ export default mongooseModel(
         unique: true,
       },
     ],
+    // follow-up questions ($graphLookup on parent in controller/Question.js children())
+    [{ parent: 1 }],
   ],
 );

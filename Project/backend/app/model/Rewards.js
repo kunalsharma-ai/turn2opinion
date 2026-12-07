@@ -34,7 +34,9 @@ let schema = new MongooseModel(
             { unique: true, partialFilterExpression: { category: "profile" } }
         ],
         // changed-since feed (routes/api/Changes.js), same index as the MFR and MHO backends
-        [{ origin: 1, updatedAt: 1, _id: 1 }]
+        [{ origin: 1, updatedAt: 1, _id: 1 }],
+        // a member's credits (GET /me/rewards, /me/points): the unique index above is partial and can't serve it
+        [{ user: 1, origin: 1, createdAt: -1 }]
     ],
     null,
     {

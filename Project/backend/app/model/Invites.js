@@ -14,5 +14,7 @@ export default mongooseModel(
             trim: true,
             lowercase: true
         }
-    })
+    },
+    // a member's invitations (GET /me/invite, Referrals and Activity)
+    [[{ invitedBy: 1, origin: 1 }]])
     

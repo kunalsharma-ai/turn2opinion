@@ -61,7 +61,9 @@ const jsonBody = express.json();
                 allowedHeaders: [
                     "Content-Type",
                     "Authorization"
-                ]
+                ],
+                // the row count of a paged list (?limit=, utils/paginate.js)
+                exposedHeaders: ["X-Total-Count"]
             }),
             // The MADP admin API (/api/v1/admin) reads its own JSON with a larger limit: question bank files are several MB.
             // The member help desk (/api/v1/helpdesk) also reads its own JSON: a ticket may carry a 2 MB screenshot.
