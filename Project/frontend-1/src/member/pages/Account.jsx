@@ -11,6 +11,7 @@ import { ColorPaletteSelector, LanguageSelector, ThemeSelector, useSound } from 
 import { GuardianConsentCard } from '../components/Modules.jsx';
 import { ParentSection } from '../components/ParentSection.jsx';
 import PaymentMethods from '../components/PaymentMethods.jsx';
+import { IdentityEditor, LocationEditor } from '../components/AccountEdits.jsx';
 import { DataCentre, LevelCard, LinkedAccounts, ProfileFreshness, QuietHours, SurveyPrefs } from '../components/Grow.jsx';
 import { engageOn } from '../data/engage.js';
 import { Avatar, Badge, Button, Card, Field, Icon, MLink, Toggle, cx, useToast } from '../components/ui.jsx';
@@ -241,6 +242,19 @@ export function ProfilePage() {
   const [profiles] = useSection('profiles');
   const pc = profileCompletion(profiles);
   const tier = qualityTier(me.quality.score, me.quality.scale);
+  const [editing, setEditing] = useState(null); // 'identity' | 'location'
+  const idUsed = !!me.identityEditedAt;
+  const idBadge = idUsed ? (
+    <span title={t('ma.lockedOn', { date: fmtDate(me.identityEditedAt) })}>
+      <Badge tone="neutral" icon="lock">
+        {t('ma.locked')}
+      </Badge>
+    </span>
+  ) : (
+    <Badge tone="warning" icon="pen">
+      {t('ma.oneLeft')}
+    </Badge>
+  );
   const stats4 = [
     ['coin', 'rewards', t('sum.points'), points ? fmt(points.total) : '…'],
     ['check', 'activity', t('ac.s.complete'), stats ? fmt(stats.complete) : '…'],
@@ -294,12 +308,23 @@ export function ProfilePage() {
 
       <div className="mb-cols">
         <div className="mb-col-main">
-          <Card title={t('ma.basic')} icon="id" className="xid-card">
+          <Card
+            title={t('ma.basic')}
+            icon="id"
+            className="xid-card"
+            action={
+              !idUsed && (
+                <Button size="sm" variant="ghost" icon="pen" onClick={() => setEditing('identity')}>
+                  {t('ma.editId')}
+                </Button>
+              )
+            }
+          >
             <dl className="mb-deflist mb-deflist--two">
               <div>
                 <dt>{t('ma.name')}</dt>
                 <dd>
-                  {me.fullName} <Badge tone="neutral" icon="lock">{t('ma.locked')}</Badge>
+                  {me.fullName} {idBadge}
                 </dd>
               </div>
               <div>
@@ -317,7 +342,7 @@ export function ProfilePage() {
               <div>
                 <dt>{t('ma.phone')}</dt>
                 <dd>
-                  <Masked value={me.phone} kind="phone" />
+                  <Masked value={me.phone} kind="phone" /> {idBadge}
                 </dd>
               </div>
               <div>
@@ -341,8 +366,18 @@ export function ProfilePage() {
                 </div>
               )}
             </dl>
+            {idUsed && <p className="mb-faint mb-small">{t('ma.lockedOn', { date: fmtDate(me.identityEditedAt) })}</p>}
           </Card>
-          <Card title={t('ma.location')} icon="pin" className="xid-card">
+          <Card
+            title={t('ma.location')}
+            icon="pin"
+            className="xid-card"
+            action={
+              <Button size="sm" variant="ghost" icon="pen" onClick={() => setEditing('location')}>
+                {t('ma.edit')}
+              </Button>
+            }
+          >
             <ol className="mb-loc xloc">
               {[
                 ['ma.country', a.country ? countryName(a.country) : '', 'globe'],
@@ -381,6 +416,8 @@ export function ProfilePage() {
         </div>
       </div>
       {teen && <ParentSection />}
+      <IdentityEditor open={editing === 'identity' && !idUsed} onClose={() => setEditing(null)} />
+      <LocationEditor open={editing === 'location'} onClose={() => setEditing(null)} />
     </div>
   );
 }

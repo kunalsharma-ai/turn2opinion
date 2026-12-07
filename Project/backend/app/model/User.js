@@ -377,7 +377,16 @@ export default mongooseModel(
             source: { type: String, enum: ["signup", "profile", "admin"] },
             wording: String,
             by: String
-        }]
+        }],
+        // One-time edit of name and mobile from My account (member/accountEdits.js). Unset = not used yet. Support
+        // can give a member another edit by unsetting identityEditedAt. identityPrevious keeps what it replaced.
+        identityEditedAt: { type: Date },
+        identityPrevious: {
+            first: String,
+            middle: String,
+            last: String,
+            phone: String
+        }
     },
     [
         [

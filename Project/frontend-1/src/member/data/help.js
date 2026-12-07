@@ -271,7 +271,7 @@ export const HELP_FAQS = [
   { cat: 'profiles', q: 'What are About-you profiles?', a: 'Basic and Educational are your About-you profiles. They describe you so we can match you to the right surveys. Your surveys stay locked until both are complete.' },
   { cat: 'profiles', q: 'Why is a profile locked?', a: 'Profiles open one at a time. Finish the open profile and the next one opens. The lock shows which profile to finish first.' },
   { cat: 'profiles', q: 'Are my answers saved if I stop halfway?', a: 'Yes. Answers are saved at every step. Come back any time and continue where you left off.' },
-  { cat: 'profiles', q: 'How do I change an answer?', a: 'Finished profiles always stay open. Open the profile again, go to the question and change it. Your name and date of birth are locked for security.' },
+  { cat: 'profiles', q: 'How do I change an answer?', a: 'Finished profiles always stay open. Open the profile again, go to the question and change it. Your date of birth is locked for security. Change your name or mobile number once in My account.' },
   { cat: 'profiles', q: 'Why can’t I see every country, state or city at once?', a: 'Long lists open as a searchable dropdown. Start typing and the list narrows down. Questions that allow several answers let you pick each one, and each pick shows as a chip you can remove.' },
   { cat: 'profiles', q: 'The form says “Please check this answer”. What do I do?', a: 'That is a gentle check, for example a date or number that looks unusual. If it is correct, choose “Yes, it’s correct — continue”. Otherwise fix it.' },
   { cat: 'profiles', q: 'What is the Opinion Kingdom?', a: 'Your kingdom on the Profiles page grows as you complete profiles and surveys. Each one raises a building and earns +50 points and +1 quality score.' },
@@ -324,11 +324,11 @@ export const HELP_FAQS = [
 
   // account
   { cat: 'account', q: 'How do I change my photo?', a: 'Open My account and drag in a photo or browse for one. JPG, PNG or WebP up to 5 MB. Square photos look best.', go: '/member/profile/' },
-  { cat: 'account', q: 'Why can’t I change my name or date of birth?', a: 'They are locked for security because they confirm who you are. If one is wrong, raise a query.' },
+  { cat: 'account', q: 'How do I change my name or mobile number?', a: 'Open My account and press Edit name & mobile. You can do this once, so check every detail on the review step. After that, or for your date of birth, raise a query.', go: '/member/profile/' },
   { cat: 'account', q: 'How do I change my email?', a: 'Settings → Account & security → Request email change. For your security, a confirmation link goes to your current email first.', go: '/member/settings/#set-account' },
   { cat: 'account', q: 'How do I change my password?', a: 'Settings → Account & security. Use 8+ characters with upper and lower case, a number and a symbol.', go: '/member/settings/#set-account' },
   { cat: 'account', q: 'I forgot my password.', a: 'On the login page choose Forgot password. We email you a link to set a new one.' },
-  { cat: 'account', q: 'How do I update my address?', a: 'Your location comes from sign-up. Update it in your Basic profile.', go: '/member/profiles/' },
+  { cat: 'account', q: 'How do I update my address?', a: 'Open My account and press Edit on the Location card. You can change it as often as you need, and your Basic profile updates too.', go: '/member/profile/' },
 
   // settings
   { cat: 'settings', q: 'How do I switch to dark mode?', a: 'Settings → Appearance, or the theme switch in the header. Choose Light, Dark, Night or Auto. You can also press Ctrl K and type “dark”.', go: '/member/settings/#set-appearance' },
