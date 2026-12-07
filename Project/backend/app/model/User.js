@@ -350,6 +350,16 @@ export default mongooseModel(
             ip: { type: String }
         },
         registrationClosedAt: { type: Date },
+        // Delete from MADP (Panel API Contract 1.3.0, admin.members.delete). A delete is soft: memberStatus "deleted"
+        // hides the member from MADP's lists, audiences and mailings and blocks sign-in (controller/User.js login,
+        // utils/isAuthenticated.js). Nothing is erased: deletedFrom keeps the status to go back to, and MADP can
+        // restore the member within 30 days (admin/members.js remove/undelete/purge). Unset means active.
+        memberStatus: { type: String, enum: ["active", "suspended", "banned", "archived", "closed", "deleted"] },
+        deletedAt: { type: Date },
+        deletedFrom: { type: String, trim: true },
+        deletedBy: { type: String, trim: true },
+        statusReason: { type: String, trim: true },
+        statusChangedAt: { type: Date },
         registrationClosedReason: { type: String },
         // Marketing e-mail consent ("News and offers"). Unset means never asked: treat it as no. Only an explicit
         // tick grants it; nothing opts existing members in. Teens can't opt in. See utils/marketing.js.

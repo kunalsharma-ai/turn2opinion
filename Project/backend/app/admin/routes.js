@@ -27,9 +27,10 @@ import * as switches from "./switches.js";
 import * as reminders from "./reminders.js";
 import * as support from "./support.js";
 import * as supportLink from "./supportLink.js";
+import * as trash from "./trash.js";
 
 // Capabilities of the MADP Panel API Contract served here (added to this backend's contract discovery).
-export const ADMIN_CAPABILITIES = ["admin.members", "admin.question_bank", "admin.profiles", "admin.segments", "admin.audiences", "admin.surveys", "admin.points", "admin.quality", "admin.tickets", "admin.teens", "admin.data_requests", "admin.help", "admin.content", "admin.messages", "admin.experts", "admin.switches", "admin.reminders", "admin.token", "admin.support.status", "admin.support.actions", "admin.quality_settings", "admin.support.link", "admin.members.contact"];
+export const ADMIN_CAPABILITIES = ["admin.members", "admin.question_bank", "admin.profiles", "admin.segments", "admin.audiences", "admin.surveys", "admin.points", "admin.quality", "admin.tickets", "admin.teens", "admin.data_requests", "admin.help", "admin.content", "admin.messages", "admin.experts", "admin.switches", "admin.reminders", "admin.token", "admin.support.status", "admin.support.actions", "admin.quality_settings", "admin.support.link", "admin.members.contact", "admin.members.delete", "admin.trash"];
 
 const router = express.Router();
 // Bank imports can be several MB (the app-wide JSON parser skips /api/v1/admin).
@@ -38,13 +39,22 @@ router.use(requireMadp);
 
 // Members (admin.members)
 router.get("/members", handle((req) => members.search(req.adminOrigin, req.query)));
-router.get("/members/:id", handle((req) => members.detail(req.adminOrigin, req.params.id)));
+router.get("/members/:id", handle((req) => members.detail(req.adminOrigin, req.params.id, req.query)));
 router.get("/members/:id/ledger", handle((req) => members.ledger(req.adminOrigin, req.params.id)));
 router.put("/members/:id", handle((req) => members.update(req.adminOrigin, req.params.id, req.body || {})));
 // E-mail, phone, date of birth and address on the member's request (admin.members.contact, contract 1.9.0)
 router.put("/members/:id/contact", handle((req) => members.updateContact(req.adminOrigin, req.params.id, req.body || {})));
 router.post("/members/:id/status", handle(notHere("Suspending or closing a member")));
 router.post("/members/:id/segment", handle(notHere("Moving a member to another segment")));
+// Delete (soft), restore within 30 days, and permanent delete by a second admin (admin.members.delete)
+router.post("/members/:id/delete", handle((req) => members.remove(req.adminOrigin, req.params.id, req.body?.reason, req.adminActor)));
+router.post("/members/:id/undelete", handle((req) => members.undelete(req.adminOrigin, req.params.id, req.body?.reason)));
+router.post("/members/:id/purge", handle((req) => members.purge(req.adminOrigin, req.params.id, req.body?.reason, req.adminActor)));
+// Archive of console content: audiences, surveys, portal messages, help articles (admin.trash)
+router.get("/trash", handle((req) => trash.list(req.adminOrigin, req.query)));
+router.post("/trash/:kind/:id/delete", handle((req) => trash.remove(req.adminOrigin, req.params.kind, req.params.id, req.body?.reason, req.adminActor)));
+router.post("/trash/:kind/:id/restore", handle((req) => trash.restore(req.adminOrigin, req.params.kind, req.params.id, req.body?.reason)));
+router.post("/trash/:kind/:id/purge", handle((req) => trash.purge(req.adminOrigin, req.params.kind, req.params.id, req.body?.reason, req.adminActor)));
 router.post("/members/:id/unmask", handle((req) => members.unmask(req.adminOrigin, req.params.id, req.body?.fields || [])));
 
 // Question bank (admin.question_bank)

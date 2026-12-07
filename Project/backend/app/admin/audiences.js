@@ -55,7 +55,8 @@ export async function query(origin, filter, now = new Date()) {
     const f = cleanFilter(filter);
     // closed registrations (a teen whose guardian said no, an expired sign-up) are not members to invite
     // and the panel's own staff accounts (admins, agents) are not panel members
-    const q = { origin, isDeleted: { $ne: true }, registrationClosedAt: null, role: { $nin: STAFF } };
+    // and a member deleted from MADP (memberStatus "deleted", admin/members.js) gets no invites or messages
+    const q = { origin, isDeleted: { $ne: true }, registrationClosedAt: null, memberStatus: { $ne: "deleted" }, role: { $nin: STAFF } };
     if (f.categories) q.category = { $in: f.categories };
     if (f.countries) q["address.0.country"] = { $in: f.countries };
     if (f.ageMin || f.ageMax) q.dob = { ...(f.ageMin ? { $lte: yearsAgo(f.ageMin, now) } : {}), ...(f.ageMax ? { $gt: yearsAgo(f.ageMax + 1, now) } : {}) };
