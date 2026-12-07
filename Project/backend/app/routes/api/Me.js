@@ -470,21 +470,6 @@ router
                 }
             }).filter(q => Boolean(q))
             await answerController.save(updatedAnswers)
-            // Issue #92: the profile's first / last name are read back from the account (GET + POST /me set
-            // firstname/lastname from user.name), so a name corrected in the profile has to reach the account
-            // too, or the old (invalid) name came back on the next visit. Only non-empty text is copied.
-            const nameSet = {};
-            for (const [q, k] of [["firstname", "first"], ["lastname", "last"]]) {
-                const v = typeof answers[q] === "string" ? answers[q].replace(/\s+/g, " ").trim().slice(0, 100) : "";
-                if (v) nameSet[`name.${k}`] = v;
-            }
-            if (Object.keys(nameSet).length) {
-                try {
-                    await UserModel.updateOne({ _id: user._id }, { $set: nameSet });
-                } catch (e) {
-                    console.error("profile name sync failed", e);
-                }
-            }
             // profiles this save completed earn their points once; data lists them ([] when none)
             let credited = [];
             try {
