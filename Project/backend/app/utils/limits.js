@@ -34,3 +34,6 @@ export const registerLimit = make(60, 10, "Too many sign-ups from this connectio
 export const linkLimit = make(15, 30, "Too many attempts with this link. Please wait 15 minutes and try again.", {
     skipSuccessfulRequests: true
 });
+
+// Public enquiries (Live help and Contact page): enough for a real visitor, not for a spam run.
+export const enquiryLimit = make(60, 8, "You’ve sent a few messages already. Our team will reply soon; for anything urgent, use WhatsApp.");

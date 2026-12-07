@@ -15,6 +15,7 @@ import userRouter from "./api/User.js";
 import projectRouter from "./api/ProjectLaunch.js";
 import supportRouter from "./api/Support.js";
 import helpdeskRouter from "./api/Helpdesk.js";
+import enquiryRouter from "./api/Enquiry.js";
 import meResponse from "./api/Response.js";
 import llmRouter from "./api/llm.js"
 import integrationRoutes from "./api/integrationRoutes.js";
@@ -89,6 +90,9 @@ router
     .use("/api/v1/me", isAuthenticated, meRouter)
     .use("/api/v1/response", isAuthenticated, meResponse)
     .use("/api/v1/support", isAuthenticated, supportRouter)
+    // public Live help / Contact page messages become support tickets (issue #93); /api/enquiry was the old default path
+    .use("/api/v1/enquiry", enquiryRouter)
+    .use("/api/enquiry", enquiryRouter)
     // Help desk answered by MADP's automated support (member/helpdesk.js); off until MADP links it over the panel token
     .use("/api/v1/helpdesk", isAuthenticated, helpdeskRouter)
     .use("/api/v1/project", requireAdmin, projectRouter)
