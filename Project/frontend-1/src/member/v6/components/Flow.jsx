@@ -625,7 +625,12 @@ export default function Flow({ kind, source, wasDone, onHome, onDone, onSaveClos
     const spec = specifyLabel(q, values[q.name], list);
     const ok = !err && !notice && filled(values[q.name]) && !validate6(q, values, CHOICE.includes(q.type) ? list : o, ctxFor(q), raw.current[q.name]);
     const lockedPhone = q.name === 'phone' && filled(saved.phone);
-    const disabled = (!q.editable && filled(saved[q.name])) || lockedPhone;
+    // issue #92: a locked answer whose saved value no longer passes its check can be corrected here.
+    // The member's name is not included: it is read back from the account, and name edits go through
+    // the one-time edit on My account.
+    const nameQ = q.name === 'firstname' || q.name === 'lastname' || q.name === 'middlename';
+    const badSaved = !nameQ && filled(saved[q.name]) && validate6(q, saved, CHOICE.includes(q.type) ? list : o, ctxFor(q))?.level === 'block';
+    const disabled = (!q.editable && filled(saved[q.name]) && !badSaved) || lockedPhone;
     card = (
       <div className={'qcard' + (err ? ' bad' : notice ? ' warn' : ok ? ' ok' : '') + (shake ? ' shake' : '')} id="cd">
         <div className={'qb6 ' + (dir > 0 ? 'in-f' : 'in-b')} key={qKey}>

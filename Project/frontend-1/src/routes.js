@@ -16,6 +16,7 @@ const MEMBER_TITLES = {
   activity: 'Activity',
   profile: 'My account',
   settings: 'Settings',
+  messages: 'Messages',
   help: 'Help'
 };
 const MEMBER_PAGES = Object.keys(MEMBER_TITLES);

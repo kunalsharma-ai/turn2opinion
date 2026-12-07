@@ -5,6 +5,7 @@
 // stable objects so components never read backend field names directly. If the backend changes a
 // field, only this file changes.
 import { api } from '../../utils/api.js';
+import { ipCountry } from '../../utils/ipCountry.js';
 import { ENV } from '../../config/env.js';
 import { memberTypeOf, PRIMARY_SLUGS, SHORT_PROFILE_POINTS, HIGH_PROFILE_POINTS, HIGH_PROFILE_MIN_QUESTIONS } from '../config/memberTypes.js';
 import { demoPrefs, demoSection, demoSurveyDone } from './demo.js';
@@ -38,6 +39,9 @@ export function adaptMe(d) {
     category: d.category || 'b2c',
     firstName: name.first || d.firstname || '',
     lastName: name.last || d.lastname || '',
+    middleName: name.middle || '',
+    // the one-time name + mobile edit (PUT /api/v1/me/identity); null until used
+    identityEditedAt: d.identityEditedAt || null,
     salutation: name.salutation || '',
     fullName: [name.first, name.middle, name.last].filter(Boolean).join(' ') || d.fullName || '',
     email: d.mail || d.email || '',
@@ -277,6 +281,7 @@ export const LOADERS = {
     return adaptReferrals(inv, reg, ctx.me);
   },
   alerts: async () => adaptAlerts(await call(() => api.get('/api/v1/alerts'))),
+  messages: async () => adaptInbox(await call(() => api.get('/api/v1/messages'))),
   guardian: async (ctx) => (ctx.me?.type === 'teen' ? adaptGuardian(await call(() => api.get('/api/v1/user/teen-profile'))) : null),
   socials: async () => adaptSocials(await call(() => api.get('/api/v1/socials'))),
   answers: async () => {
@@ -293,6 +298,7 @@ export const LOADERS = {
 
 /** Load one section. In the design preview (no server) the demo fixtures answer instead. */
 export async function loadSection(name, ctx) {
+  if (ENV.DEMO_MODE && name === 'messages') return demoInbox();
   if (ENV.DEMO_MODE) return demoSection(name, ctx);
   return LOADERS[name](ctx);
 }
@@ -339,6 +345,95 @@ function demoSocialStore() {
   } catch {
     return {};
   }
+// ---------------- messages (/api/v1/messages: chats answered from MADP + messages the team sent) ----------------
+export function adaptConversation(c) {
+  return {
+    id: c.id || c.no,
+    no: c.no || '',
+    subject: c.subject || '',
+    topic: c.topic || '',
+    status: c.status || 'new',
+    state: c.state || 'waiting',
+    preview: c.preview || '',
+    lastFrom: c.lastFrom || 'member',
+    unread: num(c.unread),
+    replies: num(c.replies),
+    canReply: c.canReply !== false && c.status !== 'closed',
+    createdAt: c.createdAt || null,
+    updatedAt: c.updatedAt || c.createdAt || null
+  };
+}
+export function adaptInbox(d) {
+  const conversations = (Array.isArray(d?.conversations) ? d.conversations : []).map(adaptConversation);
+  const announcements = (Array.isArray(d?.announcements) ? d.announcements : []).map((a) => ({ id: a.id, title: a.title || '', subtitle: a.subtitle || '', body: a.body || '', cta: a.cta || '', ctaLabel: a.ctaLabel || '', at: a.sentAt || null, read: !!a.read }));
+  const unreadC = conversations.filter((c) => c.unread > 0).length;
+  const unreadA = announcements.filter((a) => !a.read).length;
+  return {
+    conversations,
+    announcements,
+    unread: { conversations: unreadC, announcements: unreadA, total: unreadC + unreadA },
+    topics: Array.isArray(d?.topics) && d.topics.length ? d.topics : ['general', 'surveys', 'rewards', 'profile', 'account', 'technical', 'other'],
+    limits: { subject: num(d?.limits?.subject, 120), message: num(d?.limits?.message, 2000) }
+  };
+}
+const adaptThread = (d) => ({
+  conversation: adaptConversation(d?.conversation || {}),
+  messages: (Array.isArray(d?.messages) ? d.messages : []).map((m) => ({ id: m.id, from: m.from === 'team' ? 'team' : 'member', name: m.name || '', body: m.body || '', at: m.at || null }))
+});
+
+// Design preview: a small inbox that answers like the server (and "replies" after a moment).
+const ago = (h) => new Date(Date.now() - h * 36e5).toISOString();
+const demoMsg = {
+  conversations: [
+    {
+      no: 'T2O-3112', subject: 'Points for the coffee habits survey', topic: 'rewards', status: 'pending', createdAt: ago(30),
+      thread: [
+        { id: 'a1', from: 'member', name: 'You', body: 'I finished the coffee habits survey yesterday but the 120 points are not in my balance yet.', at: ago(30) },
+        { id: 'a2', from: 'team', name: 'Asha · Turn2Opinion team', body: 'Thanks for telling us! The study partner confirmed your complete this morning, so 120 points are on their way. They will show in your balance within 24 hours.', at: ago(3) }
+      ],
+      seen: 0
+    },
+    {
+      no: 'T2O-3087', subject: 'Change my date of birth', topic: 'account', status: 'open', createdAt: ago(70),
+      thread: [
+        { id: 'b1', from: 'member', name: 'You', body: 'My date of birth was saved wrong when I signed up. Can you fix it?', at: ago(70) },
+        { id: 'b2', from: 'team', name: 'Rahul · Turn2Opinion team', body: 'Of course. For your safety, please reply with the correct date and the city you signed up from.', at: ago(52) },
+        { id: 'b3', from: 'member', name: 'You', body: '14 March 1994, Pune.', at: ago(50) }
+      ],
+      seen: 3
+    },
+    {
+      no: 'T2O-2950', subject: 'Survey closed before I finished', topic: 'surveys', status: 'resolved', createdAt: ago(400),
+      thread: [
+        { id: 'c1', from: 'member', name: 'You', body: 'The grocery survey closed at question 18.', at: ago(400) },
+        { id: 'c2', from: 'team', name: 'Turn2Opinion team', body: 'Sorry about that. The study reached its quota while you were answering. We added 25 bonus points for your time.', at: ago(390) }
+      ],
+      seen: 2
+    }
+  ],
+  announcements: [
+    { id: 'm1', title: 'Three new surveys this week', subtitle: 'Shopping, travel and tech', body: 'We have opened three new surveys that match your profile. Each takes about 10 minutes and pays up to 150 points.', cta: '/member/surveys/', ctaLabel: 'See surveys', sentAt: ago(6), read: false },
+    { id: 'm2', title: 'Your quality score now counts more', subtitle: '', body: 'Members with a Very good quality score get invited first. Take your time and answer honestly to keep yours high.', cta: '/member/quality-score/', ctaLabel: 'My quality score', sentAt: ago(120), read: true }
+  ]
+};
+const STATE = { pending: 'replied', resolved: 'resolved', closed: 'closed' };
+function demoRow(c) {
+  const team = c.thread.filter((m) => m.from === 'team');
+  const last = c.thread[c.thread.length - 1];
+  return { id: c.no, no: c.no, subject: c.subject, topic: c.topic, status: c.status, state: STATE[c.status] || 'waiting', preview: last.body.slice(0, 160), lastFrom: last.from, unread: c.thread.slice(c.seen).filter((m) => m.from === 'team').length, replies: team.length, canReply: c.status !== 'closed', createdAt: c.createdAt, updatedAt: last.at };
+}
+async function demoInbox() {
+  await new Promise((r) => setTimeout(r, 300));
+  const { state } = demoPrefs();
+  if (state === 'error') throw new Error('Preview: simulated error');
+  if (state === 'empty') return adaptInbox({});
+  return adaptInbox({ conversations: demoMsg.conversations.map(demoRow).sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt)), announcements: demoMsg.announcements });
+}
+function demoThread(no) {
+  const c = demoMsg.conversations.find((x) => x.no === no);
+  if (!c) throw new Error('Conversation not found');
+  c.seen = c.thread.length;
+  return adaptThread({ conversation: demoRow(c), messages: c.thread });
 }
 
 // ---------------- actions (writes, all existing endpoints) ----------------
@@ -411,6 +506,20 @@ export const actions = {
     const s = await api.put('/api/v1/me', { profilePicture: url });
     if (!ok(s)) throw new Error('save');
     return url;
+  },
+  /** One-time name + mobile change: { first, middle, last, phone (digits with dial code), phoneCountry }. */
+  async saveIdentity(body) {
+    if (ENV.DEMO_MODE) return { first: body.first, middle: body.middle, last: body.last, phone: body.phone, identityEditedAt: new Date().toISOString() };
+    const r = await api.put('/api/v1/me/identity', body);
+    if (!ok(r)) throw Object.assign(new Error(r?.message || 'error'), { code: r?.error, field: r?.field });
+    return r.data;
+  },
+  /** Home location, any number of times: { country: 'IN', state: 'IN-DL', city, zip }. */
+  async saveLocation(body) {
+    if (ENV.DEMO_MODE) return { ...body };
+    const r = await api.put('/api/v1/me/location', body);
+    if (!ok(r)) throw Object.assign(new Error(r?.message || 'error'), { code: r?.error, field: r?.field });
+    return r.data;
   },
   async removePhoto() {
     if (ENV.DEMO_MODE) return true;
@@ -523,10 +632,45 @@ export const actions = {
       .map((c) => ({ id: c._id, message: c.message || '', by: c.created?.By?.fullName || c.created?.By?.name?.first || 'Turn2Opinion Support', at: c.createdAt || c.created?.At || null }))
       .reverse();
   },
+  // ---- Messages: chats with the team (answered from MADP's Ticket desk) and messages the team sent ----
+  async messageThread(no) {
+    if (ENV.DEMO_MODE) return demoThread(no);
+    return adaptThread(await call(() => api.get(`/api/v1/messages/conversations/${encodeURIComponent(no)}`)));
+  },
+  async startConversation({ subject, message, topic }) {
+    if (ENV.DEMO_MODE) {
+      const no = `T2O-${3200 + demoMsg.conversations.length}`;
+      demoMsg.conversations.unshift({ no, subject, topic, status: 'new', createdAt: new Date().toISOString(), thread: [{ id: `n${Date.now()}`, from: 'member', name: 'You', body: message, at: new Date().toISOString() }], seen: 1 });
+      return demoThread(no);
+    }
+    const r = await api.post('/api/v1/messages/conversations', { subject, message, topic });
+    if (!ok(r)) throw new Error(r?.message || 'error');
+    return adaptThread(r.data);
+  },
+  async replyConversation(no, message) {
+    if (ENV.DEMO_MODE) {
+      const c = demoMsg.conversations.find((x) => x.no === no);
+      c.thread.push({ id: `r${Date.now()}`, from: 'member', name: 'You', body: message, at: new Date().toISOString() });
+      if (['pending', 'resolved'].includes(c.status)) c.status = 'open';
+      return demoThread(no);
+    }
+    const r = await api.post(`/api/v1/messages/conversations/${encodeURIComponent(no)}/reply`, { message });
+    if (!ok(r)) throw new Error(r?.message || 'error');
+    return adaptThread(r.data);
+  },
+  async readAnnouncement(id) {
+    if (ENV.DEMO_MODE) {
+      demoMsg.announcements.forEach((a) => (id === 'all' || a.id === id) && (a.read = true));
+      return true;
+    }
+    const r = await api.post(`/api/v1/messages/announcements/${encodeURIComponent(id)}/read`, {});
+    if (!ok(r)) throw new Error(r?.message || 'error');
+    return true;
+  },
   async country() {
     if (ENV.DEMO_MODE) return 'in';
-    const r = await api.get('/api/v1/get-country').catch(() => null);
-    return String(r?.country || r?.data?.country || '').toLowerCase().trim();
+    // issue #92: the shared helper reads every answer shape and falls back to the device time zone
+    return (await ipCountry()).toLowerCase();
   },
   async logout() {
     if (!ENV.DEMO_MODE) await api.delete?.('/api/v1/me').catch(() => {});

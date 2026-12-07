@@ -39,6 +39,7 @@ import { checkQuery, isAdminRole, memberListQuery, omit, safeFilter, userUpdate 
 import { captchaLimit, loginLimit, registerLimit, linkLimit } from "../../utils/limits.js";
 import { lockedFor, fail, clear, norm } from "../../utils/throttle.js";
 import { withRequest } from "../../utils/requestContext.js";
+import { isSameAsCurrent, SAME_PASSWORD_MESSAGE } from "../../utils/password.js";
 import { ageInYears } from "../../model/User.js";
 import * as Marketing from "../../utils/marketing.js";
 import UserModel from "../../model/User.js";
@@ -405,6 +406,10 @@ router
                 // Teen password links are signed (see utils/teen.js): the 6-digit code alone is not enough.
                 if (isTeenUser(who) && who?.parent?.email && !sigOk(String(req.body.userID), "email", String(req.body.emailOTP), req.body.sig))
                     throw new Error("Link Expired. Unable to set password.");
+                // Reset links: the new password must differ from the one the account already has
+                // (new accounts have none, so sign-up is unaffected). The link stays valid to try again.
+                const current = await UserModel.findById(req.body.userID).select("+password").lean();
+                if (await isSameAsCurrent(pw, current?.password)) throw new Error(SAME_PASSWORD_MESSAGE);
                 let status = await userController.setPassword(req.body.userID, req.body.password)
                 if (!status) throw new Error("Something went wrong. Please contact support for more details");
                 await otp.remove();

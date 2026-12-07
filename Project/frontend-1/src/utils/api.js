@@ -166,7 +166,10 @@ export async function putJSON(url, body, { timeoutMs = 15000 } = {}) {
     } catch {
       data = null;
     }
-    return { ok: res.ok, status: res.status, data };
+    // issue #93: the API answers an unknown path with HTTP 200 and {status: "error", message: "Fallback route…"},
+    // which read as "sent" although nothing was saved. Any answer that says error is a failure.
+    const failed = data && typeof data === 'object' && (data.status === 'error' || data.status === 'fail' || /^Fallback route/i.test(String(data.message || '')));
+    return { ok: res.ok && !failed, status: res.status, data };
   } catch (err) {
     return { ok: false, status: 0, data: null, error: err && err.name === 'AbortError' ? 'timeout' : 'network' };
   } finally {
@@ -195,7 +198,10 @@ export async function postJSON(url, body, { timeoutMs = 15000 } = {}) {
     } catch {
       data = null;
     }
-    return { ok: res.ok, status: res.status, data };
+    // issue #93: the API answers an unknown path with HTTP 200 and {status: "error", message: "Fallback route…"},
+    // which read as "sent" although nothing was saved. Any answer that says error is a failure.
+    const failed = data && typeof data === 'object' && (data.status === 'error' || data.status === 'fail' || /^Fallback route/i.test(String(data.message || '')));
+    return { ok: res.ok && !failed, status: res.status, data };
   } catch (err) {
     return { ok: false, status: 0, data: null, error: err && err.name === 'AbortError' ? 'timeout' : 'network' };
   } finally {
@@ -220,7 +226,7 @@ export async function getJSON(url, { timeoutMs = 8000 } = {}) {
 
 /** Human message for a failed request. */
 export function failureMessage(result) {
-  if (result && result.data && typeof result.data.message === 'string') return result.data.message;
+  if (result && result.data && typeof result.data.message === 'string' && !/^Fallback route/i.test(result.data.message)) return result.data.message;
   if (result && result.error === 'timeout') return 'The server took too long to answer. Check your connection and try again.';
   if (result && result.status === 0) return 'We couldn’t reach the server. Check your connection and try again.';
   if (result && result.status === 429) return 'Too many attempts. Wait a minute and try again.';

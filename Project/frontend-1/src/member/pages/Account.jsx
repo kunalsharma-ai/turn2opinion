@@ -14,6 +14,7 @@ import PaymentMethods from '../components/PaymentMethods.jsx';
 import SocialAccounts from '../components/SocialAccounts.jsx';
 import { DataCentre, LevelCard, LinkedAccounts, ProfileFreshness, QuietHours, SurveyPrefs } from '../components/Grow.jsx';
 import { engageOn } from '../data/engage.js';
+import { IdentityEditor, LocationEditor } from '../components/AccountEdits.jsx';
 import { Avatar, Badge, Button, Card, Field, Icon, MLink, Toggle, cx, useToast } from '../components/ui.jsx';
 
 const MAX = 5 * 1024 * 1024;
@@ -242,6 +243,19 @@ export function ProfilePage() {
   const [profiles] = useSection('profiles');
   const pc = profileCompletion(profiles);
   const tier = qualityTier(me.quality.score, me.quality.scale);
+  const [editing, setEditing] = useState(null); // 'identity' | 'location'
+  const idUsed = !!me.identityEditedAt;
+  const idBadge = idUsed ? (
+    <span title={t('ma.lockedOn', { date: fmtDate(me.identityEditedAt) })}>
+      <Badge tone="neutral" icon="lock">
+        {t('ma.locked')}
+      </Badge>
+    </span>
+  ) : (
+    <Badge tone="warning" icon="pen">
+      {t('ma.oneLeft')}
+    </Badge>
+  );
   const stats4 = [
     ['coin', 'rewards', t('sum.points'), points ? fmt(points.total) : '…'],
     ['check', 'activity', t('ac.s.complete'), stats ? fmt(stats.complete) : '…'],
@@ -295,12 +309,23 @@ export function ProfilePage() {
 
       <div className="mb-cols">
         <div className="mb-col-main">
-          <Card title={t('ma.basic')} icon="id" className="xid-card">
+          <Card
+            title={t('ma.basic')}
+            icon="id"
+            className="xid-card"
+            action={
+              !idUsed && (
+                <Button size="sm" variant="ghost" icon="pen" onClick={() => setEditing('identity')}>
+                  {t('ma.editId')}
+                </Button>
+              )
+            }
+          >
             <dl className="mb-deflist mb-deflist--two">
               <div>
                 <dt>{t('ma.name')}</dt>
                 <dd>
-                  {me.fullName} <Badge tone="neutral" icon="lock">{t('ma.locked')}</Badge>
+                  {me.fullName} {idBadge}
                 </dd>
               </div>
               <div>
@@ -318,7 +343,7 @@ export function ProfilePage() {
               <div>
                 <dt>{t('ma.phone')}</dt>
                 <dd>
-                  <Masked value={me.phone} kind="phone" />
+                  <Masked value={me.phone} kind="phone" /> {idBadge}
                 </dd>
               </div>
               <div>
@@ -342,8 +367,18 @@ export function ProfilePage() {
                 </div>
               )}
             </dl>
+            {idUsed && <p className="mb-faint mb-small">{t('ma.lockedOn', { date: fmtDate(me.identityEditedAt) })}</p>}
           </Card>
-          <Card title={t('ma.location')} icon="pin" className="xid-card">
+          <Card
+            title={t('ma.location')}
+            icon="pin"
+            className="xid-card"
+            action={
+              <Button size="sm" variant="ghost" icon="pen" onClick={() => setEditing('location')}>
+                {t('ma.edit')}
+              </Button>
+            }
+          >
             <ol className="mb-loc xloc">
               {[
                 ['ma.country', a.country ? countryName(a.country) : '', 'globe'],
@@ -363,6 +398,8 @@ export function ProfilePage() {
             <p className="mb-faint mb-small">{t('ma.editLoc')}</p>
           </Card>
           <ProfileFreshness />
+          <IdentityEditor open={editing === 'identity' && !idUsed} onClose={() => setEditing(null)} />
+          <LocationEditor open={editing === 'location'} onClose={() => setEditing(null)} />
         </div>
         <div className="mb-col-side">
           <div id="xid-photo">
@@ -674,6 +711,7 @@ function AccountSettings() {
     const x = {};
     if (!f.old) x.old = t('st.pw.current');
     if (!STRONG(f.pw)) x.pw = t('st.pw.weak');
+    else if (f.old && f.pw === f.old) x.pw = t('st.pw.same');
     if (f.pw !== f.pw2) x.pw2 = t('st.pw.mismatch');
     setErr(x);
     if (Object.keys(x).length) return;
@@ -684,7 +722,9 @@ function AccountSettings() {
       feedback('success');
       setF({ old: '', pw: '', pw2: '' });
     } catch (y) {
-      setErr({ old: y.message });
+      // the server repeats the same-password rule: show it under the new password, not the current one
+      if (/different from your current/i.test(y.message || '')) setErr({ pw: t('st.pw.same') });
+      else setErr({ old: y.message });
     } finally {
       setBusy(false);
     }
