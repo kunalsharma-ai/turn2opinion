@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { mongooseModel } from "../utils/index.js";
 import bcrypt from "bcryptjs";
+import { isSameAsCurrent, SAME_PASSWORD_MESSAGE } from "../utils/password.js";
 import dns from "dns";
 import { promisify } from "util"
 import { parsePhoneNumberFromString } from "libphonenumber-js"
@@ -488,6 +489,7 @@ export default mongooseModel(
             changePassword: async function (currentPassword, newPassword) {
                 const user = await this.constructor.findById(this._id).select("+password");
                 if (!(await bcrypt.compare(currentPassword, user.password))) throw new Error("Current password invalid. Check your password and try again.");
+                if (await isSameAsCurrent(newPassword, user.password)) throw new Error(SAME_PASSWORD_MESSAGE);
                 this.isVerified.email = "verified";
                 this.password = await bcrypt.hash(newPassword, 10);
                 await this.save();

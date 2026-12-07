@@ -709,6 +709,7 @@ function AccountSettings() {
     const x = {};
     if (!f.old) x.old = t('st.pw.current');
     if (!STRONG(f.pw)) x.pw = t('st.pw.weak');
+    else if (f.old && f.pw === f.old) x.pw = t('st.pw.same');
     if (f.pw !== f.pw2) x.pw2 = t('st.pw.mismatch');
     setErr(x);
     if (Object.keys(x).length) return;
@@ -719,7 +720,9 @@ function AccountSettings() {
       feedback('success');
       setF({ old: '', pw: '', pw2: '' });
     } catch (y) {
-      setErr({ old: y.message });
+      // the server repeats the same-password rule: show it under the new password, not the current one
+      if (/different from your current/i.test(y.message || '')) setErr({ pw: t('st.pw.same') });
+      else setErr({ old: y.message });
     } finally {
       setBusy(false);
     }

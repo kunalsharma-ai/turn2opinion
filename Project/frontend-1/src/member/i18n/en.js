@@ -288,6 +288,7 @@ export default {
   'st.pw.new': 'New password',
   'st.pw.confirm': 'Confirm new password',
   'st.pw.mismatch': 'The new passwords don’t match.',
+  'st.pw.same': 'Your new password must be different from your current password.',
   'st.pw.weak': 'Use 8+ characters with upper and lower case, a number and a symbol.',
   'st.pw.ok': 'Password changed.',
   'st.pw.btn': 'Update password',
