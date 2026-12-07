@@ -47,7 +47,13 @@ export const CAPABILITIES = [
     // quality score settings from MADP's Quality thresholds screen (app/admin/quality.js), contract 1.7.0
     "admin.quality_settings",
     // where the member help desk sends tickets, set by MADP over this token (app/admin/supportLink.js), contract 1.8.0
-    "admin.support.link"
+    "admin.support.link",
+    // e-mail, phone, date of birth and address on the member's request (app/admin/members.js updateContact), 1.9.0
+    "admin.members.contact",
+    // delete members (soft, restore within 30 days, permanent delete by a second admin) and the Archive of console
+    // content (app/admin/members.js remove/undelete/purge, app/admin/trash.js), contract 1.3.0
+    "admin.members.delete",
+    "admin.trash"
 ];
 
 const list = (v) => String(v || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);

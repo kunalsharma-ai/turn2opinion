@@ -2,13 +2,17 @@
 // the MFR backend (Project/api/app/admin/members.js) with the same answers for search, member page, points ledger and
 // unmask. Status and segment changes need this panel's sign-in to honour them first, so they answer 501 here.
 import mongoose from "mongoose";
-import { User, Response, Answers, Option, SupportTicket, Rewards as Reward } from "../model/index.js";
+import { User, Response, Answers, Option, SupportTicket, Rewards as Reward, OTP, Tombstone } from "../model/index.js";
 import { maskEmail, maskPhone, birthYear, ageYears } from "./mask.js";
 import { AdminError } from "./http.js";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 
 export const PAGE_SIZE = 50;
 export const GENDERS = ["Male", "Female", "Other"];
+export const STATUSES = ["active", "suspended", "banned", "archived", "closed", "deleted"];
+/** A deleted member can be restored for this many days (contract 1.3.0, admin.members.delete). */
+export const RESTORE_DAYS = 30;
+const DAY = 864e5;
 const oid = (v) => new mongoose.Types.ObjectId(String(v));
 const isId = (v) => /^[a-f0-9]{24}$/i.test(String(v || ""));
 const escape = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -29,15 +33,18 @@ const marketingView = (u) => {
     return { granted: m.granted === true, at: m.at || m.updatedAt || null, source: m.source || null };
 };
 
-/** List row: no unmasked personal data. */
-export function row(u) {
+/**
+ * List row. E-mail and phone are masked unless `full` is set: MADP sets it only for admins who hold pii.view and logs
+ * every such read (Kunal, 30 Nov 2026; same as the MFR backend).
+ */
+export function row(u, full = false) {
     const a0 = u.address?.[0] || {};
     return {
         id: String(u._id),
         memberId: u.respondentID || null,
         name: [u.name?.first, u.name?.last ? `${String(u.name.last).slice(0, 1)}.` : ""].filter(Boolean).join(" "),
-        email: maskEmail(u.mail),
-        phone: maskPhone(u.phone),
+        email: full ? u.mail || "" : maskEmail(u.mail),
+        phone: full ? u.phone || "" : maskPhone(u.phone),
         category: u.category,
         segment: memberType(u),
         status: statusOf(u),
@@ -53,6 +60,7 @@ export function row(u) {
         lastActivityAt: u.lastActivityAt || null,
         profileCheckedAt: u.profileCheckedAt || null,
         archivedAt: u.archivedAt || null,
+        ...(statusOf(u) === "deleted" ? { deletedAt: u.deletedAt || null, restoreUntil: u.deletedAt ? new Date(new Date(u.deletedAt).getTime() + RESTORE_DAYS * DAY) : null, statusReason: u.statusReason || null } : {}),
         marketingOptIn: marketingView(u),
     };
 }
@@ -114,7 +122,9 @@ export async function search(origin, q = {}) {
     if (q.marketing === "granted") f["marketingOptIn.granted"] = true;
     else if (q.marketing === "withdrawn") f["marketingOptIn.granted"] = false;
     else if (q.marketing === "unset") f["marketingOptIn.granted"] = { $exists: false };
+    // Deleted members are hidden unless asked for (MADP's Archive page lists them with status=deleted).
     if (q.status) f.memberStatus = q.status === "active" ? { $in: [null, "active"] } : String(q.status);
+    else f.memberStatus = { $ne: "deleted" };
     if (q.country) f["address.0.country"] = String(q.country).toLowerCase();
     if (q.from || q.to) f.createdAt = { ...(q.from ? { $gte: new Date(q.from) } : {}), ...(q.to ? { $lte: new Date(q.to) } : {}) };
     if (q.qualityMin != null || q.qualityMax != null)
@@ -144,7 +154,8 @@ export async function search(origin, q = {}) {
     ]);
     const keys = typeKeys(q.typeQuestions);
     const types = await typeAnswers(origin, items, keys);
-    const rows = items.map((u) => (keys.length ? { ...row(u), types: types.get(String(u._id)) || {} } : row(u)));
+    const full = q.full === "1" || q.full === 1 || q.full === true;
+    const rows = items.map((u) => (keys.length ? { ...row(u, full), types: types.get(String(u._id)) || {} } : row(u, full)));
     return { items: rows, total, page, pageSize: PAGE_SIZE, sort: by ? { by, dir: dir === 1 ? "asc" : "desc" } : null };
 }
 
@@ -182,7 +193,7 @@ export function balances(list) {
 }
 
 /** Member page, overview tab plus the counts for the other tabs. */
-export async function detail(origin, id) {
+export async function detail(origin, id, { full } = {}) {
     const u = await load(origin, id);
     const [list, surveys, answers, tickets] = await Promise.all([
         ledgerEntries(u, origin).catch(() => []),
@@ -192,7 +203,7 @@ export async function detail(origin, id) {
     ]);
     const a0 = u.address?.[0] || {};
     return {
-        ...row(u),
+        ...row(u, full === "1" || full === true),
         fullName: [u.name?.first, u.name?.middle, u.name?.last].filter(Boolean).join(" "),
         gender: u.gender,
         timezone: u.timezone,
@@ -363,4 +374,72 @@ export async function updateContact(origin, id, body = {}) {
     }
     if (Object.keys(set).length) await User.updateOne({ _id: u._id, origin }, { $set: set });
     return { changed: Object.keys(after).filter((k) => !k.startsWith("isVerified.")).map((k) => (k === "birthYear" ? "dob" : k)), before, after };
+}
+
+// ---- delete, restore and permanent delete (MADP Panel API Contract 1.3.0, admin.members.delete) -------------------
+// Ported from the MFR backend. MADP checks the admin's permissions, asks for a reason and writes the audit entry.
+const needReason = (reason) => {
+    if (!reason || String(reason).trim().length < 5) throw new AdminError("reason_required", "A reason is required");
+    return String(reason).trim().slice(0, 500);
+};
+
+/**
+ * Soft delete: the member is hidden from MADP's lists, audiences and mailings and cannot sign in (the member API
+ * refuses them at once). Nothing is erased or moved: points, answers and history stay, and undelete puts back the old
+ * status.
+ */
+export async function remove(origin, id, reason, actor = null) {
+    const why = needReason(reason);
+    const u = await load(origin, id);
+    const from = statusOf(u);
+    if (from === "deleted") throw new AdminError("already_deleted", "This member is already deleted", 409);
+    const now = new Date();
+    const r = await User.collection.updateOne(
+        { _id: u._id, origin, memberStatus: u.memberStatus ?? null },
+        { $set: { memberStatus: "deleted", deletedFrom: from, deletedAt: now, deletedBy: actor ? String(actor).slice(0, 80) : null, statusReason: why, statusChangedAt: now } },
+    );
+    if (!r.matchedCount) throw new AdminError("conflict", "The member changed just now. Reload and try again.", 409);
+    await OTP.collection.deleteMany({ origin, user: { $in: [u._id, String(u._id)] } }); // no sign-in or reset codes left
+    return { before: { status: from }, after: { status: "deleted", restoreUntil: new Date(now.getTime() + RESTORE_DAYS * DAY) } };
+}
+
+/** Undo a delete within RESTORE_DAYS: the member gets back the status they had before. */
+export async function undelete(origin, id, reason) {
+    const why = needReason(reason);
+    const u = await load(origin, id);
+    if (statusOf(u) !== "deleted") throw new AdminError("not_deleted", "This member is not deleted", 409);
+    const at = u.deletedAt ? new Date(u.deletedAt).getTime() : 0;
+    if (!at || Date.now() - at > RESTORE_DAYS * DAY) throw new AdminError("restore_window_over", `A delete can only be undone within ${RESTORE_DAYS} days`, 409);
+    const to = STATUSES.includes(u.deletedFrom) && u.deletedFrom !== "deleted" ? u.deletedFrom : "active";
+    const r = await User.collection.updateOne(
+        { _id: u._id, origin, memberStatus: "deleted" },
+        { $set: { memberStatus: to, statusReason: `Restored: ${why}`.slice(0, 500), statusChangedAt: new Date() }, $unset: { deletedAt: "", deletedFrom: "", deletedBy: "" } },
+    );
+    if (!r.matchedCount) throw new AdminError("conflict", "The member changed just now. Reload and try again.", 409);
+    return { before: { status: "deleted" }, after: { status: to } };
+}
+
+/**
+ * Permanent delete from MADP's Archive: only a member who is already deleted, and only by another admin than the one
+ * who deleted them (four eyes). The member record, profile answers and sign-in codes are removed for good; rewards and
+ * survey responses keep only the member id, for accounting. Support tickets lose the name and e-mail (a placeholder
+ * address stays, as tickets need one). Tombstones tell
+ * MADP's changes feed to drop its copy. This cannot be undone.
+ */
+export async function purge(origin, id, reason, actor = null) {
+    needReason(reason);
+    const u = await load(origin, id);
+    if (statusOf(u) !== "deleted") throw new AdminError("not_deleted", "Delete the member first; only deleted members can be removed for good", 409);
+    if (actor && u.deletedBy && String(actor) === String(u.deletedBy))
+        throw new AdminError("four_eyes", "A second admin must confirm a permanent delete", 409);
+    const r = await User.collection.deleteOne({ _id: u._id, origin, memberStatus: "deleted" });
+    if (!r.deletedCount) throw new AdminError("conflict", "The member changed just now. Reload and try again.", 409);
+    const ids = [u._id, String(u._id)];
+    const [answers] = await Promise.all([
+        Answers.collection.deleteMany({ origin, user: { $in: ids } }),
+        OTP.collection.deleteMany({ origin, user: { $in: ids } }),
+        u.mail ? SupportTicket.collection.updateMany({ origin, "issueRaisedBy.email": u.mail }, { $set: { "issueRaisedBy.name": "Deleted member", "issueRaisedBy.email": "deleted.member@deleted.invalid" } }) : null,
+    ]);
+    await Tombstone.create([{ kind: "member", user: String(u._id), origin }, { kind: "answers", user: String(u._id), origin }]);
+    return { before: { status: "deleted" }, after: { status: "purged" }, removed: { answers: answers.deletedCount } };
 }

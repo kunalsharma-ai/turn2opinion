@@ -15,6 +15,8 @@ import {
     Category as categoryModel
 } from "../model/index.js";
 import fs from "fs"
+/** Member states that cannot sign in or use the member API (same list as the MFR backend). */
+export const BLOCKED_STATUSES = ["suspended", "banned", "closed", "deleted"];
 class User extends CrudController {
     fixUserIssue() {
         super.request = {
@@ -32,6 +34,8 @@ class User extends CrudController {
 
         if (user.length !== 1) throw new Error(`${!phone ? "E-Mail id" : "Phone no."} or Password is invalid`)
         let temp = await userModel.findById(user[0]._id).select("+role");
+        // deleted from MADP (admin/members.js): no sign-in until an admin restores the account
+        if (BLOCKED_STATUSES.includes(temp?.memberStatus)) throw new Error("This account is not active. Please contact support.");
 
         let response = await temp.verifyPassword(password);
         if (response) {
