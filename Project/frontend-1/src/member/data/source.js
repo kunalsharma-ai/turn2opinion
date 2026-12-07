@@ -329,6 +329,18 @@ async function demoSavePayment(body) {
   return true;
 }
 
+// ---------------- social accounts ----------------
+// Same answer keys as the old My account page and the "Social profiles" step of the Additional details profile.
+export const SOCIAL_ANSWER_KEYS = ['social-media-whatsapp', 'social-media-instagram', 'social-media-facebook', 'social-media-linkedin', 'social-media-youtube', 'social-media-x'];
+const SOC_STORE = 't2o_member_demo_social';
+function demoSocialStore() {
+  try {
+    return JSON.parse(sessionStorage.getItem(SOC_STORE) || 'null') || { 'social-media-instagram': 'https://www.instagram.com/asha.k' };
+  } catch {
+    return {};
+  }
+}
+
 // ---------------- actions (writes, all existing endpoints) ----------------
 /** A support ticket from /api/v1/support. */
 export function adaptTicket(d) {
@@ -356,6 +368,32 @@ export const actions = {
     const values = {};
     PAY_KEYS.forEach((k) => d && d[k] != null && (values[k] = d[k]));
     return { options: list.length ? list : PAY_DEFAULT, values };
+  },
+  /** Saved social accounts: { 'social-media-<net>': value } (POST /api/v1/me with the answer keys). */
+  async socials() {
+    if (ENV.DEMO_MODE) {
+      await new Promise((r) => setTimeout(r, 250));
+      return demoSocialStore();
+    }
+    const d = await call(() => api.post('/api/v1/me', { questions: SOCIAL_ANSWER_KEYS }));
+    const values = {};
+    SOCIAL_ANSWER_KEYS.forEach((k) => d && d[k] != null && d[k] !== '' && (values[k] = String(d[k])));
+    return values;
+  },
+  /** Save social accounts as profile answers (PATCH /api/v1/me/answer), the same call the old page used. */
+  async saveSocials(body) {
+    if (ENV.DEMO_MODE) {
+      await new Promise((r) => setTimeout(r, 350));
+      try {
+        sessionStorage.setItem(SOC_STORE, JSON.stringify({ ...demoSocialStore(), ...body }));
+      } catch {
+        /* private mode */
+      }
+      return true;
+    }
+    const r = await api.patch('/api/v1/me/answer', body);
+    if (!ok(r)) throw new Error((r && r.message) || 'request failed');
+    return true;
   },
   async savePayment(body) {
     if (ENV.DEMO_MODE) return demoSavePayment(body);

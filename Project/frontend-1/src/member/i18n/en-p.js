@@ -28,6 +28,8 @@ export default {
   'qz.phone.ph': 'Country code and number',
   'qz.phone.hint': 'Include your country code, for example 91 for India.',
   'qz.phone.locked': 'Your number is verified. Contact support to change it.',
+  'qz.social.url': 'We need your full {net} profile URL here, not only your username. Open your profile, copy the link from the address bar and paste it. Example: {ex}',
+  'qz.social.wa': 'Choose your country, then type the number you use on WhatsApp.',
   'qz.guardian.ask': 'Ask your parent or guardian to answer this one.',
   'qz.guardian.together': 'You can answer this together with your parent or guardian.',
   'qz.specify': 'Please specify',

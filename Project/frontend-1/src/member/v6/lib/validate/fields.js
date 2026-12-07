@@ -7,8 +7,9 @@ import { validateEmail } from './email.js';
 import { validatePhone } from './phone.js';
 import { validateDob, parseDob } from './dob.js';
 import { validatePostal, postalExample } from './postal.js';
-import { validateAddress, validateUrl, validateLinkedIn, validateHandle, validateUpi, validateBankCode, validateBankAccount, validateYear, validateCount, validateCompany, validateText } from './misc.js';
+import { validateAddress, validateUrl, validateLinkedIn, validateUpi, validateBankCode, validateBankAccount, validateYear, validateCount, validateCompany, validateText } from './misc.js';
 import { validateJobTitle } from './jobtitle.js';
+import { validateSocialUrl, SOCIAL_NETS, SOCIAL_KEYS } from './social.js';
 import { soft } from './core.js';
 
 const country = (c) => c.A['add-residence'] || c.A.country || c.guess;
@@ -40,7 +41,8 @@ const SPEC = [
   [/^org-zipcode$/, { kind: 'postal', type: 'text', ac: 'postal-code', ph: (c) => postalExample(c.A['org-country']) || 'Postal code', v: (x, c) => validatePostal(x, { country: c.A['org-country'], state: c.A['org-state'] }) }],
   [/^(orgwebsite|add-company-website)$/, { kind: 'url', type: 'url', ac: 'url', ph: 'https://company.com', v: (x) => validateUrl(x) }],
   [/^(orglinkedin|add-linkedin)$/, { kind: 'url', type: 'url', ph: 'https://www.linkedin.com/in/your-name', v: (x) => validateLinkedIn(x) }],
-  [/^social-media-(instagram|facebook|youtube|x|linkedin)$/, { kind: 'handle', type: 'text', ph: '@yourhandle', v: (x, c, n) => validateHandle(x, { net: n.replace('social-media-', '') }) }],
+  // full profile links only, each on its own network's domain (validate/social.js)
+  ...SOCIAL_KEYS.map((k) => [new RegExp(`^social-media-${k}$`), { kind: 'url', type: 'url', ac: 'url', ph: SOCIAL_NETS[k].ex, v: (x) => validateSocialUrl(x, k) }]),
   [/^payment-method-upi$/, { kind: 'upi', type: 'text', ph: 'name@bank', v: (x) => validateUpi(x) }],
   [/^payment-method-bank-ifsc$/, { kind: 'bank', type: 'text', ph: 'HDFC0001234 / DEUTDEFF / DE89 3704…', v: (x) => validateBankCode(x) }],
   [/^payment-method-bank-account$/, { kind: 'bank', type: 'text', im: 'numeric', ph: 'Account number or IBAN', v: (x, c) => validateBankAccount(x, { country: country(c) }) }],
