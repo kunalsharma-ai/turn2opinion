@@ -417,6 +417,22 @@ function Ask({ me, topics, preset, faqs, onFaq }) {
       setDetails('');
       load();
     } catch (ex) {
+      // issue #102: an error can arrive after the ticket was saved (and its e-mail sent), for example when a
+      // team copy or a slow gateway fails. Check the member's own tickets before saying it was not sent.
+      const saved = await actions
+        .tickets(me.email)
+        .then((rows) => {
+          setList(rows);
+          return rows.find((t) => t.subject === s && (!t.at || Date.now() - new Date(t.at).getTime() < 10 * 60 * 1000));
+        })
+        .catch(() => null);
+      if (saved) {
+        feedback('success');
+        setDone(saved);
+        setSubject('');
+        setDetails('');
+        return;
+      }
       toast(ex?.message && !/request failed/i.test(ex.message) ? ex.message : 'We couldn’t send your query. Please try again.', 'error');
     } finally {
       setBusy(false);

@@ -18,6 +18,7 @@ const users = {
 let tickets = [];
 let sent = [];
 let deleted = [];
+let failTo = new Set(); // addresses whose e-mail throws, like a down mail service
 
 const matches = (t, q) => Object.entries(q).every(([k, v]) =>
     k.split(".").reduce((o, p) => o?.[p], t) === v);
@@ -50,7 +51,7 @@ mock.module("../app/utils/index.js", {
         fsLogger: class {},
         Token: {},
         getMailer: async (group, name) => ({ data: `<${name}>` }),
-        sendMail: async (headers, to, subject, content) => { sent.push({ to, subject, content }); return {}; }
+        sendMail: async (headers, to, subject, content) => { if (failTo.has(to)) throw new Error("mail service down"); sent.push({ to, subject, content }); return {}; }
     }
 });
 realExpressRoute = (await import("../app/utils/expressRoute.js")).default;
@@ -73,7 +74,7 @@ before(async () => {
 });
 after(() => server?.close());
 beforeEach(() => {
-    sent = []; deleted = [];
+    sent = []; deleted = []; failTo = new Set();
     tickets = [
         { _id: "t1", ticketNo: "T1", subject: "Asha's points", issueRaisedBy: { name: "Asha", email: "asha@example.com" } },
         { _id: "t2", ticketNo: "T2", subject: "Ravi's DOB", issueRaisedBy: { name: "Ravi", email: "ravi@example.com" } }
@@ -163,4 +164,30 @@ test("delete is staff only", async () => {
     assert.deepEqual(deleted, []);
     assert.equal((await call("a1", "DELETE", "/t2")).status, 200);
     assert.deepEqual(deleted, ["t2"]);
+});
+
+// issue #102: the member got the "Ticket Created" e-mail but the Help centre said the query was not sent,
+// because a failing team copy made the whole request answer with an error.
+test("a failing team e-mail does not turn a saved ticket into an error", async () => {
+    failTo = new Set(["agent1@turn2opinion.com"]);
+    const before = tickets.length;
+    const r = await call("u1", "PUT", "", { subject: "Help", description: "Points missing" });
+    assert.equal(r.status, 200);
+    assert.equal(r.json.status, "success");
+    assert.equal(r.json.data.ticketNo, tickets.at(-1).ticketNo);
+    assert.equal(tickets.length, before + 1);
+    assert.ok(sent.some(m => m.to === "asha@example.com" && m.content === "<ticket-created-user>"));
+    // the other team member still gets the copy
+    assert.ok(sent.some(m => m.to === "agent2@turn2opinion.com" && m.content === "<ticket-created-team>"));
+});
+
+test("a failing member e-mail does not fail the ticket or a reply either", async () => {
+    failTo = new Set(["asha@example.com", "ravi@example.com"]);
+    const r = await call("u1", "PUT", "", { subject: "Help" });
+    assert.equal(r.status, 200);
+    assert.equal(r.json.status, "success");
+    const rep = await call("a1", "PUT", "/t2/reply", { message: "Done" });
+    assert.equal(rep.status, 200);
+    assert.equal(rep.json.status, "success");
+    assert.ok(sent.some(m => m.content === "<ticket-updated-team>"));
 });

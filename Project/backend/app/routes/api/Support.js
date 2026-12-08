@@ -25,6 +25,34 @@ const router = express.Router();
 // role is select:false on users, so it is loaded here for the access checks.
 const loadUser = id => User.model.findById(id).select("+role mail");
 const caller = req => resolveCaller(req, loadUser);
+
+// Member + team e-mails for a ticket. Never throws: each send is tried on its own and a failure is
+// only logged, so a saved ticket or reply is always answered as a success (issue #102).
+async function mailTicket(req, name, userSubject, teamSubject, vars, memberEmail, teamMembers) {
+    const headers = { origin: req.origin, "content-type": "application/json" };
+    if (memberEmail) {
+        try {
+            const m = await getMailer("support", `${name}-user`, vars);
+            await sendMail(headers, memberEmail, userSubject, m.data);
+        } catch (e) {
+            console.error(`support: ${name} member e-mail failed`, e?.message);
+        }
+    }
+    let toTeam;
+    try {
+        toTeam = await getMailer("support", `${name}-team`, vars);
+    } catch (e) {
+        console.error(`support: ${name} team e-mail failed`, e?.message);
+        return;
+    }
+    for (const to of teamRecipients(teamMembers)) {
+        try {
+            await sendMail(headers, to, teamSubject, toTeam.data);
+        } catch (e) {
+            console.error(`support: ${name} team e-mail to one recipient failed`, e?.message);
+        }
+    }
+}
 async function readOwnTicket(req) {
     const who = await caller(req);
     let ticket = null;
@@ -89,7 +117,12 @@ router
                     email: temp.mail
                 }
             }
-            let teamMembers = await User.listTeamMembers()
+            let teamMembers = [];
+            try {
+                teamMembers = await User.listTeamMembers();
+            } catch (e) {
+                console.error("support: team list failed", e?.message);
+            }
 
             const message = "Your request is accepted by the system, One of our correspondent will reach you soon. Keep checking your inbox/spam folders of email or this section of dashboard for status."
             const data = await supportController.create({
@@ -102,39 +135,11 @@ router
                 tags,
                 priority
             })
-            let toUser = await getMailer(
-                "support",
-                "ticket-created-user",
-                {
-                    user: issueRaisedBy,
-                    data
-                }
-            )
-            let status= await sendMail(
-                { origin: req.origin, "content-type": "application/json" },
-                issueRaisedBy.email,
-                `${process.env.PROJECT_NAME}: Support Ticket Created`,
-                toUser.data
-            )
-
-            let toTeam = await getMailer(
-                "support",
-                "ticket-created-team",
-                {
-                    user: issueRaisedBy,
-                    data
-                }
-            )
-
-            // SUPPORT_TEAM_EMAIL when set, otherwise every team member
-            for (const to of teamRecipients(teamMembers)) {
-                await sendMail(
-                    { origin: req.origin, "content-type": "application/json" },
-                    to,
-                    `${process.env.PROJECT_NAME}: Support Ticket Created`,
-                    toTeam.data
-                )
-            }
+            // issue #102: the ticket is saved, so the member is told it was sent. E-mails are best-effort:
+            // a failing team copy (or mailer) used to turn this into an error after the member's own
+            // "Ticket Created" e-mail had already gone out.
+            await mailTicket(req, "ticket-created", `${process.env.PROJECT_NAME}: Support Ticket Created`,
+                `${process.env.PROJECT_NAME}: Support Ticket Created`, { user: issueRaisedBy, data }, issueRaisedBy.email, teamMembers);
             return { message, data };
         },
         supportController
@@ -205,42 +210,16 @@ router
                 "",
                 await supportController.reply(ticket, req.body)
             ];
-            let toUser = await getMailer(
-                "support",
-                "ticket-updated-user",
-                {
-                    user: ticket.issueRaisedBy,
-                    reply: data,
-                    repliedBy: req.user
-                }
-            )
-
-
-            await sendMail(
-                { origin: req.origin, "content-type": "application/json" },
-                ticket.issueRaisedBy.email,
-                `Re: ${process.env.PROJECT_NAME}: Support Ticket Updated`,
-                toUser.data
-            )
             User.request = req;
-            let teamMembers = await User.listTeamMembers()
-            let toTeam = await getMailer(
-                "support",
-                "ticket-updated-team",
-                {
-                    user: ticket.issueRaisedBy,
-                    reply: data,
-                    repliedBy: req.user
-                }
-            )
-            for (const to of teamRecipients(teamMembers)) {
-                await sendMail(
-                    { origin: req.origin, "content-type": "application/json" },
-                    to,
-                    `${process.env.PROJECT_NAME}: Support Ticket Updated`,
-                    toTeam.data
-                )
+            let teamMembers = [];
+            try {
+                teamMembers = await User.listTeamMembers();
+            } catch (e) {
+                console.error("support: team list failed", e?.message);
             }
+            await mailTicket(req, "ticket-updated", `Re: ${process.env.PROJECT_NAME}: Support Ticket Updated`,
+                `${process.env.PROJECT_NAME}: Support Ticket Updated`, { user: ticket.issueRaisedBy, reply: data, repliedBy: req.user },
+                ticket.issueRaisedBy?.email, teamMembers);
 
             return { message, data }
         },
