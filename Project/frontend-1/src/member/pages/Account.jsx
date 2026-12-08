@@ -418,8 +418,7 @@ export function ProfilePage() {
           </Card>
         </div>
       </div>
-      {/* Social accounts: every segment (Kunal, 7 Dec 2026); Teens see an extra note in the card */}
-      <SocialAccounts id="social" />
+      {!teen && <SocialAccounts id="social" />}
       {teen && <ParentSection />}
     </div>
   );

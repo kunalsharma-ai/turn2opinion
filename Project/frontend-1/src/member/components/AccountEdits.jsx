@@ -268,7 +268,7 @@ export function IdentityEditor({ open, onClose }) {
               <Icon name="lock" size={20} />
               <div>
                 <strong>{t('ma.id.warnT')}</strong>
-                <p>{t(teen ? 'ma.id.warn.teen' : 'ma.id.warn')}</p>
+                <p>{t('ma.id.warn')}</p>
               </div>
             </div>
             <div className="xed-grid xed-grid--3">
