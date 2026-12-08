@@ -256,8 +256,28 @@ export function adaptGuardian(d) {
   };
 }
 
-export function adaptSocials(list) {
-  return (Array.isArray(list) ? list : []).map((s) => ({ platform: s.platform, url: s.url, points: num(s.points), status: s.status || 'not_started' }));
+// A member's follow request status, as the "Stay connected" card shows it.
+const FOLLOW_STATUS = { pending: 'pending', approved: 'rewarded', rejected: 'rejected' };
+/**
+ * Social pages (GET /api/v1/socials) joined with the member's own follow requests (GET /api/v1/follow-social/verify).
+ * Issue #107: /socials has no per-member status, so after a refresh a sent request showed as "Follow" again.
+ * The newest request per page decides: pending, rewarded (approved) or rejected (with the reason, sendable again).
+ */
+export function adaptSocials(list, requests = [], meId = '') {
+  const latest = new Map();
+  (Array.isArray(requests) ? requests : []).forEach((r) => {
+    const by = String(r?.created?.By?._id || r?.created?.By || '');
+    if (meId && by && by !== String(meId)) return; // staff accounts get every member's requests
+    const key = String(r?.platform || '').toLowerCase();
+    const at = new Date(r?.updatedAt || r?.createdAt || 0).getTime() || 0;
+    const prev = latest.get(key);
+    if (key && (!prev || at > prev.at)) latest.set(key, { at, r });
+  });
+  return (Array.isArray(list) ? list : []).map((s) => {
+    const req = latest.get(String(s.platform || '').toLowerCase())?.r;
+    const status = (req && FOLLOW_STATUS[req.status]) || s.status || 'not_started';
+    return { platform: s.platform, url: s.url, points: num(s.points), status, handle: req?.user || '', reason: status === 'rejected' ? String(req?.reason || '') : '' };
+  });
 }
 
 // ---------------- loaders (one per dashboard section) ----------------
@@ -283,7 +303,14 @@ export const LOADERS = {
   alerts: async () => adaptAlerts(await call(() => api.get('/api/v1/alerts'))),
   messages: async () => adaptInbox(await call(() => api.get('/api/v1/messages'))),
   guardian: async (ctx) => (ctx.me?.type === 'teen' ? adaptGuardian(await call(() => api.get('/api/v1/user/teen-profile'))) : null),
-  socials: async () => adaptSocials(await call(() => api.get('/api/v1/socials'))),
+  socials: async (ctx) => {
+    // the member's own requests decide each page's status; the pages still show if that list can't load
+    const [list, requests] = await Promise.all([
+      call(() => api.get('/api/v1/socials')),
+      call(() => api.get('/api/v1/follow-social/verify')).catch(() => [])
+    ]);
+    return adaptSocials(list, requests, ctx?.me?.id);
+  },
   answers: async () => {
     // Professional expertise + notification channels, read from saved profile answers.
     const keys = ['communication-methods', 'empstat', 'industry', 'add-seniority', 'orgsize', 'orgdecision', 'jobrole', 'department'];

@@ -211,6 +211,9 @@ export default {
   'so.submit': 'Submit',
   'so.need': 'Enter your name on this network.',
   'so.sent': 'Submitted for verification.',
+  'so.rejected': 'Not approved',
+  'so.again': 'Send again',
+  'so.reason': 'Reason: {r}',
 
   // activity
   'av2.eyebrow': 'Your impact',
