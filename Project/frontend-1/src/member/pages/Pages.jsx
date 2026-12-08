@@ -632,6 +632,8 @@ function SocialFollow() {
       }
       return next;
     });
+  // issue #109: a request shows "Waiting for verification" straight away, before the list reloads
+  const [sent, setSent] = useState({});
   const toast = useToast();
   if (status === 'ready' && !list?.length) return null;
   const submit = async (e) => {
@@ -640,13 +642,19 @@ function SocialFollow() {
     setBusy(true);
     try {
       await actions.verifySocial(open, handle.trim(), file);
+      setSent((m) => ({ ...m, [open]: 'pending' }));
       toast(t('so.sent'));
       setOpen(null);
       setHandle('');
       setFile(null);
       retry();
     } catch (x) {
-      toast(x.message || t('st8.error'), 'error');
+      // the server already has a request for this page: show its state instead of the form
+      const msg = String(x?.message || '');
+      if (/already verified/i.test(msg)) setSent((m) => ({ ...m, [open]: 'rewarded' }));
+      else if (/waiting for verification/i.test(msg)) setSent((m) => ({ ...m, [open]: 'pending' }));
+      if (/already verified|waiting for verification/i.test(msg)) setOpen(null);
+      toast(msg || t('st8.error'), 'error');
     } finally {
       setBusy(false);
     }
@@ -661,7 +669,9 @@ function SocialFollow() {
       ) : (
         <ul className="mb-socials">
           {(list || []).map((s) => {
-            const st = followed[s.platform] && s.status === 'not_started' ? 'followed' : s.status;
+            // states: Follow -> Verify -> Waiting for verification -> Points awarded (or Not approved -> Send again)
+            const base = s.status === 'rewarded' ? 'rewarded' : sent[s.platform] || s.status;
+            const st = followed[s.platform] && base === 'not_started' ? 'followed' : base;
             return (
               <li key={s.platform} className={cx('mb-social', `is-${st}`)}>
                 <span className="mb-social__icon" aria-hidden="true">
@@ -670,7 +680,7 @@ function SocialFollow() {
                 <span className="mb-social__name">{s.platform}</span>
                 {st === 'rewarded' ? (
                   <Badge tone="success" icon="check">
-                    +{s.points}
+                    {t('so.awarded', { n: s.points })}
                   </Badge>
                 ) : st === 'pending' ? (
                   <Badge tone="warning" icon="clock">
