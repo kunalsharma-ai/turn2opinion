@@ -338,6 +338,7 @@ export default {
   'ma.id.title': 'Edit your name and mobile number',
   'ma.id.warnT': 'You can do this only once',
   'ma.id.warn': 'After you save, your name and mobile number are locked. Only our support team can change them again. Use your name exactly as it appears on your ID or bank account, so rewards reach you.',
+  'ma.id.warn.teen': 'After you save, your name and mobile number are locked. Only our support team can change them again. Use your real name, the same one your parent or guardian gave us, so your rewards reach you.',
   'ma.first': 'First name',
   'ma.middle': 'Middle name',
   'ma.last': 'Last name',

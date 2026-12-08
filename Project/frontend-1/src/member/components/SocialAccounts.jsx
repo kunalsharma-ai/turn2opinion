@@ -53,6 +53,7 @@ export default function SocialAccounts({ id = 'social' }) {
   const me = useMe();
   const ip = useIpCountry();
   const toast = useToast();
+  const teen = me.type === 'teen';
   const home = (me.address && me.address.country) || ip || 'IN';
   const [saved, setSaved] = useState(null);
   const [fail, setFail] = useState(false);
@@ -143,6 +144,7 @@ export default function SocialAccounts({ id = 'social' }) {
           <p className="mb-eyebrow">Optional · Stay in touch</p>
           <h2 id="xsoc-h">Social accounts</h2>
           <p>These help us reach you on WhatsApp and verify your social follow rewards. We never post on your behalf.</p>
+          {teen && <p className="xsoc__teen">Only add accounts you are allowed to use and that your parent or guardian knows about.</p>}
         </div>
         <div className="xsoc__meter" role="img" aria-label={`${added} of ${NETS.length} added`} style={{ '--p': added / NETS.length }}>
           <strong>{added}</strong>

@@ -22,7 +22,7 @@ const daysAgo = (n, h = 10) => {
 
 const PEOPLE = {
   consumer: { _id: 'demo-consumer', respondentID: 'T2O-C-208431', category: 'b2c', name: { salutation: 'Ms.', first: 'Asha', last: 'Verma' }, mail: 'asha.verma@example.com', phone: '919810012345', dob: '1994-05-10', gender: 'Female', createdAt: daysAgo(64), qualityScore: 168, address: [{ tag: 'Home', country: 'in', state: 'IN-MH', city: 'pune', zipcode: '411001' }], terms: ['terms', 'privacy', 'age', 'marketing'] },
-  pro: { _id: 'demo-pro', respondentID: 'T2O-B-104227', category: 'b2b', name: { salutation: 'Mr.', first: 'Daniel', last: 'Okafor' }, mail: 'daniel.okafor@example.com', phone: '447700900123', dob: '1985-11-02', gender: 'Male', createdAt: daysAgo(210), qualityScore: 186, address: [{ tag: 'Home', country: 'gb', state: 'England', city: 'manchester', zipcode: 'M1 1AE' }], terms: ['terms', 'privacy', 'accuracy', 'confidential', 'interviews'] },
+  pro: { _id: 'demo-pro', respondentID: 'T2O-B-104227', category: 'b2b', name: { salutation: 'Mr.', first: 'Daniel', last: 'Okafor' }, mail: 'daniel.okafor@example.com', phone: '447911123456', dob: '1985-11-02', gender: 'Male', createdAt: daysAgo(210), qualityScore: 186, address: [{ tag: 'Home', country: 'gb', state: 'England', city: 'manchester', zipcode: 'M1 1AE' }], terms: ['terms', 'privacy', 'accuracy', 'confidential', 'interviews'] },
   teen: { _id: 'demo-teen', respondentID: 'T2O-TN-4F2A9C', category: 'minor', name: { salutation: 'Ms.', first: 'Riya', last: 'Shah' }, mail: 'riya@example.com', dob: '2011-03-14', gender: 'Female', createdAt: daysAgo(12), qualityScore: 112, address: [{ tag: 'Home', country: 'in', state: 'IN-MH', city: 'pune', zipcode: '411001' }], terms: [] }
 };
 
