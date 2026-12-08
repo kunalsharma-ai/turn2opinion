@@ -18,7 +18,15 @@ const testimonialsSchema = new MongooseModel(
             type: mongoose.Schema.Types.ObjectId,
             ref: "User", // Replace with your registered User model name
             required: true
-        }
+        },
+        // A member's rating waits ("pending") until an admin approves it from MADP (app/admin/ratings.js, contract
+        // 1.12.0); only approved ones are in the public list. Rows saved before this have no status: an admin added
+        // them and they were already shown, so they count as approved.
+        status: { type: String, enum: ["pending", "approved", "rejected"] },
+        decidedAt: { type: Date },
+        // "madp:<admin>" when decided from MADP
+        decidedBy: { type: String, trim: true, maxlength: 120 },
+        reason: { type: String, trim: true, maxlength: 500 }
     }),
     [],
     {},
