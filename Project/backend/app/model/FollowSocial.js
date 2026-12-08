@@ -9,6 +9,10 @@ const FollowSocial = new MongooseModel(
         screenshot: { type: String, required: true },
         status: { type: String, required: true, enum: ["pending", "approved", "rejected"] },
         points: { type: Number, required: true, default: 0 },
+        // the decision (admin/socialfollows.js): when, who ("madp:<admin>" or "panel:<member>") and why
+        decidedAt: { type: Date },
+        decidedBy: { type: String },
+        reason: { type: String },
         created:{
             By: {
                 select:false,
