@@ -2,7 +2,7 @@
 // GET /api/v1/contract tells MADP which contract version this backend speaks and which capabilities it serves, so
 // MADP only calls those. It holds no personal data. Admin token only, like the changes feeds.
 export const CONTRACT = "madp-panel-api";
-export const CONTRACT_VERSION = "1.9.0";
+export const CONTRACT_VERSION = "1.10.0";
 
 // What this backend serves for every tenant (routes/api/Question.js, Option.js, Profile.js, User.js, Changes.js).
 export const CAPABILITIES = [
@@ -53,7 +53,11 @@ export const CAPABILITIES = [
     // delete members (soft, restore within 30 days, permanent delete by a second admin) and the Archive of console
     // content (app/admin/members.js remove/undelete/purge, app/admin/trash.js), contract 1.3.0
     "admin.members.delete",
-    "admin.trash"
+    "admin.trash",
+    // a new profile, created switched off and empty (app/admin/qb.js createProfile), contract 1.10.0
+    "admin.profiles.create",
+    // add, change or retire one answer of a question (app/admin/qb.js addOption/updateOption/retireOption), 1.10.0
+    "admin.question_bank.option"
 ];
 
 const list = (v) => String(v || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
