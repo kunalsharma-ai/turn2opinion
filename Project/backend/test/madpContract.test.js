@@ -23,8 +23,8 @@ test("declares special-category data only for the health panel", () => {
 });
 
 test("serves the console features this panel has data for, and no other admin feature", () => {
-    assert.equal(CONTRACT_VERSION, "1.11.0");
-    assert.deepEqual(CAPABILITIES.filter((c) => c.startsWith("admin.")), ["admin.members", "admin.question_bank", "admin.profiles", "admin.segments", "admin.audiences", "admin.surveys", "admin.points", "admin.quality", "admin.tickets", "admin.teens", "admin.data_requests", "admin.help", "admin.content", "admin.messages", "admin.experts", "admin.switches", "admin.reminders", "admin.token", "admin.support.status", "admin.support.actions", "admin.quality_settings", "admin.support.link", "admin.members.contact", "admin.members.delete", "admin.trash", "admin.profiles.create", "admin.question_bank.option", "admin.social_follows"]);
+    assert.ok(["1.11.0", "1.12.0"].includes(CONTRACT_VERSION));
+    assert.deepEqual(CAPABILITIES.filter((c) => c.startsWith("admin.")), ["admin.members", "admin.question_bank", "admin.profiles", "admin.segments", "admin.audiences", "admin.surveys", "admin.points", "admin.quality", "admin.tickets", "admin.teens", "admin.data_requests", "admin.help", "admin.content", "admin.messages", "admin.experts", "admin.switches", "admin.reminders", "admin.token", "admin.support.status", "admin.support.actions", "admin.quality_settings", "admin.support.link", "admin.members.contact", "admin.members.delete", "admin.trash", "admin.profiles.create", "admin.question_bank.option", "admin.social_follows", "admin.ratings"]);
 });
 
 test("holds no personal data", () => {

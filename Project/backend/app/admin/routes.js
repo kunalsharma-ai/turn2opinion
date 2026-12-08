@@ -29,9 +29,10 @@ import * as support from "./support.js";
 import * as supportLink from "./supportLink.js";
 import * as trash from "./trash.js";
 import * as socialFollows from "./socialfollows.js";
+import * as ratings from "./ratings.js";
 
 // Capabilities of the MADP Panel API Contract served here (added to this backend's contract discovery).
-export const ADMIN_CAPABILITIES = ["admin.members", "admin.question_bank", "admin.profiles", "admin.segments", "admin.audiences", "admin.surveys", "admin.points", "admin.quality", "admin.tickets", "admin.teens", "admin.data_requests", "admin.help", "admin.content", "admin.messages", "admin.experts", "admin.switches", "admin.reminders", "admin.token", "admin.support.status", "admin.support.actions", "admin.quality_settings", "admin.support.link", "admin.members.contact", "admin.members.delete", "admin.trash", "admin.profiles.create", "admin.question_bank.option", "admin.social_follows"];
+export const ADMIN_CAPABILITIES = ["admin.members", "admin.question_bank", "admin.profiles", "admin.segments", "admin.audiences", "admin.surveys", "admin.points", "admin.quality", "admin.tickets", "admin.teens", "admin.data_requests", "admin.help", "admin.content", "admin.messages", "admin.experts", "admin.switches", "admin.reminders", "admin.token", "admin.support.status", "admin.support.actions", "admin.quality_settings", "admin.support.link", "admin.members.contact", "admin.members.delete", "admin.trash", "admin.profiles.create", "admin.question_bank.option", "admin.social_follows", "admin.ratings"];
 
 const router = express.Router();
 // Bank imports can be several MB (the app-wide JSON parser skips /api/v1/admin).
@@ -201,6 +202,12 @@ router.put("/support/link", handle((req) => supportLink.put(req.adminOrigin, req
 // The token MADP calls with: its lifetime, and renewing it (admin.token)
 router.get("/token", handle((req) => token.info(req)));
 router.post("/token/renew", handle((req) => token.renew(req)));
+
+// Member ratings (admin.ratings, contract 1.12.0): ratings from the About section of the site; approve shows one on
+// the site, reject hides it.
+router.get("/ratings", handle((req) => ratings.list(req.adminOrigin, req.query)));
+router.get("/ratings/:id", handle((req) => ratings.get(req.adminOrigin, req.params.id)));
+router.post("/ratings/:id/decision", handle((req) => ratings.decide(req.adminOrigin, req.params.id, req.body || {}, `madp:${req.adminActor}`)));
 
 // Social follow verification (admin.social_follows, contract 1.11.0): members' "I follow T2O" requests with a
 // screenshot; approving credits the page's points once.

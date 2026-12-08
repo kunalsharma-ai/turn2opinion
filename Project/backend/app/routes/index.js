@@ -26,6 +26,7 @@ import cpiRouter from "./api/CPI.js";
 import { isAuthenticated } from "../utils/index.js";
 import followSocialRouter from "./api/FollowSocial.js";
 import testimonialRouter from "./api/Testimonials.js";
+import memberTestimonialRouter from "./api/MemberTestimonial.js";
 import meRouter from "./api/Me.js";
 import changeEmail from "./api/changeEmail.js"
 import contentRouter from "./api/Content.js";
@@ -57,7 +58,9 @@ router
     // operators
     .use(securityHeaders)
     .use("/api/v1", bindRequest, sanitizeInput, clearBankOnWrite)
-    .use("/api/v1/testimonial", testimonialRouter)
+    // members rate T2O from the About section (saved waiting, approved in MADP, contract 1.12.0); the CRUD router
+    // behind it keeps the admin's add/change/remove by id
+    .use("/api/v1/testimonial", memberTestimonialRouter, testimonialRouter)
     .use("/api/v1/llm", llmRouter)
     .use("/api/v1/newsletter", (r, s) => {
         console.log(r);
