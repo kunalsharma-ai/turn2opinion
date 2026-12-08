@@ -317,7 +317,7 @@
   border: 0;
   font: inherit;
   font-weight: 700;
-  color: var(--mb-primary);
+  color: var(--mb-primary-text, var(--mb-primary));
   background: none;
   text-decoration: underline;
   cursor: pointer;
@@ -773,7 +773,7 @@
   cursor: pointer;
 }
 .hc-faq__vote > button:hover {
-  color: var(--mb-primary);
+  color: var(--mb-primary-text, var(--mb-primary));
   border-color: var(--mb-primary);
 }
 .hc-faq__vote > button.is-down .icon {
@@ -793,7 +793,7 @@
   padding: 0;
   border: 0;
   font: 600 13px/1.3 'Inter', sans-serif;
-  color: var(--mb-primary);
+  color: var(--mb-primary-text, var(--mb-primary));
   background: none;
   cursor: pointer;
 }
@@ -983,7 +983,7 @@
   cursor: pointer;
 }
 .hc-hints button:hover {
-  color: var(--mb-primary);
+  color: var(--mb-primary-text, var(--mb-primary));
 }
 .hc-form__foot {
   display: flex;
@@ -1082,7 +1082,7 @@
   border: 0;
   font: inherit;
   font-weight: 700;
-  color: var(--mb-primary);
+  color: var(--mb-primary-text, var(--mb-primary));
   background: none;
   cursor: pointer;
 }

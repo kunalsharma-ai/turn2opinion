@@ -981,7 +981,7 @@
   font-family: var(--display);
   font-size: 2.6rem;
   line-height: 1;
-  color: var(--c);
+  color: color-mix(in srgb, var(--c) 60%, #000);
   vertical-align: -6px;
 }
 .lv-copy h3 {
@@ -4095,7 +4095,7 @@ code {
 .relay-st strong {
   font-family: var(--display);
   font-size: 1.1rem;
-  color: var(--c);
+  color: color-mix(in srgb, var(--c) 82%, #000);
 }
 .relay-st p {
   margin: 2px 0 0;
@@ -5157,10 +5157,10 @@ code {
 }
 .ff-q {
   color: #fff;
-  background: var(--c);
+  background: color-mix(in srgb, var(--c) 72%, #000);
 }
 .ff-a {
-  color: var(--c);
+  color: color-mix(in srgb, var(--c) 72%, #000);
   background: #fff;
 }
 .ff-front .ff-text {
@@ -5495,7 +5495,7 @@ code {
   border-color: transparent;
 }
 .join-card .btn-primary {
-  background: linear-gradient(120deg, var(--j1), var(--j2));
+  background: linear-gradient(rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.2)), linear-gradient(120deg, var(--j1), var(--j2));
   box-shadow: 0 16px 30px -14px var(--j1);
 }
 .join-card .input:focus,

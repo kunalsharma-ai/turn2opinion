@@ -979,7 +979,7 @@
 }
 .eca-q.is-asked .eca-no {
   color: #fff;
-  background: linear-gradient(135deg, #2f6bff, #22b8ff);
+  background: linear-gradient(135deg, #2a5ff0, #1683c4);
 }
 .eca-win {
   display: flex;
@@ -1063,7 +1063,7 @@
   border-radius: 18px 18px 4px 18px;
   font-weight: 700;
   color: #fff;
-  background: linear-gradient(135deg, #2f6bff, #22b8ff);
+  background: linear-gradient(135deg, #2a5ff0, #1683c4);
 }
 .eca-them {
   justify-self: start;

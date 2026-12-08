@@ -2329,7 +2329,7 @@ html[data-mb-motion='reduce'] .mb-root .xseason__bg {
   animation-delay: -6s;
 }
 .xwrap__head .xph__eyebrow {
-  color: rgba(255, 255, 255, 0.85);
+  color: #fff;
 }
 .xwrap__head h2 {
   margin-top: 4px;
@@ -2613,7 +2613,7 @@ html[data-mb-motion='reduce'] .mb-root .xseason__bg {
   width: 36px;
   height: 36px;
   border-radius: 12px;
-  color: var(--mb-primary);
+  color: var(--mb-primary-text, var(--mb-primary));
   background: color-mix(in srgb, var(--mb-primary) 12%, transparent);
 }
 .xlinked__list li.is-on .xlinked__icon {

@@ -2099,7 +2099,8 @@
   font: 800 0.72rem/1 var(--ui);
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #1f5bff;
+  /* the footer is navy in both modes: royal blue was 3.2:1 there */
+  color: #b9c8ff;
 }
 .tt-seg {
   display: inline-flex;

@@ -1,0 +1,105 @@
+/* ==========================================================================
+   Member area: text contrast (WCAG AA, 4.5:1 for normal text) in light, dark and night.
+   Loaded last in the member stylesheet chain (MemberApp.jsx), so it only overrides colours.
+   Most fixes live in the tokens (theme/appearance.js); this file covers the places that paint
+   white text on a bright identity/section colour, or keep a light-mode colour in dark mode.
+   ========================================================================== */
+
+/* White text on section (--sx) and identity (--xc-*) colours: a deeper shade of the same colour. */
+.xs-chip.is-on,
+.xriver__label,
+.xladder li.is-now {
+  background: color-mix(in srgb, var(--sx) 74%, #000);
+}
+.xs-new,
+.xhd-type:not(.is-pro) {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--xc-a) 74%, #000), color-mix(in srgb, var(--xc-c) 74%, #000));
+}
+.hc-tabs button.is-on {
+  background: color-mix(in srgb, var(--c, var(--mb-primary)) 72%, #000);
+}
+.xp--messages .mb-btn--primary {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--sx) 74%, #000), color-mix(in srgb, var(--sx2) 74%, #000));
+  color: #fff !important;
+}
+:is(#t2o, body) .xmg-filter.is-on span {
+  background: rgba(0, 0, 0, 0.28);
+}
+.xact-hero .xph__eyebrow {
+  color: #fff;
+}
+
+/* Survey history table: the header and "on" pills sit on the accent, so they take its own text colour. */
+:is(#t2o, body) .shx:not(.shx-pro):not(.shx-teen) {
+  --shx-head-ink: var(--mb-on-primary);
+}
+
+/* Help centre: violet labels and the amber "In progress" chip were just under 4.5:1 in light mode. */
+html[data-mb-mode='light'] :is(.hc-topic__n, .hc-group__t) {
+  color: #6040e8;
+}
+html[data-mb-mode='light'] .hc-tk__st.is-warn {
+  color: #8a5300;
+}
+html[data-mb-mode='light'] .xmg-chip.is-wait {
+  color: #9a4708;
+}
+.hc-search__kbd {
+  color: #5d6190;
+}
+
+/* Success badges and chips on their soft tint (light mode). */
+html[data-mb-mode='light'] :is(.mb-badge--success, .pgs-chip.is-ok) {
+  color: color-mix(in srgb, var(--mb-success) 80%, #000);
+}
+
+/* Messages: status chips were written for light cards only. */
+html:not([data-mb-mode='light']) .xmg-chip {
+  color: #cbd5e1;
+}
+html:not([data-mb-mode='light']) .xmg-chip.is-new {
+  color: #f0abfc;
+}
+html:not([data-mb-mode='light']) .xmg-chip.is-wait {
+  color: #fcd34d;
+}
+html:not([data-mb-mode='light']) .xmg-chip.is-ok {
+  color: #6ee7b7;
+}
+
+/* Teen "Parent & guardian" section (shared pgs- components): step and card labels use the card's
+   own colour, which is too dark on the dark cards. */
+html:not([data-mb-mode='light']) .pgs-step-who {
+  color: color-mix(in srgb, var(--c) 50%, #fff);
+}
+html:not([data-mb-mode='light']) .pgs-card-top small {
+  color: color-mix(in srgb, var(--a) 50%, #fff);
+}
+
+/* Profile and survey cards ("About you" and the rest): white text on each world's bright gradient.
+   A light shade over the same gradient keeps it at 4.5:1 or more on every colour. */
+#t2o .icard:not(.skel6) {
+  background: linear-gradient(rgb(0 0 0 / 0.2), rgb(0 0 0 / 0.2)), linear-gradient(150deg, var(--ca), color-mix(in oklab, var(--cb) 70%, var(--ca)) 70%, color-mix(in oklab, var(--cc) 40%, var(--cb)));
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
+}
+
+/* Level card: white text on the member type's gradient. */
+.xlv__card {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--c1) 80%, #000), color-mix(in srgb, var(--c2) 80%, #000));
+}
+html[data-mb-mode='light'] .pgs-step-who {
+  color: color-mix(in srgb, var(--c) 68%, #000);
+}
+html[data-mb-mode='light'] .pgs-card-top small {
+  color: color-mix(in srgb, var(--a) 68%, #000);
+}
+
+/* Year in review: white text and translucent tiles on the member type's gradient. */
+.xwrap {
+  background: linear-gradient(rgb(0 0 0 / 0.22), rgb(0 0 0 / 0.22)), linear-gradient(130deg, var(--c1), var(--c2));
+}
+
+/* Referrals "Copy" button: white on the deeper pink in every mode. */
+.xrf__link .mb-btn--primary {
+  color: #fff !important;
+}

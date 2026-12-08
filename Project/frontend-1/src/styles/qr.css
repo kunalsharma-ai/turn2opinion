@@ -122,7 +122,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--t2) 70%, #fff);
+  color: color-mix(in srgb, var(--t2) 45%, #fff);
 }
 
 /* the framed code */
@@ -244,7 +244,8 @@
   font-size: 0.74rem;
   font-weight: 700;
   color: #fff;
-  background: linear-gradient(120deg, var(--t1), var(--t2));
+  /* a light shade over the brand colours keeps white text at 4.5:1 or more */
+  background: linear-gradient(rgba(0, 0, 0, 0.22), rgba(0, 0, 0, 0.22)), linear-gradient(120deg, var(--t1), var(--t2));
   transition: transform 0.3s var(--spring);
 }
 .qp:hover .qp-go {
@@ -725,7 +726,9 @@
 }
 .snc-f {
   color: #fff;
-  background: linear-gradient(150deg, var(--p1), var(--p2));
+  /* brand gradients (YouTube red, Instagram pink, WhatsApp green) are too bright for white text on their own */
+  background: linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.3)), linear-gradient(150deg, var(--p1), var(--p2));
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 20px 30px -20px var(--p1);
 }
 .snc-ico {
@@ -827,4 +830,10 @@
 .sn a.sn-site,
 .sn a.sn-site:hover {
   color: var(--b0);
+}
+
+/* The footer's "Follow every panel" heading: its colour lived only in the Scan & connect page's
+   stylesheet, so on other pages it fell back to the global navy heading ink on the navy footer. */
+.site-footer .qr-page-h {
+  color: #fff;
 }

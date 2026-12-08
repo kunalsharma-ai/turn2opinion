@@ -570,7 +570,8 @@
   font-weight: 800;
   font-size: 15px;
   color: #fff;
-  background: linear-gradient(135deg, var(--a), color-mix(in srgb, var(--a) 70%, var(--b)));
+  /* a deeper shade of the card colour: white on the reward card's orange was 2.6:1 */
+  background: linear-gradient(135deg, color-mix(in srgb, var(--a) 72%, #000), color-mix(in srgb, color-mix(in srgb, var(--a) 70%, var(--b)) 72%, #000));
   transition: filter 0.2s ease;
 }
 .pgs-card-cta svg {

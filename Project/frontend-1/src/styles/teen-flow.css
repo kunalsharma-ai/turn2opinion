@@ -229,7 +229,7 @@
 .gdn {
   --ink: #0b2a6f;
   --paper: #fffdf8;
-  --brass: #b07a1e;
+  --brass: #8c6015; /* was #b07a1e: 3.7:1 on the paper, below WCAG AA */
   min-height: 70vh;
   background: radial-gradient(1000px 400px at 100% 0%, #f6e9c9 0%, transparent 60%), #efe9dc;
   color: #2b3550;
@@ -348,7 +348,7 @@
 }
 .gdn-small {
   font-size: 0.86rem;
-  color: #6a7088;
+  color: #5f6580;
   text-align: left;
 }
 .gdn-btn {
@@ -1267,7 +1267,7 @@
   display: block;
 }
 .agr-ch-t small {
-  color: #6a7088;
+  color: #5f6580;
 }
 .agr-ch-n {
   font-size: 0.78rem;
@@ -1335,7 +1335,7 @@
 .agr-binding {
   margin: 12px 0 0;
   font-size: 0.82rem;
-  color: #6a7088;
+  color: #5f6580;
   text-align: left;
 }
 
@@ -1953,7 +1953,7 @@
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #7b5cff;
+  color: #6040e8;
 }
 .tpr-me dd {
   margin: 2px 0 0;
@@ -2315,6 +2315,7 @@
 }
 [data-theme='dark'] .gdn {
   --paper: #1a1f2e;
+  --brass: #d6aa5e;
   background: #121624;
   color: #d4d9ea;
 }
@@ -2372,6 +2373,36 @@
   background: #222839;
   border-color: #343c58;
   color: #d4d9ea;
+}
+/* Text the night look above missed: it kept its light-paper colours on the dark cards. */
+[data-theme='dark'] .agr,
+[data-theme='dark'] .gdx {
+  --brass: #d6aa5e;
+}
+[data-theme='dark'] .gdn h1 em {
+  color: #f0c674;
+}
+[data-theme='dark'] .gdn-small,
+[data-theme='dark'] .agr-ch-t small,
+[data-theme='dark'] .agr-binding {
+  color: #a3a9be;
+}
+[data-theme='dark'] .agr-progress {
+  color: #a8b2cc;
+}
+[data-theme='dark'] .agr-info p.agr-rule {
+  background: #33280f;
+  color: #f3d9a4;
+}
+[data-theme='dark'] .tpr-world .tpr-btn.is-ghost,
+[data-theme='dark'] .tpr-btn.is-ghost {
+  color: #e6e7f0;
+}
+[data-theme='dark'] .tpr-me dt {
+  color: #b8a6ff;
+}
+[data-theme='dark'] .agr-ch-n {
+  color: color-mix(in srgb, var(--c1) 45%, #fff);
 }
 [data-theme='dark'] .agr-ch-tab {
   background: linear-gradient(90deg, color-mix(in srgb, var(--c1) 22%, #1a1f2e), #1a1f2e 60%);

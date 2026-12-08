@@ -51,7 +51,7 @@
   color: #cdd2e4;
 }
 :where(html[data-mode='dark']) .sh-kicker {
-  color: #8cabff;
+  color: #8ba6f2;
 }
 :where(html[data-mode='dark']) .sh-lead {
   color: #b7bed8;
@@ -1003,6 +1003,9 @@
 :where(html[data-mode='dark']) .abt-kids strong {
   color: #d9deef;
 }
+:where(html[data-mode='dark']) .abt-who {
+  color: color-mix(in srgb, var(--t1) 85%, #f2f3f8);
+}
 :where(html[data-mode='dark']) .abt-kids em {
   color: #cdd2e4;
 }
@@ -1018,6 +1021,9 @@
 }
 :where(html[data-mode='dark']) .abw--consumer h3 {
   color: #f1e0e9;
+}
+:where(html[data-mode='dark']) .abw--consumer h3 em {
+  color: #e797ac;
 }
 :where(html[data-mode='dark']) .abw-polaroids li {
   background-color: #0b1128;
@@ -1118,6 +1124,9 @@
 }
 :where(html[data-mode='dark']) .lv-count {
   color: #b7bed8;
+}
+:where(html[data-mode='dark']) .lv-count b {
+  color: color-mix(in srgb, var(--c) 60%, #f2f3f8);
 }
 :where(html[data-mode='dark']) .lv-copy > p:not(.lv-count) {
   color: #b7bed8;
@@ -1523,6 +1532,9 @@
 :where(html[data-mode='dark']) .relay-st {
   background-color: #0b1128;
 }
+:where(html[data-mode='dark']) .relay-st strong {
+  color: color-mix(in srgb, var(--c) 82%, #f2f3f8);
+}
 :where(html[data-mode='dark']) .relay-st p {
   color: #d9deef;
 }
@@ -1619,6 +1631,7 @@
   background-image: radial-gradient(120% 70% at 100% 100%, color-mix(in srgb, var(--c) 14%, #0b1128), #0b1128 60%);
 }
 :where(html[data-mode='dark']) .ff-a {
+  color: color-mix(in srgb, var(--c) 72%, #f2f3f8);
   background-color: #0b1128;
 }
 :where(html[data-mode='dark']) .ff-front .ff-hint {
@@ -2042,9 +2055,6 @@ html:where([data-mode='dark'])[data-mode='dark'] .ssel-list {
 }
 :where(html[data-mode='dark']) .tt-word--light {
   color: #cbdfee;
-}
-:where(html[data-mode='dark']) .tt-title {
-  color: #8cabff;
 }
 :where(html[data-mode='dark']) .tt-seg {
   background-color: rgba(11, 17, 40, 0.75);
@@ -2672,10 +2682,10 @@ html:where([data-mode='dark'])[data-mode='dark'] .ssel-list {
   background-image: linear-gradient(180deg, #0b122c, #0c142e);
 }
 :where(html[data-mode='dark']) .aat-top {
-  color: #a9b0d1;
+  color: #b8bed9;
 }
 :where(html[data-mode='dark']) .aat-who {
-  color: #a9b0d1;
+  color: #b8bed9;
 }
 :where(html[data-mode='dark']) .aat-bubble {
   color: #dbdeec;
@@ -2688,7 +2698,7 @@ html:where([data-mode='dark'])[data-mode='dark'] .ssel-list {
   background-color: #303443;
 }
 :where(html[data-mode='dark']) .aat .aat-note {
-  color: #a9b0d1;
+  color: #b8bed9;
 }
 :where(html[data-mode='dark']) .ab-river {
   background-image: linear-gradient(180deg, #0b182d 0%, #0b1128 100%);
@@ -2706,6 +2716,9 @@ html:where([data-mode='dark'])[data-mode='dark'] .ssel-list {
 }
 :where(html[data-mode='dark']) .arv li.is-on .arv-card {
   border-color: color-mix(in srgb, var(--c) 45%, #17214f);
+}
+:where(html[data-mode='dark']) .arv-card em {
+  color: color-mix(in srgb, var(--c) 60%, #f2f3f8);
 }
 :where(html[data-mode='dark']) .arv-card b {
   color: #e1e2ef;
@@ -2727,7 +2740,7 @@ html:where([data-mode='dark'])[data-mode='dark'] .ssel-list {
   border: 1px dashed #6e603a;
 }
 :where(html[data-mode='dark']) .acf-paper small {
-  color: #d6cdb4;
+  color: #d5c390;
 }
 :where(html[data-mode='dark']) .acf-paper b {
   color: #d9d6e9;
@@ -2888,7 +2901,7 @@ html:where([data-mode='dark'])[data-mode='dark'] .ssel-list {
   background-color: #411010;
 }
 :where(html[data-mode='dark']) .xm-page-no {
-  color: #a9b0d1;
+  color: #b8bed9;
 }
 :where(html[data-mode='dark']) .xm-page h3 {
   color: #e1e2ef;
@@ -3021,7 +3034,7 @@ html:where([data-mode='dark'])[data-mode='dark'] .ssel-list {
   background-color: #0b1128;
 }
 :where(html[data-mode='dark']) .sb-no {
-  color: color-mix(in srgb, var(--k) 80%, #dee1f2);
+  color: color-mix(in srgb, var(--k) 55%, #dee1f2);
 }
 :where(html[data-mode='dark']) .sb-card h3 {
   color: #d9deef;
@@ -3046,7 +3059,7 @@ html:where([data-mode='dark'])[data-mode='dark'] .ssel-list {
 }
 :where(html[data-mode='dark']) .jf-optional {
   background-color: #131928;
-  color: #aeb6d4;
+  color: #bac0da;
 }
 :where(html[data-mode='dark']) .reg-receipt {
   background-color: #0b1128;
@@ -3146,6 +3159,7 @@ html[data-mode='dark'] .tpr-world .input {
 }
 html[data-mode='dark'] .gdn {
   --paper: #1a1f2e;
+  --brass: #d6aa5e;
   background: #121624;
   color: #d4d9ea;
 }
@@ -3203,6 +3217,35 @@ html[data-mode='dark'] .agr-contact {
   background: #222839;
   border-color: #343c58;
   color: #d4d9ea;
+}
+html[data-mode='dark'] .agr,
+html[data-mode='dark'] .gdx {
+  --brass: #d6aa5e;
+}
+html[data-mode='dark'] .gdn h1 em {
+  color: #f0c674;
+}
+html[data-mode='dark'] .gdn-small,
+html[data-mode='dark'] .agr-ch-t small,
+html[data-mode='dark'] .agr-binding {
+  color: #a3a9be;
+}
+html[data-mode='dark'] .agr-progress {
+  color: #a8b2cc;
+}
+html[data-mode='dark'] .agr-info p.agr-rule {
+  background: #33280f;
+  color: #f3d9a4;
+}
+html[data-mode='dark'] .tpr-world .tpr-btn.is-ghost,
+html[data-mode='dark'] .tpr-btn.is-ghost {
+  color: #e6e7f0;
+}
+html[data-mode='dark'] .tpr-me dt {
+  color: #b8a6ff;
+}
+html[data-mode='dark'] .agr-ch-n {
+  color: color-mix(in srgb, var(--c1) 45%, #fff);
 }
 html[data-mode='dark'] .agr-ch-tab {
   background: linear-gradient(90deg, color-mix(in srgb, var(--c1) 22%, #1a1f2e), #1a1f2e 60%);

@@ -6,6 +6,7 @@
 // for this, so it stays on the device (see BACKEND-DEPENDENCIES.md). Dark and night also set the
 // public site's own dark mode key (`t2o_mode`) so the marketing pages match after you log out.
 import { store } from '../../utils/storage.js';
+import { ensureDarkCss } from '../../utils/mode.js';
 
 const KEY = 't2o_member_appearance';
 const SITE_MODE_KEY = 't2o_mode';
@@ -90,6 +91,8 @@ const shift = (hex, dl = 0, ds = 0, dh = 0) => {
   const [h, s, l] = rgbToHsl(hexToRgb(hex));
   return toHex(hslToRgb([(h + dh + 360) % 360, clamp(s + ds), clamp(l + dl)]));
 };
+/** `fg` painted at opacity `a` over `bg`, as a hex colour. */
+const mix = (fg, bg, a) => toHex(hexToRgb(fg).map((c, i) => c * a + hexToRgb(bg)[i] * (1 - a)));
 const alpha = (hex, a) => {
   const [r, g, b] = hexToRgb(hex).map((c) => Math.round(c * 255));
   return `rgba(${r}, ${g}, ${b}, ${a})`;
@@ -97,28 +100,36 @@ const alpha = (hex, a) => {
 
 // Surfaces per mode. Night is a warm, dim low-light theme (not just "darker dark").
 const SURFACES = {
-  light: { bg: '#f4f6fc', bg2: '#eaeef9', surface: '#ffffff', card: '#ffffff', raised: '#ffffff', text: '#121a3d', muted: '#5a6488', faint: '#8a93b3', border: 'rgba(18, 26, 61, 0.10)', borderStrong: 'rgba(18, 26, 61, 0.18)', shadowInk: '18, 26, 61', success: '#0b8a69', warning: '#b76e00', danger: '#d42f4a', info: '#2563eb' },
-  dark: { bg: '#0b1020', bg2: '#0f1630', surface: '#121a33', card: '#151e3b', raised: '#1b2547', text: '#e8ecfb', muted: '#a3acd0', faint: '#7a84ab', border: 'rgba(200, 210, 255, 0.10)', borderStrong: 'rgba(200, 210, 255, 0.20)', shadowInk: '0, 0, 0', success: '#34d399', warning: '#fbbf24', danger: '#fb7185', info: '#60a5fa' },
-  night: { bg: '#120f0c', bg2: '#17130f', surface: '#1b1612', card: '#1f1914', raised: '#272019', text: '#eadfcf', muted: '#b3a38c', faint: '#857760', border: 'rgba(234, 223, 207, 0.09)', borderStrong: 'rgba(234, 223, 207, 0.18)', shadowInk: '0, 0, 0', success: '#8fcf9a', warning: '#e6b45a', danger: '#e88a7a', info: '#8fb3e6' }
+  light: { bg: '#f4f6fc', bg2: '#eaeef9', surface: '#ffffff', card: '#ffffff', raised: '#ffffff', text: '#121a3d', muted: '#5a6488', faint: '#646c8a', border: 'rgba(18, 26, 61, 0.10)', borderStrong: 'rgba(18, 26, 61, 0.18)', shadowInk: '18, 26, 61', success: '#09775a', warning: '#945900', danger: '#d42f4a', info: '#2563eb' },
+  dark: { bg: '#0b1020', bg2: '#0f1630', surface: '#121a33', card: '#151e3b', raised: '#1b2547', text: '#e8ecfb', muted: '#a3acd0', faint: '#8790b6', border: 'rgba(200, 210, 255, 0.10)', borderStrong: 'rgba(200, 210, 255, 0.20)', shadowInk: '0, 0, 0', success: '#34d399', warning: '#fbbf24', danger: '#fb7185', info: '#60a5fa' },
+  night: { bg: '#120f0c', bg2: '#17130f', surface: '#1b1612', card: '#1f1914', raised: '#272019', text: '#eadfcf', muted: '#b3a38c', faint: '#978b78', border: 'rgba(234, 223, 207, 0.09)', borderStrong: 'rgba(234, 223, 207, 0.18)', shadowInk: '0, 0, 0', success: '#8fcf9a', warning: '#e6b45a', danger: '#e88a7a', info: '#8fb3e6' }
 };
 
 /** Returns { vars, adjusted } for a resolved mode and an accent colour. */
 export function buildTokens(mode, accentHex, altHex) {
   const s = SURFACES[mode] || SURFACES.light;
-  let primary = accentHex;
+  // Night is calmer and less saturated; do that first so the contrast checks below see the final colour.
+  let primary = mode === 'night' ? shift(accentHex, -0.02, -0.18) : accentHex;
   let adjusted = false;
-  // Keep the accent readable as text/icons on the card surface (WCAG 3:1 for UI, aim 4.5:1).
-  const target = 4.5;
+  // Keep the accent readable as text/icons on the card surface (WCAG AA, 4.5:1).
   let guard = 0;
-  while (contrast(primary, s.card) < target && guard++ < 30) {
+  while (contrast(primary, s.card) < 4.5 && guard++ < 30) {
     primary = shift(primary, mode === 'light' ? -0.03 : 0.03);
     adjusted = true;
   }
-  if (mode === 'night') primary = shift(primary, -0.02, -0.18); // calmer, less saturated at night
+  // Text in the accent colour also sits on raised panels, the page and the accent's own soft tint
+  // (secondary buttons, badges, member-type chips). --mb-primary-text is the accent nudged until it
+  // reads at 4.5:1 on all of them; buttons keep --mb-primary as their fill.
+  const softA = mode === 'light' ? 0.1 : 0.18;
+  const worst = (c) => Math.min(...[s.card, s.raised, s.bg, mix(primary, s.card, softA), mix(primary, s.raised, softA)].map((b) => contrast(c, b)));
+  let primaryText = primary;
+  guard = 0;
+  while (worst(primaryText) < 4.6 && guard++ < 40) primaryText = shift(primaryText, mode === 'light' ? -0.025 : 0.025);
   const onPrimary = contrast('#ffffff', primary) >= 4.5 ? '#ffffff' : contrast('#0b1020', primary) >= 4.5 ? '#0b1020' : '#ffffff';
   const secondary = altHex || shift(primary, 0.06, 0, 38);
   const vars = {
     '--mb-primary': primary,
+    '--mb-primary-text': primaryText,
     '--mb-primary-hover': shift(primary, mode === 'light' ? -0.07 : 0.07),
     '--mb-primary-active': shift(primary, mode === 'light' ? -0.12 : 0.11),
     '--mb-primary-soft': alpha(primary, mode === 'light' ? 0.1 : 0.18),
@@ -146,7 +157,7 @@ export function buildTokens(mode, accentHex, altHex) {
     '--mb-danger': s.danger,
     '--mb-danger-soft': alpha(s.danger, 0.14),
     '--mb-info': s.info,
-    '--mb-points': mode === 'light' ? '#b86e00' : '#f5b942',
+    '--mb-points': mode === 'light' ? '#9e5e00' : '#f5b942',
     '--mb-points-soft': mode === 'light' ? 'rgba(255, 176, 32, 0.16)' : 'rgba(245, 185, 66, 0.16)',
     '--mb-shadow-ink': s.shadowInk
   };
@@ -167,7 +178,14 @@ export function applyAppearance(a, memberType = 'consumer') {
   root.dataset.mbType = memberType;
   root.dataset.mbMotion = a.reduceMotion ? 'reduce' : 'full';
   // The public site's dark CSS keys off data-mode; keep shared widgets (chat, cookie bar) in step.
-  root.dataset.mode = mode === 'light' ? 'light' : 'dark';
+  // In production those dark rules are a separate stylesheet that only loads with a saved dark
+  // choice, so a switch made here (or "Auto" on a dark device) must link it too, or headings and
+  // shared cards keep their light-mode text colours on the dark page until a reload.
+  const siteMode = mode === 'light' ? 'light' : 'dark';
+  if (siteMode === 'dark') ensureDarkCss();
+  const changed = root.dataset.mode !== siteMode;
+  root.dataset.mode = siteMode;
+  if (changed) window.dispatchEvent(new CustomEvent('t2o:mode', { detail: siteMode }));
   root.style.colorScheme = mode === 'light' ? 'light' : 'dark';
   for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
   const meta = document.querySelector('meta[name="theme-color"]');
