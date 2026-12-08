@@ -2329,6 +2329,19 @@ html[data-mb-mode='night'] .mb-kingdom__art {
 .mb-social__name {
   font-weight: 600;
 }
+.mb-social__retry {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  align-items: center;
+  justify-content: flex-end;
+}
+.mb-social__reason {
+  grid-column: 2 / -1;
+  margin: 0;
+  font: var(--f-caption);
+  color: var(--mb-muted);
+}
 .mb-social__form {
   grid-column: 1 / -1;
   padding: var(--s3);

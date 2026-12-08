@@ -603,6 +603,16 @@ export function ReferralsPage() {
   );
 }
 
+const FOLLOWED_KEY = 't2o.socialFollowed';
+function readFollowed() {
+  try {
+    const v = JSON.parse(localStorage.getItem(FOLLOWED_KEY) || '{}');
+    return v && typeof v === 'object' ? v : {};
+  } catch {
+    return {};
+  }
+}
+
 /** "Stay connected": the existing follow-and-verify flow. */
 function SocialFollow() {
   const [list, status, retry] = useSection('socials');
@@ -610,7 +620,18 @@ function SocialFollow() {
   const [handle, setHandle] = useState('');
   const [file, setFile] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [followed, setFollowed] = useState({});
+  // "Follow" clicks are kept on this device, so the Verify step is still there after a refresh (issue #107)
+  const [followed, setFollowedState] = useState(readFollowed);
+  const setFollowed = (fn) =>
+    setFollowedState((f) => {
+      const next = fn(f);
+      try {
+        localStorage.setItem(FOLLOWED_KEY, JSON.stringify(next));
+      } catch {
+        /* private mode: kept for this visit only */
+      }
+      return next;
+    });
   const toast = useToast();
   if (status === 'ready' && !list?.length) return null;
   const submit = async (e) => {
@@ -655,6 +676,15 @@ function SocialFollow() {
                   <Badge tone="warning" icon="clock">
                     {t('so.pending')}
                   </Badge>
+                ) : st === 'rejected' ? (
+                  <span className="mb-social__retry">
+                    <Badge tone="danger" icon="close">
+                      {t('so.rejected')}
+                    </Badge>
+                    <Button size="sm" variant="secondary" onClick={() => (setHandle(s.handle || ''), setOpen(s.platform))}>
+                      {t('so.again')}
+                    </Button>
+                  </span>
                 ) : st === 'followed' ? (
                   <Button size="sm" onClick={() => setOpen(s.platform)}>
                     {t('so.verify')}
@@ -664,6 +694,7 @@ function SocialFollow() {
                     <span className="mb-btn__label">{t('so.follow', { n: s.points })}</span>
                   </a>
                 )}
+                {st === 'rejected' && s.reason && open !== s.platform && <p className="mb-social__reason">{t('so.reason', { r: s.reason })}</p>}
                 {open === s.platform && (
                   <form className="mb-social__form" onSubmit={submit}>
                     <Field id={`h-${s.platform}`} label={t('so.handle', { p: s.platform })} error={!handle.trim() && busy ? t('so.need') : ''}>
