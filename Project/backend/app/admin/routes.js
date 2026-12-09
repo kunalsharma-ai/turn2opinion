@@ -106,13 +106,13 @@ router.post("/surveys/:id/invite", handle((req) => surveys.invite(req.adminOrigi
 router.get("/surveys/:id/responses", handle((req) => surveys.responses(req.adminOrigin, req.params.id, req.query)));
 router.post("/surveys/:id/reconcile", handle((req) => surveys.reconcile(req.adminOrigin, req.params.id, req.body || {})));
 
-// Points (admin.points): adjustments with four eyes. This panel has no points holds.
+// Points (admin.points): adjustments with four eyes, and holds (same routes as the MFR backend).
 router.post("/members/:id/points", handle((req) => points.adjust(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
 router.get("/points/approvals", handle((req) => points.approvals(req.adminOrigin, req.query)));
 router.post("/points/approvals/:id", handle((req) => points.decide(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
-router.get("/points/holds", handle(() => points.listHolds()));
-router.post("/points/holds", handle(notHere("Holding points")));
-router.post("/points/holds/:id/release", handle(notHere("Holding points")));
+router.get("/points/holds", handle((req) => points.listHolds(req.adminOrigin, req.query)));
+router.post("/points/holds", handle((req) => points.createHold(req.adminOrigin, req.body || {})));
+router.post("/points/holds/:id/release", handle((req) => points.releaseHold(req.adminOrigin, req.params.id)));
 
 // Quality and referral review (admin.quality)
 router.get("/quality/tiers", handle((req) => quality.tierList(req.adminOrigin)));
