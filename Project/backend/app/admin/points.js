@@ -4,10 +4,14 @@
 // This panel's points are its Rewards rows plus completed survey responses (members.js ledgerEntries, and the member
 // area's GET /me/points). An applied adjustment therefore becomes one more credited Rewards row (category
 // "adjustment"), so the member's own balance and MADP's ledger both show it. A pending one only waits in
-// PointsAdjustment until a second admin decides. This panel has no points holds, so holds are an empty list and
-// creating one is refused (routes.js).
+// PointsAdjustment until a second admin decides.
+//
+// Holds (Dec 2026, same routes and answers as the MFR backend): an admin holds one survey or reward entry while it is
+// checked. The entry is never changed; while the hold is open its points are left out of the balance (members.js
+// ledgerEntries, utils/pointsHolds.js) and the member sees only the member note, never the reason. Releasing the hold
+// gives the points back. There is no automatic expiry: expectedBy is only the date shown to the member.
 import mongoose from "mongoose";
-import { User, PointsAdjustment, Rewards as Reward } from "../model/index.js";
+import { User, PointsAdjustment, PointsHold, Response, Rewards as Reward } from "../model/index.js";
 import { ledgerEntries, balances } from "./members.js";
 import { AdminError } from "./http.js";
 
@@ -78,7 +82,29 @@ export async function decide(origin, id, { decision, note } = {}, actor) {
     return { before: { status: "pending" }, after: { status }, points: a.points, member: String(a.user) };
 }
 
-/** This panel has no points holds: always an empty list. */
-export async function listHolds() {
-    return [];
+// ---- holds -----------------------------------------------------------------------------------------------------------
+export async function listHolds(origin, { member } = {}) {
+    const q = { origin, releasedAt: null };
+    if (member && isId(member)) q.user = oid(member);
+    const rows = await PointsHold.find(q).sort({ createdAt: -1 }).limit(500).lean();
+    return rows.map((h) => ({ id: String(h._id), member: String(h.user), source: h.source, entry: String(h.entry), reason: h.reason || "", memberNote: h.memberNote || "", expectedBy: h.expectedBy || null, createdAt: h.createdAt }));
+}
+
+export async function createHold(origin, { member, source, entry, reason, memberNote, expectedBy } = {}) {
+    if (!["survey", "reward"].includes(source)) throw new AdminError("invalid_value", "source is survey or reward");
+    if (!isId(member) || !isId(entry)) throw new AdminError("invalid_value", "member and entry are ids");
+    if (!reason || String(reason).trim().length < 5) throw new AdminError("reason_required", "A reason is required");
+    const Model = source === "survey" ? Response : Reward;
+    if (!(await Model.collection.findOne({ _id: oid(entry), user: oid(member), origin }, { projection: { _id: 1 } }))) throw new AdminError("not_found", "That entry doesn't belong to this member", 404);
+    const open = await PointsHold.findOne({ entry: oid(entry), source, origin, releasedAt: null }).lean();
+    if (open) return { id: String(open._id), existing: true };
+    const h = await PointsHold.create({ origin, user: oid(member), source, entry: oid(entry), reason: String(reason).slice(0, 500), memberNote: String(memberNote || "Being checked by our quality team").slice(0, 200), expectedBy: expectedBy && !isNaN(new Date(expectedBy)) ? new Date(expectedBy) : undefined });
+    return { id: String(h._id), existing: false };
+}
+
+export async function releaseHold(origin, id) {
+    if (!isId(id)) throw new AdminError("not_found", "No open hold with that id", 404);
+    const h = await PointsHold.findOneAndUpdate({ _id: oid(id), origin, releasedAt: null }, { $set: { releasedAt: new Date(), outcome: "released" } }, { new: true }).lean();
+    if (!h) throw new AdminError("not_found", "No open hold with that id", 404);
+    return { before: { status: "on_hold" }, after: { status: "released" }, member: String(h.user) };
 }

@@ -4,7 +4,7 @@
 // admin.data_requests). Nothing is deleted by this code: MADP records the decision, the team carries it out by hand,
 // then marks the request done.
 import mongoose from "mongoose";
-import { DataRequest, User } from "../model/index.js";
+import { DataRequest, User, PointsHold } from "../model/index.js";
 import { AdminError } from "./http.js";
 import { maskEmail } from "./mask.js";
 
@@ -29,10 +29,11 @@ export async function list(origin, q = {}) {
     return { total: rows.length, items: rows.map((r) => view(r, byId.get(String(r.user)))) };
 }
 
-/** What stands in the way of carrying it out. Counts only. This panel has no reward requests (payouts) and no
- *  points holds yet, so both are 0; the fields stay so MADP shows the same panel as for MFR. */
-async function blockers() {
-    return { openRewards: 0, holds: 0 };
+/** What stands in the way of carrying it out. Counts only. This panel has no reward requests (payouts), so that
+ *  count is 0; open points holds are counted as on MFR. */
+async function blockers(origin, userId) {
+    const holds = await PointsHold.countDocuments({ user: userId, origin, releasedAt: null });
+    return { openRewards: 0, holds };
 }
 
 export async function get(origin, id) {

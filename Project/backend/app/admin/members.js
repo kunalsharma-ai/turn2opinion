@@ -6,6 +6,7 @@ import { User, Response, Answers, Option, SupportTicket, Rewards as Reward, OTP,
 import { maskEmail, maskPhone, birthYear, ageYears } from "./mask.js";
 import { AdminError } from "./http.js";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
+import { openHolds, holdKey } from "../utils/pointsHolds.js";
 
 export const PAGE_SIZE = 50;
 export const GENDERS = ["Male", "Female", "Other"];
@@ -166,16 +167,24 @@ async function load(origin, id) {
     return u;
 }
 
-/** Points ledger: credited rewards and completed surveys, newest first (this panel has no holds: all are cleared). */
+/**
+ * Points ledger: credited rewards and completed surveys, newest first. An entry with an open admin hold
+ * (utils/pointsHolds.js) is "on_hold" with the member's note, so it is left out of the available balance.
+ */
 export async function ledgerEntries(u, origin) {
-    const [rewards, responses] = await Promise.all([
+    const [rewards, responses, held] = await Promise.all([
         Reward.collection.find({ user: u._id, origin, isDeleted: { $ne: true } }).sort({ createdAt: -1 }).limit(1000).toArray(),
         Response.collection.find({ user: u._id, origin, status: "complete", isDeleted: { $ne: true } }).sort({ createdAt: -1 }).limit(1000).toArray(),
+        openHolds(u._id, origin),
     ]);
     const list = [
         ...rewards.map((r) => ({ id: String(r._id), source: "reward", type: String(r.category || "bonus").toLowerCase(), name: r.title || r.name || "", ref: r.remarks || "", points: Number(r.points) || 0, at: r.createdAt || null, status: Number(r.points) < 0 ? "spent" : "cleared" })),
         ...responses.filter((r) => Number(r.points)).map((r) => ({ id: String(r._id), source: "survey", type: "survey", name: r?.survey?.name || r?.survey?.slug || "", ref: r?.survey?.slug || "", points: Number(r.points) || 0, at: r.updatedAt || r.createdAt || null, status: "cleared" })),
     ];
+    for (const e of list) {
+        const h = e.points > 0 && held.get(holdKey(e.source, e.id));
+        if (h) Object.assign(e, { status: "on_hold", note: h.memberNote || "", clearsAt: h.expectedBy || null, hold: String(h._id) });
+    }
     return list.sort((a, b) => new Date(b.at || 0) - new Date(a.at || 0));
 }
 

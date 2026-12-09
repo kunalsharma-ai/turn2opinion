@@ -15,6 +15,7 @@ import UserModel from "../../model/User.js";
 import * as Marketing from "../../utils/marketing.js";
 import { Profile as profileModel, Rewards as rewardsModel } from "../../model/index.js";
 import { PROFILE_REWARD, creditCompletedProfiles, sumCredited } from "../../utils/profileRewards.js";
+import { memberHolds } from "../../utils/pointsHolds.js";
 import { getSettings as qualitySettings, scoreUpdates, creditSurveyQuality } from "../../utils/qualitySettings.js";
 import { Response as ResponseModel } from "../../model/index.js";
 import { editIdentity, editLocation, setAddress, addressFromAnswers, stripIdentity, AccountEditError } from "../../member/accountEdits.js";
@@ -215,11 +216,16 @@ router
                 let respPoints = await responseController.getPoints().catch(() => 0);
                 // profile completion credits (Round 23); older members are credited on their next profile save
                 let rewardPoints = sumCredited(await myRewards(req).catch(() => []));
+                // points an admin holds while they are checked (utils/pointsHolds.js): not in the total until released;
+                // the member sees each hold's points and note, never the internal reason
+                const held = await memberHolds(req.user._id, req.origin).catch(() => ({ heldPoints: 0, holds: [] }));
                 data = {
                     respPoints,
                     rewardPoints,
                     redeemPoints: 0,
-                    totalPoints: (respPoints + rewardPoints - 0),
+                    heldPoints: held.heldPoints,
+                    holds: held.holds.map(({ points, note, expectedBy, since }) => ({ points, note, expectedBy, since })),
+                    totalPoints: Math.max(0, respPoints + rewardPoints - 0 - held.heldPoints),
                     // a panel without a Category record yet (a fresh database) uses the model's default threshold
                     threshold: category?.thresholdPoints ?? Category.schema.path("thresholdPoints").defaultValue,
                     conversionRate: 0.001
@@ -248,13 +254,22 @@ router
             async req => {
                 let message = "";
                 // credited rewards (profile completion and others), newest first
-                const rows = await myRewards(req).catch(() => []);
+                const [rows, held] = await Promise.all([
+                    myRewards(req).catch(() => []),
+                    memberHolds(req.user._id, req.origin).catch(() => ({ heldRewardPoints: 0, holds: [] })),
+                ]);
                 const earned = sumCredited(rows);
+                // a reward on hold stays in the history, marked with the member note, and is not in the total
+                const onHold = new Map(held.holds.filter((h) => h.source === "reward").map((h) => [h.entry, h]));
                 const data = {
-                    total: earned,
+                    total: Math.max(0, earned - held.heldRewardPoints),
                     claimed: 0,
                     earned,
-                    history: rows.map((r) => ({ id: r._id, category: r.category, slug: r.remarks, title: r.title || r.remarks, points: r.points, status: r.status, at: r.createdAt }))
+                    held: held.heldRewardPoints,
+                    history: rows.map((r) => {
+                        const h = onHold.get(String(r._id));
+                        return { id: r._id, category: r.category, slug: r.remarks, title: r.title || r.remarks, points: r.points, status: r.status, at: r.createdAt, ...(h ? { onHold: true, note: h.note, expectedBy: h.expectedBy } : {}) };
+                    })
                 }
                 return { message, data }
             },
