@@ -471,6 +471,58 @@ export function adaptTicket(d) {
   if (!d) return null;
   return { id: d._id || d.id || '', no: d.ticketNo || '', subject: d.subject || '', description: d.description || '', topic: d.category || '', status: String(d.status || 'new').toLowerCase(), at: d.createdAt || d.created?.At || null };
 }
+/**
+ * MADP help desk (Kunal, 9 Dec 2026: one ticket flow on T2O, MFR and MHO). While MADP has linked this panel
+ * (GET /api/v1/helpdesk/status says enabled), "Raise a query" goes to MADP's automated support: automation answers
+ * what it can and hands the rest to the team's Ticket desk. Otherwise the panel's own /api/v1/support ticket is used,
+ * as before. Help topics map to MADP's ticket categories; the text decides the exact intent.
+ */
+export const HELPDESK_CATEGORY = {
+  profiles: 'Profile',
+  surveys: 'Surveys',
+  pro: 'Surveys',
+  rewards: 'Points',
+  account: 'Account',
+  settings: 'Account',
+  privacy: 'Account'
+};
+export const helpdeskCategory = (topic) => HELPDESK_CATEGORY[topic] || 'Something else';
+/** The member's words for MADP: subject and details, within MADP's 1,000 characters. */
+export const helpdeskMessage = (subject, description) => `${String(subject || '').trim()}\n\n${String(description || '').trim()}`.trim().slice(0, 1000);
+const HELPDESK_STATUS = { Sent: 'new', Replied: 'open', 'Our team is on it': 'open', 'Waiting for you': 'pending', Solved: 'resolved' };
+/** A help desk ticket in the shape the Help page lists; ids start with "hd:" so the thread is read from MADP. */
+export function adaptHelpdeskTicket(t) {
+  if (!t) return null;
+  return {
+    id: `hd:${t.ticket_no}`,
+    no: t.ticket_no || '',
+    subject: t.subject || t.topic || 'Your query',
+    description: t.preview || '',
+    topic: t.topic || '',
+    status: t.solved ? 'resolved' : HELPDESK_STATUS[t.status_label] || 'open',
+    at: t.updated_at || null
+  };
+}
+/** Replies from the team on a help desk ticket, newest first like the panel's own replies. */
+export const adaptHelpdeskThread = (d) =>
+  (d?.messages || [])
+    .filter((m) => m.from !== 'member')
+    .map((m) => ({ id: m.id, message: m.body || '', by: m.author || 'Turn2Opinion Support', at: m.created_at || null }))
+    .reverse();
+let helpdeskCache = null;
+async function helpdeskOn() {
+  if (helpdeskCache && Date.now() - helpdeskCache.at < 60_000) return helpdeskCache.on;
+  let on = false;
+  try {
+    const r = await api.get('/api/v1/helpdesk/status');
+    on = ok(r) && r.data?.enabled === true;
+  } catch {
+    on = false;
+  }
+  helpdeskCache = { at: Date.now(), on };
+  return on;
+}
+
 const demoTicketStore = [
   { id: 'demo-1', no: 'T2O-2087', subject: 'Points for the coffee survey', description: 'I finished the coffee habits survey yesterday but the points are not showing yet.', topic: 'rewards', status: 'closed', at: new Date(Date.now() - 12 * 864e5).toISOString() },
   { id: 'demo-2', no: 'T2O-2141', subject: 'Change my date of birth', description: 'My date of birth was entered wrong at sign-up.', topic: 'account', status: 'open', at: new Date(Date.now() - 2 * 864e5).toISOString() }
@@ -677,7 +729,12 @@ export const actions = {
   async tickets(email) {
     if (ENV.DEMO_MODE) return demoTickets();
     const list = await call(() => api.post('/api/v1/support', { 'issueRaisedBy.email': email }));
-    return (Array.isArray(list) ? list : []).map(adaptTicket);
+    const own = (Array.isArray(list) ? list : []).map(adaptTicket);
+    if (!(await helpdeskOn())) return own;
+    // help desk tickets next to any older panel tickets, newest first
+    const hd = await call(() => api.get('/api/v1/helpdesk/tickets')).catch(() => null);
+    const rows = [...(hd?.tickets || []).map(adaptHelpdeskTicket), ...own];
+    return rows.sort((a, b) => new Date(b.at || 0) - new Date(a.at || 0));
   },
   async raiseTicket({ topic, subject, description, type }) {
     if (ENV.DEMO_MODE) {
@@ -685,12 +742,20 @@ export const actions = {
       demoTicketStore.unshift(tk);
       return { ticket: tk, message: 'Preview: no ticket was sent.' };
     }
+    if (await helpdeskOn()) {
+      const d = await call(() => api.post('/api/v1/helpdesk/tickets', { category: helpdeskCategory(topic), message: helpdeskMessage(subject, description) }));
+      return {
+        ticket: { id: `hd:${d.ticket_no}`, no: d.ticket_no, subject, description, topic, status: 'new', at: new Date().toISOString() },
+        message: ''
+      };
+    }
     const r = await api.put('/api/v1/support', { subject, description, category: topic, department: 'member-help', priority: 'normal', tags: ['help-centre', type].filter(Boolean) });
     if (!ok(r)) throw new Error(r?.message || 'error');
     return { ticket: adaptTicket(r.data), message: r.message || '' };
   },
   async ticketThread(id) {
     if (ENV.DEMO_MODE) return demoTicketThread(id);
+    if (String(id).startsWith('hd:')) return adaptHelpdeskThread(await call(() => api.get(`/api/v1/helpdesk/tickets/${encodeURIComponent(String(id).slice(3))}`)));
     const list = await call(() => api.get(`/api/v1/support/${encodeURIComponent(id)}/reply`));
     return (Array.isArray(list) ? list : [])
       .map((c) => ({ id: c._id, message: c.message || '', by: c.created?.By?.fullName || c.created?.By?.name?.first || 'Turn2Opinion Support', at: c.createdAt || c.created?.At || null }))
