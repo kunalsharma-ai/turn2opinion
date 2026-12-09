@@ -422,6 +422,10 @@ export function StatTile({ icon, label, value, tone = 'primary', hint }) {
 export function Modal({ open, onClose, title, children, side, labelledBy }) {
   const ref = useRef(null);
   const last = useRef(null);
+  // Keep the latest onClose without re-running the open effect: callers often pass a new
+  // function each render, and re-running would pull focus back to the first button on every key.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
     if (!open) return undefined;
     last.current = document.activeElement;
@@ -429,7 +433,7 @@ export function Modal({ open, onClose, title, children, side, labelledBy }) {
     const focusables = () => el?.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])') || [];
     requestAnimationFrame(() => (focusables()[0] || el)?.focus());
     const onKey = (e) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') closeRef.current?.();
       if (e.key === 'Tab') {
         const f = [...focusables()];
         if (!f.length) return;
@@ -451,7 +455,7 @@ export function Modal({ open, onClose, title, children, side, labelledBy }) {
       document.documentElement.classList.remove('mb-locked');
       last.current?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
   if (!open) return null;
   // Rendered at the app root: an opener inside the blurred, sticky header would otherwise become
   // the containing block of this fixed layer and clip it to the header's height.
