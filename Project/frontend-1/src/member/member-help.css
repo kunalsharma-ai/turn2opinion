@@ -1338,3 +1338,26 @@
 html:not([data-mb-mode='light']) :is(.hc-topic__n, .hc-group__t, .hc-gm__cat, .hc-gm__n, .hc-gm__dots button.is-on, .hc-form__topic, .hc-qtopics button .icon) {
   color: color-mix(in srgb, var(--c) 55%, #fff);
 }
+
+/* "Did this solve it?" under an answer from MADP's help desk */
+.hc-solved {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--mb-line, rgba(100, 116, 139, 0.25));
+  background: var(--mb-surface-2, rgba(31, 91, 255, 0.05));
+}
+.hc-solved p {
+  margin: 0;
+  font-weight: 600;
+}
+.hc-solved__btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
