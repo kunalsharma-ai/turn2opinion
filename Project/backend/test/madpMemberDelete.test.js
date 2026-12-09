@@ -88,7 +88,7 @@ test("delete hides the member, blocks the member API, and restore puts back the 
     assert.equal(u.deletedBy, ACTOR);
     assert.equal(u.deletedFrom, "archived");
     assert.equal(await mongoose.connection.db.collection("OTP").countDocuments({ user: oid(id) }), 0, "no sign-in codes left");
-    assert.equal(await me(), 403, "the member API refuses a deleted member");
+    assert.equal(await me(), 401, "the member API signs a deleted member out");
 
     // hidden from the normal list and from audiences, shown with status=deleted and the restore date
     const list = await call("GET", "/members");
@@ -109,13 +109,13 @@ test("delete hides the member, blocks the member API, and restore puts back the 
     assert.equal(await me(), 200);
 });
 
-test("sign-in with password is refused for a deleted member", async (t) => {
+test("sign-in with password answers that a deleted account does not exist", async (t) => {
     if (!up) return t.skip("no MongoDB");
     const { User: userController } = await import("../app/controller/index.js");
     userController.request = { origin: ORIGIN };
     const id = await member("Lena");
     await del(id, { reason: "Duplicate sign-up" });
-    await assert.rejects(() => userController.login({ mail: "lena@example.invalid", password: "whatever" }), /not active/i);
+    await assert.rejects(() => userController.login({ mail: "lena@example.invalid", password: "whatever" }), /does not exist/i);
 });
 
 test("restore is refused after 30 days", async (t) => {
@@ -192,4 +192,38 @@ test("Archive of console content: delete, list, restore, and a second admin to p
     assert.equal((await call("POST", `/trash/audience/${a}/purge`, { reason: "Remove for good" })).body.code, "four_eyes");
     assert.equal((await call("POST", `/trash/audience/${a}/purge`, { reason: "Remove for good" }, { actor: SECOND })).status, 200);
     assert.equal(await db.collection("Audience").countDocuments({ _id: oid(a) }), 0);
+});
+
+const status = (id, body, o) => call("POST", `/members/${id}/status`, body, o);
+
+test("hold or deactivate (suspend) signs the member out and reactivate lets them back in (9 Dec 2026)", async (t) => {
+    if (!up) return t.skip("no MongoDB");
+    const id = await member("Hana");
+    const memberToken = generate({ _id: id, origin: ORIGIN });
+    const me = () => fetch(memberUrl, { headers: { authorization: `Bearer ${memberToken}` } }).then(async (r) => ({ status: r.status, body: await r.json() }));
+    assert.equal((await me()).status, 200);
+
+    assert.equal((await status(id, { action: "suspend" })).body.code, "reason_required");
+    assert.equal((await status(id, { action: "nap", reason: "Member asked for a break" })).body.code, "bad_action");
+    assert.notEqual((await status(id, { action: "suspend", reason: "Member asked for a break" }, { origin: OTHER })).status, 200);
+    const s = await status(id, { action: "suspend", reason: "Member asked for a break" });
+    assert.deepEqual(s.body.data, { before: { status: "active" }, after: { status: "suspended" } });
+    const out = await me();
+    assert.equal(out.status, 401);
+    assert.equal(out.body.code, "account_inactive");
+    assert.equal((await status(id, { action: "suspend", reason: "Member asked for a break" })).status, 409);
+
+    const { User: userController } = await import("../app/controller/index.js");
+    userController.request = { origin: ORIGIN };
+    await assert.rejects(() => userController.login({ mail: "hana@example.invalid", password: "whatever" }), /not active/i);
+
+    const r = await status(id, { action: "reactivate", reason: "The 30 days are over" });
+    assert.deepEqual(r.body.data, { before: { status: "suspended" }, after: { status: "active" } });
+    assert.equal((await me()).status, 200);
+
+    // a deleted member's token answers that the account does not exist
+    await del(id, { reason: "Member asked to delete the account" });
+    const gone = await me();
+    assert.equal(gone.status, 401);
+    assert.equal(gone.body.code, "account_deleted");
 });

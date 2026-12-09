@@ -35,6 +35,8 @@ class User extends CrudController {
         if (user.length !== 1) throw new Error(`${!phone ? "E-Mail id" : "Phone no."} or Password is invalid`)
         let temp = await userModel.findById(user[0]._id).select("+role");
         // deleted from MADP (admin/members.js): no sign-in until an admin restores the account
+        // deleted from MADP: the account is gone for the member (9 Dec 2026)
+        if (temp?.memberStatus === "deleted") throw new Error("This account does not exist.");
         if (BLOCKED_STATUSES.includes(temp?.memberStatus)) throw new Error("This account is not active. Please contact support.");
 
         let response = await temp.verifyPassword(password);

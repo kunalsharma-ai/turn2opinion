@@ -58,6 +58,15 @@ class API {
       ) {
         localStorage.removeItem('token');
       }
+      // deleted, held or deactivated from MADP: signed out, back to the start page (the sign-in says why)
+      if (
+        typeof window !== 'undefined' &&
+        ['account_deleted', 'account_inactive'].includes(errorData?.code)
+      ) {
+        localStorage.removeItem('token');
+        window.location.assign('/?inactive=1');
+        return errorData;
+      }
 
       document.dispatchEvent(
         new CustomEvent('error-received', {

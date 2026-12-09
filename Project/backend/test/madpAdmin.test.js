@@ -127,5 +127,6 @@ test("members: masked list, member page, ledger and unmask", async (t) => {
     assert.equal((await call(`/members/${member}/ledger`)).status, 200);
     const un = await call(`/members/${member}/unmask`, { method: "POST", body: { fields: ["email"] } });
     assert.equal(un.body.data.values.email, "mina@example.invalid");
-    assert.equal((await call(`/members/${member}/status`, { method: "POST", body: { action: "suspend" } })).status, 501);
+    // status is served since 9 Dec 2026 (hold/deactivate from MADP): no reason, no change
+    assert.equal((await call(`/members/${member}/status`, { method: "POST", body: { action: "suspend" } })).status, 400);
 });
