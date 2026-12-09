@@ -121,8 +121,8 @@ with the same request shapes as the old `/member/support` page, which Help repla
 
 | # | Item | Status today | Backend change |
 | --- | --- | --- | --- |
-| 68 | Raise a query | **Live**: `PUT /api/v1/support { subject, description, category: <topic>, department: "member-help", priority: "normal", tags: ["help-centre", <type>] }` | None |
-| 69 | My queries | **Live**: `POST /api/v1/support { "issueRaisedBy.email": <member email> }` (same filter as the old page), replies from `GET /api/v1/support/:id/reply` | None |
+| 68 | Raise a query | **Live**: while `GET /api/v1/helpdesk/status` says enabled (MADP linked), `POST /api/v1/helpdesk/tickets { category, message }` (MADP automation first, then the team's Ticket desk); otherwise `PUT /api/v1/support { subject, description, category: <topic>, department: "member-help", priority: "normal", tags: ["help-centre", <type>] }` | None |
+| 69 | My queries | **Live**: help desk tickets from `GET /api/v1/helpdesk/tickets` (thread `GET /api/v1/helpdesk/tickets/:no`) while linked, plus `POST /api/v1/support { "issueRaisedBy.email": <member email> }` (same filter as the old page), replies from `GET /api/v1/support/:id/reply` | None |
 | 70 | Ticket emails | The "ticket created" email to the member is sent to a **hard-coded test Gmail address** in `backend/app/routes/api/Support.js`, not to the member (the member's address is commented out). Help tells members the reply comes by email | Send to `issueRaisedBy.email` before launch |
 | 71 | Ticket privacy | `GET /api/v1/support`, `POST /api/v1/support` with any filter and `GET /api/v1/support/:id` return any member's tickets to any signed-in user | Limit members to their own tickets (admins excepted) |
 | 72 | Member replies on a ticket | Not offered: `PUT /api/v1/support/:id/reply` sets the ticket status from the body, so a member reply without a status would clear it. Members raise a new query instead | Optional: a member reply endpoint that keeps the status |
