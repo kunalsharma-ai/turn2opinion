@@ -43,7 +43,8 @@ router
           redirect: `/?signup=1&${searchParams.toString()}`
         };
       }
-      if (["suspended", "banned", "closed", "deleted"].includes(user?.memberStatus)) return { message: "This account is not active. Please contact support.", redirect: "/?inactive=1" };
+      if (user?.memberStatus === "deleted") return { message: "This account does not exist.", redirect: "/?inactive=1" };
+      if (["suspended", "banned", "closed"].includes(user?.memberStatus)) return { message: "This account is not active. Please contact support.", redirect: "/?inactive=1" };
       if (user?.isVerified?.email === "unverified") return { message: 'your email is not verified', data: user, redirect: `/?verifyemail=${user.mail}` }
       token = Token.generate({
         _id: user._id,

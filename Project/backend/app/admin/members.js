@@ -403,6 +403,34 @@ export async function remove(origin, id, reason, actor = null) {
     return { before: { status: from }, after: { status: "deleted", restoreUntil: new Date(now.getTime() + RESTORE_DAYS * DAY) } };
 }
 
+// Suspend, ban, reactivate, archive or restore (POST admin/members/{id}/status), as on the MFR backend. MADP's Data
+// requests page uses suspend for Hold and Deactivate and reactivate when the days are over (9 Dec 2026). Suspended,
+// banned and closed members cannot sign in or use the member API (controller/User.js, utils/isAuthenticated.js).
+const MOVES = {
+    suspend: { from: ["active"], to: "suspended" },
+    ban: { from: ["active", "suspended", "archived"], to: "banned" },
+    reactivate: { from: ["suspended", "banned"], to: "active" },
+    archive: { from: ["active"], to: "archived" },
+    restore: { from: ["archived"], to: "active" },
+};
+export const ACTIONS = Object.keys(MOVES);
+
+export async function setStatus(origin, id, action, reason) {
+    const move = MOVES[action];
+    if (!move) throw new AdminError("bad_action", "Unknown action");
+    if (!reason || String(reason).trim().length < 5) throw new AdminError("reason_required", "A reason is required");
+    const u = await load(origin, id);
+    const from = statusOf(u);
+    if (!move.from.includes(from)) throw new AdminError("bad_transition", `Cannot ${action} a member who is ${from}`, 409);
+    const r = await User.updateOne(
+        { _id: u._id, origin, memberStatus: u.memberStatus ?? null },
+        { $set: { memberStatus: move.to, statusReason: String(reason).trim().slice(0, 500), statusChangedAt: new Date() } },
+    );
+    if (!r.matchedCount) throw new AdminError("conflict", "The member changed just now. Reload and try again.", 409);
+    if (move.to !== "active") await mongoose.connection.db.collection("OTP").deleteMany({ origin, user: u._id }); // no sign-in codes left
+    return { before: { status: from }, after: { status: move.to } };
+}
+
 /** Undo a delete within RESTORE_DAYS: the member gets back the status they had before. */
 export async function undelete(origin, id, reason) {
     const why = needReason(reason);
