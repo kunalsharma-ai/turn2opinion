@@ -68,8 +68,8 @@ test("the page's action codes", async () => {
 test("a member files a request with their password; a second open one is refused", async (t) => {
     if (!up) return t.skip("no MongoDB");
     const me = { _id: ids.mina };
-    await assert.rejects(A.fileAccountAction(me, ORIGIN, { action: "Delete", password: "wrong" }), { status: 401 });
-    await assert.rejects(A.fileAccountAction(me, ORIGIN, { action: "Delete" }), { status: 401 });
+    await assert.rejects(A.fileAccountAction(me, ORIGIN, { action: "Delete", password: "wrong" }), { status: 400, code: "password" });
+    await assert.rejects(A.fileAccountAction(me, ORIGIN, { action: "Delete" }), { status: 400, code: "password" });
     await assert.rejects(A.fileAccountAction(me, ORIGIN, { id: ids.other, action: "Delete", password: "Secret#123" }), { status: 403 });
     await assert.rejects(A.fileAccountAction({ _id: ids.other }, ORIGIN, { action: "Delete", password: "Secret#123" }), { status: 403 }); // other brand
     await assert.rejects(A.fileAccountAction({ _id: "x", isApp: true }, ORIGIN, { action: "Delete", password: "Secret#123" }), { status: 403 });

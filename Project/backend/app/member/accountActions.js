@@ -6,6 +6,8 @@
 //   action "reactivate"  take a deactivated or held account back
 // Nothing changes on the account here. Each request is filed as a DataRequest for the support team, who review it in
 // MADP's Data requests screen (admin/datarequests.js) and carry it out by hand. The member types their password again.
+// A missing or wrong password answers 400, not 401: the member site's API helper treats any 401 as a dead login and
+// signs the member out.
 import { DataRequest, User } from "../model/index.js";
 
 export class AccountActionError extends Error {
@@ -46,16 +48,16 @@ export async function fileAccountAction(member, origin, body = {}) {
     if (body.id && String(body.id) !== String(member._id)) throw new AccountActionError("This request is not for your account.", 403, "forbidden");
 
     const password = typeof body.password === "string" ? body.password : "";
-    if (!password) throw new AccountActionError("Please enter your password.", 401, "password");
+    if (!password) throw new AccountActionError("Please enter your password.", 400, "password");
     const user = await User.findOne({ _id: member._id, origin });
     if (!user) throw new AccountActionError("This request is not for your account.", 403, "forbidden");
     let ok = false;
     try {
         ok = await user.verifyPassword(password);
     } catch (e) {
-        throw new AccountActionError("Your account has no password yet. Set one with Forgot password, then try again.", 401, "password");
+        throw new AccountActionError("Your account has no password yet. Set one with Forgot password, then try again.", 400, "password");
     }
-    if (!ok) throw new AccountActionError("That password is not right. Please try again.", 401, "password");
+    if (!ok) throw new AccountActionError("That password is not right. Please try again.", 400, "password");
 
     const { kind, days } = parsed;
     try {

@@ -15,6 +15,7 @@ import SocialAccounts from '../components/SocialAccounts.jsx';
 import { DataCentre, LevelCard, LinkedAccounts, ProfileFreshness, QuietHours, SurveyPrefs } from '../components/Grow.jsx';
 import { engageOn } from '../data/engage.js';
 import { IdentityEditor, LocationEditor } from '../components/AccountEdits.jsx';
+import { AccountPrivacy } from '../components/AccountClose.jsx';
 import { Avatar, Badge, Button, Card, Field, Icon, MLink, Toggle, cx, useToast } from '../components/ui.jsx';
 
 const MAX = 5 * 1024 * 1024;
@@ -421,6 +422,8 @@ export function ProfilePage() {
       {/* Social accounts: every segment (Kunal, 7 Dec 2026); Teens see an extra note in the card */}
       <SocialAccounts id="social" />
       {teen && <ParentSection />}
+      {/* Account & privacy: pause, hold, delete or reactivate, every segment (Kunal, 9 Dec 2026) */}
+      <AccountPrivacy />
     </div>
   );
 }
@@ -689,7 +692,7 @@ function PrivacySettings() {
         <div>
           <p className="mb-callout__title">{t('st.privacy.pause')}</p>
           <p className="mb-small">{t('st.privacy.pause.d')}</p>
-          <MLink to="myaccount" className="mb-linkbtn">
+          <MLink to="/member/profile/#account-privacy" className="mb-linkbtn">
             {t('ma.danger')} <Icon name="external" size={13} />
           </MLink>
         </div>

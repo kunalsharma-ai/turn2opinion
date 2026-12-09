@@ -483,6 +483,29 @@ const demoTicketThread = (id) =>
       ? [{ id: 'r2', message: 'Thanks, we have your request. Our team is checking your sign-up details and will reply here and by email within 2 working days.', by: 'Turn2Opinion Support', at: new Date(Date.now() - 864e5).toISOString() }]
       : [];
 
+// Preview only: account requests kept in sessionStorage. The password "wrong" is refused.
+const DEL_STORE = 't2o_demo_account_requests';
+function demoAccountRequests() {
+  try {
+    return JSON.parse(sessionStorage.getItem(DEL_STORE) || '[]');
+  } catch {
+    return [];
+  }
+}
+async function demoAccountAction(body) {
+  await new Promise((r) => setTimeout(r, 450));
+  if (!body.password || body.password === 'wrong') throw Object.assign(new Error('That password is not right. Please try again.'), { code: 'password' });
+  const a = body.action;
+  const kind = a === -1 ? 'hold' : typeof a === 'number' ? 'deactivate' : String(a).toLowerCase();
+  const row = { id: Math.random().toString(16).slice(2).padEnd(24, '0'), kind, days: typeof a === 'number' && a > 0 ? a : null, status: 'requested', note: '', at: new Date().toISOString() };
+  try {
+    sessionStorage.setItem(DEL_STORE, JSON.stringify([row, ...demoAccountRequests()]));
+  } catch {
+    /* private mode */
+  }
+  return { requestId: row.id, kind, days: row.days, status: 'requested' };
+}
+
 export const actions = {
   /** Payment methods: the same option list and profile answers the old My account page used. */
   async paymentMethods() {
@@ -541,6 +564,18 @@ export const actions = {
     if (ENV.DEMO_MODE) return { first: body.first, middle: body.middle, last: body.last, phone: body.phone, identityEditedAt: new Date().toISOString() };
     const r = await api.put('/api/v1/me/identity', body);
     if (!ok(r)) throw Object.assign(new Error(r?.message || 'error'), { code: r?.error, field: r?.field });
+    return r.data;
+  },
+  /** Account & privacy: the member's own pause / hold / delete / reactivate requests (GET /api/v1/auth/delete). */
+  async accountRequests() {
+    if (ENV.DEMO_MODE) return demoAccountRequests();
+    return call(() => api.get('/api/v1/auth/delete'));
+  },
+  /** File one: { id, action: 30 | 60 | 90 | -1 | 'Delete' | 'reactivate', password }. The Support Team carries it out. */
+  async accountAction(body) {
+    if (ENV.DEMO_MODE) return demoAccountAction(body);
+    const r = await api.post('/api/v1/auth/delete', body);
+    if (!ok(r)) throw Object.assign(new Error(r?.message || 'request failed'), { code: r?.error });
     return r.data;
   },
   /** Home location, any number of times: { country: 'IN', state: 'IN-DL', city, zip }. */

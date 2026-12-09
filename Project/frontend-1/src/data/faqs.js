@@ -42,7 +42,7 @@ export const FAQ_GROUPS = [
       },
       {
         q: 'How do I delete my account?',
-        a: 'Log in, open “My Profile” at the top right and choose “Delete Account”. We ask you to confirm through your registered email. You can restore the account within 30 days; after that, all account data is removed and you would need to create a new account to join again.'
+        a: 'Log in, open My account and go to “Account & privacy”. Choose “Delete my account” (or take a break for 30, 60 or 90 days instead) and confirm with your password. Our Support Team carries out the request, and you can follow its status on the same page. Once it is done, your account data is removed and you would need to create a new account to join again.'
       }
     ]
   },
