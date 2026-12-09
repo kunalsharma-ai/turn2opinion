@@ -917,3 +917,41 @@ html[data-mb-mode='dark'] :is(#t2o, body) .shx-pro, html[data-mb-mode='night'] :
   :is(#t2o, body) .xed__head, :is(#t2o, body) .xed__body { padding-left: 16px; padding-right: 16px; }
   :is(#t2o, body) .xed__actions > * { flex: 1 1 auto; }
 }
+
+/* ---------- Account & privacy: pause, hold, delete, reactivate (components/AccountClose.jsx) ---------- */
+:is(#t2o, body) .xdel { margin-top: 20px; scroll-margin-top: 96px; }
+:is(#t2o, body) .xdel-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 14px 0 4px; }
+:is(#t2o, body) .xdel-opt { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; text-align: left; padding: 14px 40px 14px 14px; border-radius: 14px; background: var(--mb-surface); border: 1.5px solid var(--mb-border); color: var(--mb-text); font: inherit; cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .15s; }
+:is(#t2o, body) .xdel-opt:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--mb-primary) 50%, var(--mb-border)); }
+:is(#t2o, body) .xdel-opt:focus-visible { outline: 3px solid color-mix(in srgb, var(--mb-primary) 45%, transparent); outline-offset: 2px; }
+:is(#t2o, body) .xdel-opt__icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: color-mix(in srgb, var(--mb-primary) 14%, transparent); color: var(--mb-primary); }
+:is(#t2o, body) .xdel-opt--danger .xdel-opt__icon { background: var(--mb-danger-soft); color: var(--mb-danger); }
+:is(#t2o, body) .xdel-opt--good .xdel-opt__icon { background: color-mix(in srgb, var(--mb-success, #16a34a) 16%, transparent); color: var(--mb-success, #16a34a); }
+:is(#t2o, body) .xdel-opt__text strong { display: block; font-weight: 800; margin-bottom: 2px; }
+:is(#t2o, body) .xdel-opt__text span { display: block; font-size: 0.86rem; line-height: 1.45; color: var(--mb-muted); }
+:is(#t2o, body) .xdel-opt__dot { position: absolute; top: 14px; right: 14px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--mb-border); }
+:is(#t2o, body) .xdel-opt.is-on { border-color: var(--mb-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--mb-primary) 18%, transparent); }
+:is(#t2o, body) .xdel-opt.is-on .xdel-opt__dot { border-color: var(--mb-primary); background: radial-gradient(circle, var(--mb-primary) 45%, transparent 50%); }
+:is(#t2o, body) .xdel-opt--danger.is-on { border-color: var(--mb-danger); box-shadow: 0 0 0 3px var(--mb-danger-soft); }
+:is(#t2o, body) .xdel-opt--danger.is-on .xdel-opt__dot { border-color: var(--mb-danger); background: radial-gradient(circle, var(--mb-danger) 45%, transparent 50%); }
+:is(#t2o, body) .xdel-days { margin-top: 12px; }
+:is(#t2o, body) .xdel__go { margin-top: 14px; }
+:is(#t2o, body) .xdel__help { margin-top: 14px; }
+:is(#t2o, body) .mb-btn.xdel-btn-danger { background: var(--mb-danger); border-color: var(--mb-danger); color: #fff; }
+:is(#t2o, body) .mb-btn.xdel-btn-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--mb-danger) 85%, #000); }
+:is(#t2o, body) .xdel-reqs { list-style: none; margin: 12px 0 10px; padding: 0; display: grid; gap: 10px; }
+:is(#t2o, body) .xdel-req { display: grid; grid-template-columns: auto 1fr; gap: 12px; padding: 14px 16px; border-radius: 14px; background: var(--mb-warning-soft); border: 1px solid color-mix(in srgb, var(--mb-warning) 45%, transparent); color: var(--mb-text); }
+:is(#t2o, body) .xdel-req > svg { color: var(--mb-warning); margin-top: 2px; }
+:is(#t2o, body) .xdel-req.is-delete { background: var(--mb-danger-soft); border-color: color-mix(in srgb, var(--mb-danger) 45%, transparent); }
+:is(#t2o, body) .xdel-req.is-delete > svg { color: var(--mb-danger); }
+:is(#t2o, body) .xdel-req p { margin: 4px 0 0; }
+:is(#t2o, body) .xdel-note { padding: 8px 10px; border-radius: 10px; background: var(--mb-surface); border: 1px solid var(--mb-border); }
+:is(#t2o, body) .xdel-list { list-style: disc; margin: 6px 0 0; padding-left: 18px; font-size: 0.88rem; line-height: 1.5; }
+:is(#t2o, body) .xdel-list li + li { margin-top: 4px; }
+:is(#t2o, body) .xdel-warn--danger { background: var(--mb-danger-soft); border-color: color-mix(in srgb, var(--mb-danger) 45%, transparent); }
+:is(#t2o, body) .xdel-warn--danger > svg { color: var(--mb-danger); }
+:is(#t2o, body) .xdel-m.is-delete .xed__icon { background: var(--mb-danger-soft); color: var(--mb-danger); }
+:is(#t2o, body) .xdel-word { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.12em; text-transform: uppercase; }
+:is(#t2o, body) .xdel-pw { display: flex; gap: 8px; align-items: center; }
+:is(#t2o, body) .xdel-pw .mb-input { flex: 1 1 auto; }
+:is(#t2o, body) .xdel-list li { display: list-item; }
