@@ -301,7 +301,18 @@ export const LOADERS = {
     return adaptReferrals(inv, reg, ctx.me);
   },
   alerts: async () => adaptAlerts(await call(() => api.get('/api/v1/alerts'))),
-  messages: async () => adaptInbox(await call(() => api.get('/api/v1/messages'))),
+  messages: async () => {
+    const inbox = adaptInbox(await call(() => api.get('/api/v1/messages')));
+    // help desk tickets (MADP automation and our team) sit next to the chats, newest first
+    if (!(await helpdeskOn())) return inbox;
+    const hd = await call(() => api.get('/api/v1/helpdesk/tickets')).catch(() => null);
+    const extra = (hd?.tickets || []).map(helpdeskConversation).filter((c) => !inbox.conversations.some((x) => x.no === c.no));
+    extra.forEach((c) => helpdeskNos.add(c.no));
+    if (!extra.length) return inbox;
+    const conversations = [...inbox.conversations, ...extra].sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0));
+    const unreadC = conversations.filter((c) => c.unread > 0).length;
+    return { ...inbox, conversations, unread: { ...inbox.unread, conversations: unreadC, total: unreadC + inbox.unread.announcements } };
+  },
   guardian: async (ctx) => (ctx.me?.type === 'teen' ? adaptGuardian(await call(() => api.get('/api/v1/user/teen-profile'))) : null),
   socials: async (ctx) => {
     // the member's own requests decide each page's status; the pages still show if that list can't load
@@ -389,7 +400,45 @@ export function adaptConversation(c) {
     replies: num(c.replies),
     canReply: c.canReply !== false && c.status !== 'closed',
     createdAt: c.createdAt || null,
-    updatedAt: c.updatedAt || c.createdAt || null
+    updatedAt: c.updatedAt || c.createdAt || null,
+    helpdesk: c.helpdesk === true
+  };
+}
+/** MADP help desk ticket numbers look like T2O-2612-00001 (panel, year and month, number). */
+export const isHelpdeskNo = (no) => /^[A-Z0-9]{2,8}-\d{4}-\d{5}$/.test(String(no || ''));
+/** Ticket numbers the Messages page got from the help desk; any other number is a panel chat. */
+const helpdeskNos = new Set();
+const viaHelpdesk = (no) => helpdeskNos.has(String(no)) || (!helpdeskNos.size && isHelpdeskNo(no));
+const HD_STATE = { Sent: 'waiting', 'Our team is on it': 'waiting', Replied: 'replied', 'Waiting for you': 'replied' };
+/** A help desk ticket (GET /api/v1/helpdesk/tickets) as a Messages conversation, so its replies show here too. */
+export function helpdeskConversation(t) {
+  return adaptConversation({
+    no: t.ticket_no,
+    subject: t.subject || t.topic || 'Your query',
+    topic: 'other',
+    status: t.solved ? 'resolved' : 'open',
+    state: t.solved ? 'resolved' : HD_STATE[t.status_label] || 'waiting',
+    preview: t.preview || '',
+    lastFrom: 'team',
+    unread: t.unread,
+    updatedAt: t.updated_at,
+    helpdesk: true
+  });
+}
+/** A help desk thread (GET /api/v1/helpdesk/tickets/:no) in the Messages page's shape. */
+export function helpdeskThread(d, row = {}) {
+  const msgs = Array.isArray(d?.messages) ? d.messages : [];
+  return {
+    conversation: adaptConversation({
+      ...row,
+      no: d?.ticket_no || row.no,
+      status: d?.solved ? 'resolved' : 'open',
+      state: d?.solved ? 'resolved' : HD_STATE[d?.status_label] || row.state || 'waiting',
+      replies: msgs.filter((m) => m.from !== 'member').length,
+      updatedAt: msgs.length ? msgs[msgs.length - 1].created_at : row.updatedAt,
+      helpdesk: true
+    }),
+    messages: msgs.map((m) => ({ id: m.id, from: m.from === 'member' ? 'member' : 'team', name: m.from === 'member' ? '' : m.author || 'Turn2Opinion Support', body: m.body || '', at: m.created_at || null }))
   };
 }
 export function adaptInbox(d) {
@@ -503,12 +552,19 @@ export function adaptHelpdeskTicket(t) {
     at: t.updated_at || null
   };
 }
-/** Replies from the team on a help desk ticket, newest first like the panel's own replies. */
-export const adaptHelpdeskThread = (d) =>
-  (d?.messages || [])
+/**
+ * Replies from the team on a help desk ticket, newest first like the panel's own replies. The list also carries
+ * `ask`: "solved" while MADP waits for "Did this solve it?", "team" after a first "No" (one more "No" hands the
+ * ticket to a person on MADP's Ticket desk), otherwise null.
+ */
+export function adaptHelpdeskThread(d) {
+  const list = (d?.messages || [])
     .filter((m) => m.from !== 'member')
     .map((m) => ({ id: m.id, message: m.body || '', by: m.author || 'Turn2Opinion Support', at: m.created_at || null }))
     .reverse();
+  list.ask = d?.solved ? null : d?.show_feedback ? 'solved' : d?.clarify_options ? 'team' : null;
+  return list;
+}
 let helpdeskCache = null;
 async function helpdeskOn() {
   if (helpdeskCache && Date.now() - helpdeskCache.at < 60_000) return helpdeskCache.on;
@@ -761,9 +817,15 @@ export const actions = {
       .map((c) => ({ id: c._id, message: c.message || '', by: c.created?.By?.fullName || c.created?.By?.name?.first || 'Turn2Opinion Support', at: c.createdAt || c.created?.At || null }))
       .reverse();
   },
+  /** "Did this solve it?" on a help desk ticket (id "hd:<ticket no>"). */
+  async helpdeskFeedback(id, solved) {
+    if (ENV.DEMO_MODE) return { ok: true };
+    return call(() => api.post(`/api/v1/helpdesk/tickets/${encodeURIComponent(String(id).replace(/^hd:/, ''))}/feedback`, { solved: solved === true }));
+  },
   // ---- Messages: chats with the team (answered from MADP's Ticket desk) and messages the team sent ----
   async messageThread(no) {
     if (ENV.DEMO_MODE) return demoThread(no);
+    if (viaHelpdesk(no)) return helpdeskThread(await call(() => api.get(`/api/v1/helpdesk/tickets/${encodeURIComponent(no)}`)), { no });
     return adaptThread(await call(() => api.get(`/api/v1/messages/conversations/${encodeURIComponent(no)}`)));
   },
   async startConversation({ subject, message, topic }) {
@@ -782,6 +844,10 @@ export const actions = {
       c.thread.push({ id: `r${Date.now()}`, from: 'member', name: 'You', body: message, at: new Date().toISOString() });
       if (['pending', 'resolved'].includes(c.status)) c.status = 'open';
       return demoThread(no);
+    }
+    if (viaHelpdesk(no)) {
+      await call(() => api.post(`/api/v1/helpdesk/tickets/${encodeURIComponent(no)}/messages`, { message: String(message || '').slice(0, 1000) }));
+      return helpdeskThread(await call(() => api.get(`/api/v1/helpdesk/tickets/${encodeURIComponent(no)}`)), { no });
     }
     const r = await api.post(`/api/v1/messages/conversations/${encodeURIComponent(no)}/reply`, { message });
     if (!ok(r)) throw new Error(r?.message || 'error');

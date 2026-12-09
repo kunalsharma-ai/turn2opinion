@@ -35,3 +35,33 @@ test('help desk tickets list like panel tickets and open their thread from MADP'
   assert.deepEqual(th.map((m) => m.message), ['Second reply', 'First reply']);
   assert.equal(th[0].by, 'Team Turn2Opinion Support');
 });
+
+test('"Did this solve it?" shows while MADP waits for it, then "send to the team" after a first No', () => {
+  assert.equal(adaptHelpdeskThread({ messages: [], show_feedback: true }).ask, 'solved');
+  assert.equal(adaptHelpdeskThread({ messages: [], show_feedback: false, clarify_options: { kind: 'intents' } }).ask, 'team');
+  assert.equal(adaptHelpdeskThread({ messages: [], solved: true, show_feedback: true }).ask, null);
+  assert.equal(adaptHelpdeskThread({ messages: [] }).ask, null);
+});
+
+test('help desk tickets show on the Messages page with the team replies', async () => {
+  const { helpdeskConversation, helpdeskThread, isHelpdeskNo } = await import('../src/member/data/source.js');
+  assert.equal(isHelpdeskNo('T2O-2612-00001'), true);
+  assert.equal(isHelpdeskNo('T2O-3112'), false);
+  const c = helpdeskConversation({ ticket_no: 'T2O-2612-00001', subject: 'Points not credited', status_label: 'Replied', solved: false, preview: 'Hi Asha', updated_at: '2026-12-09T10:00:00Z', unread: 1 });
+  assert.equal(c.state, 'replied');
+  assert.equal(c.helpdesk, true);
+  assert.equal(c.unread, 1);
+  assert.equal(helpdeskConversation({ ticket_no: 'X-2612-00002', solved: true }).state, 'resolved');
+  const th = helpdeskThread({
+    ticket_no: 'T2O-2612-00001',
+    status_label: 'Our team is on it',
+    messages: [
+      { id: '1', from: 'member', body: 'help', created_at: '2026-12-09T10:00:00Z' },
+      { id: '2', from: 'support', author: 'Team Turn2Opinion Support', body: 'On it', created_at: '2026-12-09T10:05:00Z' }
+    ]
+  });
+  assert.deepEqual(th.messages.map((m) => m.from), ['member', 'team']);
+  assert.equal(th.messages[1].name, 'Team Turn2Opinion Support');
+  assert.equal(th.conversation.state, 'waiting');
+  assert.equal(th.conversation.replies, 1);
+});

@@ -451,6 +451,14 @@ function Ask({ me, topics, preset, faqs, onFaq }) {
     }
   };
 
+  const refreshThread = (tk) => {
+    actions
+      .ticketThread(tk.id)
+      .then((r) => setThreads((m) => ({ ...m, [tk.id]: r })))
+      .catch(() => {});
+    load();
+  };
+
   const cur = topics.find((t) => t.id === topic);
   return (
     <section className="hc-sec hc-ask" id="help-ask" aria-labelledby="hc-ask-t">
@@ -599,6 +607,7 @@ function Ask({ me, topics, preset, faqs, onFaq }) {
                       ) : (
                         <p className="hc-mine__empty">No reply yet. We usually reply within 2 working days.</p>
                       )}
+                      {th && th.ask && <Solved tk={tk} ask={th.ask} onDone={() => refreshThread(tk)} />}
                     </div>
                   )}
                 </li>
@@ -608,6 +617,44 @@ function Ask({ me, topics, preset, faqs, onFaq }) {
         )}
       </div>
     </section>
+  );
+}
+
+/**
+ * "Did this solve it?" under an answer from MADP's help desk. Yes closes the query; No lets automation try once more
+ * (or offer topics), and a second No sends it to a person in our support team, as on MyFrequentRewards and
+ * MyHealthOpinions.
+ */
+function Solved({ tk, ask, onDone }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const send = async (solved) => {
+    setBusy(true);
+    try {
+      await actions.helpdeskFeedback(tk.id, solved);
+      feedback(solved ? 'success' : 'toggle');
+      toast(solved ? 'Glad that helped. We’ve closed this query.' : 'Thanks. Our support team will look at it and reply here.', 'success');
+      onDone();
+    } catch (ex) {
+      toast(ex?.message && !/request failed/i.test(ex.message) ? ex.message : 'That didn’t go through. Please try again.', 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="hc-solved" role="group" aria-label="Did this solve it?">
+      <p>{ask === 'solved' ? 'Did this solve it?' : 'Still not sorted? Our support team can take over.'}</p>
+      <div className="hc-solved__btns">
+        {ask === 'solved' && (
+          <Button size="sm" onClick={() => send(true)} disabled={busy}>
+            Yes, solved
+          </Button>
+        )}
+        <Button size="sm" variant="ghost" onClick={() => send(false)} disabled={busy}>
+          {ask === 'solved' ? 'No, I still need help' : 'Send to the support team'}
+        </Button>
+      </div>
+    </div>
   );
 }
 
