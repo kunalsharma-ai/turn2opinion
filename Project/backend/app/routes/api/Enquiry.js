@@ -5,8 +5,8 @@
 // No sign-in: rate limited per IP, a honeypot field drops bots, and a CAPTCHA is checked when one is sent.
 import express from "express";
 import { Support as supportController, User } from "../../controller/index.js";
-import { expressRoute, getMailer, sendMail } from "../../utils/index.js";
-import { teamRecipients } from "../../utils/supportAccess.js";
+import { expressRoute } from "../../utils/index.js";
+import { sendTicketMailLater } from "../../utils/ticketMail.js";
 import { requireCaptcha } from "../../utils/captcha.js";
 import { enquiryLimit } from "../../utils/limits.js";
 import { enquiryTicket, text } from "../../utils/enquiry.js";
@@ -25,20 +25,16 @@ router.post(
         const ticket = enquiryTicket(body);
         const data = await supportController.create(ticket);
         const who = ticket.issueRaisedBy;
-        // e-mails never decide the answer: the ticket exists, and the team also sees it in the console
+        // e-mails never decide the answer: the ticket exists, and the team also sees it in the console. They go out
+        // after the answer (issue #119: waiting for them made Live help say "The server took too long").
+        let team = [];
         try {
-            const toUser = await getMailer("support", "ticket-created-user", { user: who, data });
-            await sendMail({ origin: req.origin, "content-type": "application/json" }, who.email, `${process.env.PROJECT_NAME}: Support Ticket Created`, toUser.data);
+            team = await User.listTeamMembers();
         } catch (e) {
-            console.error("enquiry: member e-mail failed", e?.message);
+            console.error("enquiry: team list failed", e?.message);
         }
-        try {
-            const toTeam = await getMailer("support", "ticket-created-team", { user: who, data });
-            for (const to of teamRecipients(await User.listTeamMembers()))
-                await sendMail({ origin: req.origin, "content-type": "application/json" }, to, `${process.env.PROJECT_NAME}: Support Ticket Created`, toTeam.data);
-        } catch (e) {
-            console.error("enquiry: team e-mail failed", e?.message);
-        }
+        const subject = `${process.env.PROJECT_NAME}: Support Ticket Created`;
+        sendTicketMailLater(req.origin, "ticket-created", subject, subject, { user: who, data }, who.email, team);
         return {
             message: "Thanks, your question is with our support team. We’ll reply by email.",
             data: { ticketNo: data.ticketNo || "" }

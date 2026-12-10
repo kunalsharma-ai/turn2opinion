@@ -9,50 +9,23 @@ import {
     expressView,
     isAuthenticated,
     fsLogger,
-    getMailer,
-    sendMail,
     Token
 } from "../../utils/index.js"
 import {
     resolveCaller,
     ticketListFilter,
     assertTicketAccess,
-    mayRaiseForOthers,
-    teamRecipients
+    mayRaiseForOthers
 } from "../../utils/supportAccess.js";
+import { sendTicketMailLater } from "../../utils/ticketMail.js";
 const router = express.Router();
 
 // role is select:false on users, so it is loaded here for the access checks.
 const loadUser = id => User.model.findById(id).select("+role mail");
 const caller = req => resolveCaller(req, loadUser);
 
-// Member + team e-mails for a ticket. Never throws: each send is tried on its own and a failure is
-// only logged, so a saved ticket or reply is always answered as a success (issue #102).
-async function mailTicket(req, name, userSubject, teamSubject, vars, memberEmail, teamMembers) {
-    const headers = { origin: req.origin, "content-type": "application/json" };
-    if (memberEmail) {
-        try {
-            const m = await getMailer("support", `${name}-user`, vars);
-            await sendMail(headers, memberEmail, userSubject, m.data);
-        } catch (e) {
-            console.error(`support: ${name} member e-mail failed`, e?.message);
-        }
-    }
-    let toTeam;
-    try {
-        toTeam = await getMailer("support", `${name}-team`, vars);
-    } catch (e) {
-        console.error(`support: ${name} team e-mail failed`, e?.message);
-        return;
-    }
-    for (const to of teamRecipients(teamMembers)) {
-        try {
-            await sendMail(headers, to, teamSubject, toTeam.data);
-        } catch (e) {
-            console.error(`support: ${name} team e-mail to one recipient failed`, e?.message);
-        }
-    }
-}
+// Ticket e-mails go out after the answer (issue #119) and never fail it (issue #102): utils/ticketMail.js.
+const mailTicket = (req, ...rest) => sendTicketMailLater(req.origin, ...rest);
 async function readOwnTicket(req) {
     const who = await caller(req);
     let ticket = null;
@@ -138,7 +111,7 @@ router
             // issue #102: the ticket is saved, so the member is told it was sent. E-mails are best-effort:
             // a failing team copy (or mailer) used to turn this into an error after the member's own
             // "Ticket Created" e-mail had already gone out.
-            await mailTicket(req, "ticket-created", `${process.env.PROJECT_NAME}: Support Ticket Created`,
+            mailTicket(req, "ticket-created", `${process.env.PROJECT_NAME}: Support Ticket Created`,
                 `${process.env.PROJECT_NAME}: Support Ticket Created`, { user: issueRaisedBy, data }, issueRaisedBy.email, teamMembers);
             return { message, data };
         },
@@ -217,7 +190,7 @@ router
             } catch (e) {
                 console.error("support: team list failed", e?.message);
             }
-            await mailTicket(req, "ticket-updated", `Re: ${process.env.PROJECT_NAME}: Support Ticket Updated`,
+            mailTicket(req, "ticket-updated", `Re: ${process.env.PROJECT_NAME}: Support Ticket Updated`,
                 `${process.env.PROJECT_NAME}: Support Ticket Updated`, { user: ticket.issueRaisedBy, reply: data, repliedBy: req.user },
                 ticket.issueRaisedBy?.email, teamMembers);
 

@@ -19,6 +19,7 @@ let tickets = [];
 let sent = [];
 let deleted = [];
 let failTo = new Set(); // addresses whose e-mail throws, like a down mail service
+let mailGate = null; // a promise every e-mail waits for, like a mail service that never answers
 
 const matches = (t, q) => Object.entries(q).every(([k, v]) =>
     k.split(".").reduce((o, p) => o?.[p], t) === v);
@@ -51,11 +52,17 @@ mock.module("../app/utils/index.js", {
         fsLogger: class {},
         Token: {},
         getMailer: async (group, name) => ({ data: `<${name}>` }),
-        sendMail: async (headers, to, subject, content) => { if (failTo.has(to)) throw new Error("mail service down"); sent.push({ to, subject, content }); return {}; }
+        sendMail: async (headers, to, subject, content) => {
+            if (mailGate) await mailGate;
+            if (failTo.has(to)) throw new Error("mail service down");
+            sent.push({ to, subject, content });
+            return {};
+        }
     }
 });
 realExpressRoute = (await import("../app/utils/expressRoute.js")).default;
 const { default: router } = await import("../app/routes/api/Support.js");
+const { ticketMailsSettled } = await import("../app/utils/ticketMail.js");
 
 let server, base;
 before(async () => {
@@ -88,7 +95,9 @@ const call = async (user, method, path = "", body) => {
         headers: { "x-user": user, "content-type": "application/json" },
         body: body ? JSON.stringify(body) : undefined
     });
-    return { status: r.status, json: await r.json() };
+    const out = { status: r.status, json: await r.json() };
+    await ticketMailsSettled(); // e-mails go out after the answer (issue #119)
+    return out;
 };
 const ids = r => r.json.data.map(t => t._id).sort();
 
@@ -190,4 +199,25 @@ test("a failing member e-mail does not fail the ticket or a reply either", async
     assert.equal(rep.status, 200);
     assert.equal(rep.json.status, "success");
     assert.ok(sent.some(m => m.content === "<ticket-updated-team>"));
+});
+
+// issue #119: Live help said "The server took too long" though the ticket was saved and the e-mail arrived, because
+// the answer waited for every e-mail. The answer no longer waits for the mail service.
+test("a ticket is answered at once even while the mail service hangs", async () => {
+    let release;
+    mailGate = new Promise(r => { release = r; });
+    try {
+        const r = await Promise.race([
+            fetch(base, { method: "PUT", headers: { "x-user": "u1", "content-type": "application/json" }, body: JSON.stringify({ subject: "Help" }) }).then(x => x.json()),
+            new Promise((_, no) => setTimeout(() => no(new Error("the answer waited for the e-mails")), 2000))
+        ]);
+        assert.equal(r.status, "success");
+        assert.equal(sent.length, 0, "no e-mail went yet");
+        release();
+        await ticketMailsSettled();
+        assert.ok(sent.some(m => m.to === "asha@example.com" && m.content === "<ticket-created-user>"));
+    } finally {
+        mailGate = null;
+        release?.();
+    }
 });

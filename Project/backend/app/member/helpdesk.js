@@ -13,6 +13,7 @@
 import crypto from "node:crypto";
 import mongoose from "mongoose";
 import { SupportLink, User, Response } from "../model/index.js";
+import { sendTicketMailLater } from "../utils/ticketMail.js";
 
 export const DEFAULT_PANEL = "t2o";
 const INTAKE = "/api/v1/support/intake";
@@ -209,7 +210,30 @@ export async function createTicket(req) {
         attachment: attachment(b.attachment),
         ...(b.website ? { website: String(b.website).slice(0, 200) } : {}),
     };
-    return (await ask(req, "POST", "/tickets", { body, idempotencyKey: key })).data;
+    const data = (await ask(req, "POST", "/tickets", { body, idempotencyKey: key })).data;
+    if (data?.ticket_no && !data.merged && !b.website) ticketCreatedMail(req, u, body, data.ticket_no);
+    return data;
+}
+
+const TEAM_ROLES = ["superadmin", "root", "admin", "agent"];
+const fullName = (u) => [u.name?.first, u.name?.middle, u.name?.last].map((x) => String(x || "").trim()).filter(Boolean).join(" ");
+
+/**
+ * Issue #120: a ticket raised through MADP's help desk sent no e-mail at all, because the panel left that to MADP and
+ * MADP holds member e-mails until its sending switches are on. The member (and the team) now get the same "Support
+ * Ticket Created" e-mail as a panel ticket, after the answer, best-effort. MADP's automated reply follows separately.
+ * A ticket MADP joined to an open one (merged) gets none: the member already has that ticket's e-mail.
+ */
+function ticketCreatedMail(req, u, body, ticketNo) {
+    const user = { name: fullName(u) || body.member_first_name || "", email: body.member_email };
+    const first = String(body.message || "").split("\n").map((l) => l.trim()).find(Boolean);
+    const data = { ticketNo, subject: (first || [body.category, body.sub_category].filter(Boolean).join(" › ")).slice(0, 150), category: body.category };
+    const team = async () => {
+        if (mongoose.connection.readyState !== 1) return [];
+        return User.collection.find({ origin: req.origin, role: { $in: TEAM_ROLES }, isDeleted: { $ne: true } }, { projection: { mail: 1 } }).toArray();
+    };
+    const subject = `${process.env.PROJECT_NAME || "Turn2Opinion"}: Support Ticket Created`;
+    sendTicketMailLater(req.origin, "ticket-created", subject, subject, { user, data }, user.email, team);
 }
 
 export async function listTickets(req) {
