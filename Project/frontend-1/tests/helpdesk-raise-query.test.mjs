@@ -8,6 +8,8 @@ test('help topics map to MADP ticket categories', () => {
   assert.equal(helpdeskCategory('rewards'), 'Points');
   assert.equal(helpdeskCategory('surveys'), 'Surveys');
   assert.equal(helpdeskCategory('profiles'), 'Profile');
+  assert.equal(helpdeskCategory('profile'), 'Profile'); // Messages page "New" topic
+  assert.equal(helpdeskCategory('general'), 'Something else');
   assert.equal(helpdeskCategory('account'), 'Account');
   assert.equal(helpdeskCategory('technical'), 'Something else');
   assert.equal(helpdeskCategory('other'), 'Something else');

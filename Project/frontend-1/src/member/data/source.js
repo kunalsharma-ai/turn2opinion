@@ -528,6 +528,7 @@ export function adaptTicket(d) {
  */
 export const HELPDESK_CATEGORY = {
   profiles: 'Profile',
+  profile: 'Profile',
   surveys: 'Surveys',
   pro: 'Surveys',
   rewards: 'Points',
@@ -833,6 +834,18 @@ export const actions = {
       const no = `T2O-${3200 + demoMsg.conversations.length}`;
       demoMsg.conversations.unshift({ no, subject, topic, status: 'new', createdAt: new Date().toISOString(), thread: [{ id: `n${Date.now()}`, from: 'member', name: 'You', body: message, at: new Date().toISOString() }], seen: 1 });
       return demoThread(no);
+    }
+    // Kunal, 10 Dec 2026: "New" on the Messages page wrote the panel's own ticket (THLP…), so MADP's automation never
+    // saw it. While MADP's help desk is linked it goes there, like MHO: automation answers what it can, the rest goes
+    // to the team's Ticket desk, and the reply shows in this same conversation.
+    if (await helpdeskOn()) {
+      const d = await call(() => api.post('/api/v1/helpdesk/tickets', { category: helpdeskCategory(topic), message: helpdeskMessage(subject, message) }));
+      const no = String(d?.ticket_no || '');
+      if (!no) throw new Error('Your message was not sent. Please try again.');
+      helpdeskNos.add(no);
+      const row = { no, subject, topic, state: 'waiting', updatedAt: new Date().toISOString() };
+      const th = await call(() => api.get(`/api/v1/helpdesk/tickets/${encodeURIComponent(no)}`)).catch(() => null);
+      return th ? helpdeskThread(th, row) : helpdeskThread({ ticket_no: no, messages: [{ id: 'm1', from: 'member', body: helpdeskMessage(subject, message), created_at: row.updatedAt }] }, row);
     }
     const r = await api.post('/api/v1/messages/conversations', { subject, message, topic });
     if (!ok(r)) throw new Error(r?.message || 'error');
