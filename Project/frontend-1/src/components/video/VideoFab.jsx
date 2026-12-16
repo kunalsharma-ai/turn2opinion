@@ -14,7 +14,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { usePath } from '../../router/Router.jsx';
-import { videoFor, YT_CHANNEL } from '../../data/videos.js';
+import { usePageVideos, videoFor, ytChannel } from '../../data/videos.js';
 import { visit } from '../../utils/storage.js';
 import VideoShowcase, { YtMark } from './VideoShowcase.jsx';
 
@@ -120,6 +120,7 @@ function Nudge({ v, phase, onOpen, onClose, onHold }) {
 
 export default function VideoFab({ quiet = false }) {
   const path = usePath();
+  usePageVideos();
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState(true);
   const [phase, setPhase] = useState(null); // null | typing | shown | out
@@ -165,11 +166,11 @@ export default function VideoFab({ quiet = false }) {
     setOpen(true);
   }, [path]);
   useEffect(() => {
-    const h = () => (v ? setOpen(true) : window.open(YT_CHANNEL, '_blank', 'noopener'));
+    const h = () => (v ? setOpen(true) : window.open(ytChannel(), '_blank', 'noopener'));
     window.addEventListener('t2o:open-video', h);
     return () => window.removeEventListener('t2o:open-video', h);
   }, [v]);
-  const go = () => (v ? watch() : window.open(YT_CHANNEL, '_blank', 'noopener'));
+  const go = () => (v ? watch() : window.open(ytChannel(), '_blank', 'noopener'));
   return (
     <>
       <button

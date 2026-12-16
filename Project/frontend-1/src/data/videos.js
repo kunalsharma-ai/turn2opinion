@@ -12,7 +12,17 @@
 //
 // `template` picks the visual world of the showcase (see components/video/templates.jsx and
 // styles/video.css). Every page has its own, so no two pages present their video the same way.
+//
+// MADP can change any page's video, and the channel link, without a new build: see data/siteVideos.js. A page MADP
+// has no link for keeps the `yt` below.
+import { ENV } from '../config/env.js';
+import { siteChannel, useSiteVideos, withSiteVideo } from './siteVideos.js';
+
 export const YT_CHANNEL = 'https://www.youtube.com/@Turn2Opinion';
+/** The channel link: MADP's when it set one, else YT_CHANNEL. */
+export const ytChannel = () => siteChannel(YT_CHANNEL);
+/** Call in components that show a page video, so they re-render once MADP's list arrives. */
+export const usePageVideos = () => useSiteVideos(ENV.API_SITE_VIDEOS_URL);
 
 export const PAGE_VIDEOS = [
   {
@@ -288,8 +298,14 @@ export const PAGE_VIDEOS = [
 
 const norm = (p) => (String(p || '/').split(/[?#]/)[0].replace(/\/+$/, '') || '') + '/';
 
-/** The video for a path: an exact match first, then the longest prefix match. */
+/** The video for a path (with MADP's link for that entry applied, if it has one). */
 export function videoFor(path) {
+  const v = builtInVideoFor(path);
+  return withSiteVideo(v, v && v.path, (e, o) => ({ ...e, yt: o.id, start: o.start || undefined }));
+}
+
+/** The built-in entry for a path: an exact match first, then the longest prefix match. */
+function builtInVideoFor(path) {
   const p = norm(path);
   const exact = PAGE_VIDEOS.find((v) => v.match !== 'prefix' && norm(v.path) === p);
   if (exact) return exact;
