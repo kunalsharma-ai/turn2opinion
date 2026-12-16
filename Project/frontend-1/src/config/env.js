@@ -12,6 +12,8 @@ export const ENV = {
   API_LOGIN_URL: str(env.VITE_API_LOGIN_URL, '/api/login'),
   API_ENQUIRY_URL: str(env.VITE_API_ENQUIRY_URL, '/api/v1/enquiry'), // issue #93: served by backend routes/api/Enquiry.js
   API_REVIEWS_URL: str(env.VITE_API_REVIEWS_URL, '/api/reviews'),
+  // Page videos set in MADP (data/siteVideos.js); "off" keeps only the built-in videos.
+  API_SITE_VIDEOS_URL: str(env.VITE_API_SITE_VIDEOS_URL, '/api/v1/content/site-videos').replace(/^off$/i, ''),
   ACTIVITY_FEED_URL: str(env.VITE_ACTIVITY_FEED_URL),
   DASHBOARD_URL: str(env.VITE_DASHBOARD_URL, '/dashboard'),
   RECAPTCHA_SITE_KEY: str(env.VITE_RECAPTCHA_SITE_KEY),

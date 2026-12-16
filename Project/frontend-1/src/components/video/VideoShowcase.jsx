@@ -12,7 +12,7 @@ import { usePath } from '../../router/Router.jsx';
 import { useInView } from '../../hooks/useMounted.js';
 import { Link } from '../../router/Router.jsx';
 import Icon from '../Icon.jsx';
-import { YT_CHANNEL, ytEmbed } from '../../data/videos.js';
+import { ytChannel, ytEmbed } from '../../data/videos.js';
 
 
 /** The YouTube mark: white rounded tile with a red play triangle. */
@@ -66,7 +66,7 @@ export function VideoScreen({ v, autoFocus }) {
               </span>
             </button>
           ) : (
-            <a className="vs-play" href={YT_CHANNEL} target="_blank" rel="noopener noreferrer" aria-label={`Watch ${label} on the Turn2Opinion YouTube channel (opens in a new tab)`} autoFocus={autoFocus}>
+            <a className="vs-play" href={ytChannel()} target="_blank" rel="noopener noreferrer" aria-label={`Watch ${label} on the Turn2Opinion YouTube channel (opens in a new tab)`} autoFocus={autoFocus}>
               <span className="vs-play__ring" aria-hidden="true" />
               <span className="vs-play__core" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="30" height="30">
@@ -104,7 +104,7 @@ function Cta({ cta, onNavigate }) {
   );
 }
 
-const ytWatch = (v) => (v.yt ? `https://www.youtube.com/watch?v=${encodeURIComponent(v.yt)}` : YT_CHANNEL);
+const ytWatch = (v) => (v.yt ? `https://www.youtube.com/watch?v=${encodeURIComponent(v.yt)}` : ytChannel());
 
 /**
  * "Watch this whole page as a video" (Kunal, 18 Nov 2026): under every page's showcase, four steps that
@@ -165,7 +165,7 @@ function VideoEngage({ v }) {
           </a>
         </li>
         <li style={{ '--i': 2 }}>
-          <a className="ve-step ve-step--sub" href={`${YT_CHANNEL}?sub_confirmation=1`} target="_blank" rel="noopener noreferrer">
+          <a className="ve-step ve-step--sub" href={`${ytChannel()}?sub_confirmation=1`} target="_blank" rel="noopener noreferrer">
             <span className="ve-ico" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="22" height="22">
                 <path d="M12 22a2.5 2.5 0 002.4-2h-4.8a2.5 2.5 0 002.4 2zm7-6V11a7 7 0 00-5.5-6.8V3.5a1.5 1.5 0 00-3 0v.7A7 7 0 005 11v5l-2 2v1h18v-1z" fill="currentColor" />
@@ -226,7 +226,7 @@ export default function VideoShowcase({ v, modal = false, onNavigate, headingId 
           )}
           <div className="vs-ctas">
             <Cta cta={v.cta} onNavigate={onNavigate} />
-            <a className="vs-btn vs-btn--yt" href={YT_CHANNEL} target="_blank" rel="noopener noreferrer">
+            <a className="vs-btn vs-btn--yt" href={ytChannel()} target="_blank" rel="noopener noreferrer">
               <YtMark size={22} /> Subscribe
             </a>
           </div>

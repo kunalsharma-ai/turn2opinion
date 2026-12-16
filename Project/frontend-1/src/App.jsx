@@ -13,7 +13,7 @@ import { I18nProvider } from './i18n/I18nProvider.jsx';
 import { useI18n } from './i18n/I18nProvider.jsx';
 import MemberGuard from './components/MemberGuard.jsx';
 import VideoShowcase from './components/video/VideoShowcase.jsx';
-import { videoFor } from './data/videos.js';
+import { usePageVideos, videoFor } from './data/videos.js';
 
 const LanguagePicker = lazy(() => import('./components/LanguagePicker.jsx').then((m) => ({ default: m.LanguagePicker })));
 const TranslateStatus = lazy(() => import('./components/LanguagePicker.jsx').then((m) => ({ default: m.TranslateStatus })));
@@ -62,6 +62,7 @@ function GlobalWidgetsLoader() {
 }
 
 function Shell() {
+  usePageVideos(); // MADP's page videos (data/siteVideos.js); the built-in ones show until they arrive
   const path = usePath();
   const { route, params } = matchRoute(path);
   const ready = isReady(route, path);
