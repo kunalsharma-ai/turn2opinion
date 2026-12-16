@@ -361,6 +361,9 @@ export default mongooseModel(
         deletedBy: { type: String, trim: true },
         statusReason: { type: String, trim: true },
         statusChangedAt: { type: Date },
+        // Set when MADP merges this account into another (admin/merge.js); the account is then closed. Undo unsets it.
+        mergedInto: { type: mongoose.Schema.Types.ObjectId },
+        mergedAt: { type: Date },
         registrationClosedReason: { type: String },
         // Marketing e-mail consent ("News and offers"). Unset means never asked: treat it as no. Only an explicit
         // tick grants it; nothing opts existing members in. Teens can't opt in. See utils/marketing.js.

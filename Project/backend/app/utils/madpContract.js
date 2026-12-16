@@ -53,6 +53,8 @@ export const CAPABILITIES = [
     // delete members (soft, restore within 30 days, permanent delete by a second admin) and the Archive of console
     // content (app/admin/members.js remove/undelete/purge, app/admin/trash.js), contract 1.3.0
     "admin.members.delete",
+    // duplicate accounts: find, merge (dry run first) and undo (app/admin/merge.js), contract 1.0.0
+    "admin.members.duplicates",
     "admin.trash",
     // a new profile, created switched off and empty (app/admin/qb.js createProfile), contract 1.10.0
     "admin.profiles.create",

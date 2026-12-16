@@ -30,9 +30,10 @@ import * as supportLink from "./supportLink.js";
 import * as trash from "./trash.js";
 import * as socialFollows from "./socialfollows.js";
 import * as ratings from "./ratings.js";
+import * as merge from "./merge.js";
 
 // Capabilities of the MADP Panel API Contract served here (added to this backend's contract discovery).
-export const ADMIN_CAPABILITIES = ["admin.members", "admin.question_bank", "admin.profiles", "admin.segments", "admin.audiences", "admin.surveys", "admin.points", "admin.quality", "admin.tickets", "admin.teens", "admin.data_requests", "admin.help", "admin.content", "admin.messages", "admin.experts", "admin.switches", "admin.reminders", "admin.token", "admin.support.status", "admin.support.actions", "admin.quality_settings", "admin.support.link", "admin.members.contact", "admin.members.delete", "admin.trash", "admin.profiles.create", "admin.question_bank.option", "admin.social_follows", "admin.ratings"];
+export const ADMIN_CAPABILITIES = ["admin.members", "admin.question_bank", "admin.profiles", "admin.segments", "admin.audiences", "admin.surveys", "admin.points", "admin.quality", "admin.tickets", "admin.teens", "admin.data_requests", "admin.help", "admin.content", "admin.messages", "admin.experts", "admin.switches", "admin.reminders", "admin.token", "admin.support.status", "admin.support.actions", "admin.quality_settings", "admin.support.link", "admin.members.contact", "admin.members.delete", "admin.members.duplicates", "admin.trash", "admin.profiles.create", "admin.question_bank.option", "admin.social_follows", "admin.ratings"];
 
 const router = express.Router();
 // Bank imports can be several MB (the app-wide JSON parser skips /api/v1/admin).
@@ -41,6 +42,12 @@ router.use(requireMadp);
 
 // Members (admin.members)
 router.get("/members", handle((req) => members.search(req.adminOrigin, req.query)));
+// Duplicate accounts (admin.members.duplicates): find, merge (dry run unless ?dryRun=0), list and undo merges (merge.js).
+// Before /members/:id, so "duplicates" and "merges" are never read as a member id.
+router.get("/members/duplicates", handle((req) => merge.duplicates(req.adminOrigin, req.query)));
+router.post("/members/merge", handle((req) => merge.merge(req.adminOrigin, req.body || {}, { dryRun: req.query.dryRun !== "0", actor: req.adminActor })));
+router.get("/members/merges", handle((req) => merge.listMerges(req.adminOrigin, req.query)));
+router.post("/members/merges/:id/undo", handle((req) => merge.undo(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
 router.get("/members/:id", handle((req) => members.detail(req.adminOrigin, req.params.id, req.query)));
 router.get("/members/:id/ledger", handle((req) => members.ledger(req.adminOrigin, req.params.id)));
 router.put("/members/:id", handle((req) => members.update(req.adminOrigin, req.params.id, req.body || {})));
