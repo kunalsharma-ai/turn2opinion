@@ -43,3 +43,4 @@ export { default as ReminderSetting } from "./ReminderSetting.js";
 export { default as SupportAutoAction } from "./SupportAutoAction.js";
 export { default as QualitySetting } from "./QualitySetting.js";
 export { default as SupportLink } from "./SupportLink.js";
+export { default as MemberMerge } from "./MemberMerge.js";
