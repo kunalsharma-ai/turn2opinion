@@ -96,39 +96,55 @@ export function disposableReason(mail) {
     return "";
 }
 
+// Other databases to look in as well, for brands whose backend keeps its members in a database of its own:
+// SIGNUP_CHECK_MONGODB="<connection string>" in the server's settings (several: separate them with spaces). Each is
+// opened once, read only. Not needed when the brands share one database (they all look in it already).
+const extraConns = new Map();
+function extraCollections() {
+    const uris = String(process.env.SIGNUP_CHECK_MONGODB || "").split(/\s+/).filter(Boolean);
+    return uris.map((uri) => {
+        if (!extraConns.has(uri)) extraConns.set(uri, mongoose.createConnection(uri, { serverSelectionTimeoutMS: 3000, maxPoolSize: 3 }));
+        return extraConns.get(uri).collection("User");
+    });
+}
+
 /**
  * { mail: true } / { phone: true } when another account already holds this e-mail or mobile, in any brand.
- * coll is the users collection (User.collection); exceptId is the member's own id on a change of details.
- * Fails open: a database error answers {} and is logged.
+ * coll is the users collection (User.collection); exceptId is the member's own id on a change of details; also lists
+ * more users collections to look in (default: SIGNUP_CHECK_MONGODB). Fails open: a collection that can't answer is
+ * skipped and logged.
  */
-export async function takenBy(coll, { mail, phone, exceptId } = {}, log = console) {
+export async function takenBy(coll, { mail, phone, exceptId, also } = {}, log = console) {
     const out = {};
     const me = typeof exceptId === "string" && /^[a-f0-9]{24}$/i.test(exceptId) ? new mongoose.Types.ObjectId(exceptId) : exceptId;
     const notMe = me ? { _id: { $ne: me } } : {};
+    const filters = {};
+    const mk = mail ? mailKey(mail) : null;
+    if (mk) {
+        const exact = String(mail).trim().toLowerCase();
+        // accounts not yet given a mailKey (see fillIdentityKeys) are found by the address as typed, with and
+        // without the +tag
+        const at = exact.lastIndexOf("@");
+        const untagged = `${exact.slice(0, at).split("+")[0]}${exact.slice(at)}`;
+        filters.mail = { ...notMe, $or: [{ mailKey: mk }, { mail: { $in: [...new Set([exact, untagged, mk])] } }] };
+    }
+    const pk = phone ? phoneKey(phone) : null;
+    if (pk && pk.length >= 6) filters.phone = { ...notMe, $or: [{ phoneKey: pk }, { phone: { $in: phoneVariants(phone) } }] };
+    let others = [];
     try {
-        const mk = mail ? mailKey(mail) : null;
-        if (mk) {
-            const exact = String(mail).trim().toLowerCase();
-            // accounts not yet given a mailKey (see fillIdentityKeys) are found by the address as typed, with and
-            // without the +tag
-            const at = exact.lastIndexOf("@");
-            const untagged = `${exact.slice(0, at).split("+")[0]}${exact.slice(at)}`;
-            const hit = await coll.findOne(
-                { ...notMe, $or: [{ mailKey: mk }, { mail: { $in: [...new Set([exact, untagged, mk])] } }] },
-                { projection: { _id: 1 } },
-            );
-            if (hit) out.mail = true;
-        }
-        const pk = phone ? phoneKey(phone) : null;
-        if (pk && pk.length >= 6) {
-            const hit = await coll.findOne(
-                { ...notMe, $or: [{ phoneKey: pk }, { phone: { $in: phoneVariants(phone) } }] },
-                { projection: { _id: 1 } },
-            );
-            if (hit) out.phone = true;
-        }
+        others = also ?? extraCollections();
     } catch (e) {
-        log?.error?.("signup duplicate check skipped", e?.message);
+        log?.error?.("signup duplicate check: other database not opened", e?.message);
+    }
+    for (const c of [coll, ...others]) {
+        for (const field of Object.keys(filters)) {
+            if (out[field]) continue;
+            try {
+                if (await c.findOne(filters[field], { projection: { _id: 1 } })) out[field] = true;
+            } catch (e) {
+                log?.error?.("signup duplicate check skipped", e?.message);
+            }
+        }
     }
     return out;
 }

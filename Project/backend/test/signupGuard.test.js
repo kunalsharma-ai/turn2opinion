@@ -91,7 +91,7 @@ test("a database that can't answer never blocks a sign-up", async () => {
     const broken = { async findOne() { throw new Error("down"); } };
     const logged = [];
     assert.equal(await joinProblem(broken, { mail: "a@gmail.com", phone: "919812345678" }, { error: (...a) => logged.push(a) }), null);
-    assert.equal(logged.length, 1);
+    assert.equal(logged.length, 2); // the e-mail and the phone lookup, each logged
 });
 
 test("identityKeys: what is stored with an account", () => {
@@ -113,4 +113,11 @@ test("the report script counts groups only, in one brand and across brands, and 
     assert.deepEqual(r.sameMobile, { groups: 1, extraAccounts: 1, sameBrandOnly: 0, acrossBrands: 1 });
     assert.deepEqual(r.brands.mho, { accounts: 1, disposable: 1 });
     assert.ok(!JSON.stringify(r).includes("@"), "no e-mail is ever printed");
+});
+
+test("other databases (SIGNUP_CHECK_MONGODB) are looked in too, and one that can't answer is skipped", async () => {
+    const mho = fakeUsers([{ _id: "c", origin: "mho", mail: "asha@gmail.com", phoneKey: "919900000000" }]);
+    const broken = { async findOne() { throw new Error("down"); } };
+    assert.deepEqual(await takenBy(users, { mail: "asha+1@gmail.com", phone: "+91 99000 00000", also: [broken, mho] }, { error() {} }), { mail: true, phone: true });
+    assert.deepEqual(await takenBy(users, { mail: "asha@gmail.com" }), {});
 });
