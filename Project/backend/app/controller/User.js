@@ -15,6 +15,8 @@ import {
     Category as categoryModel
 } from "../model/index.js";
 import fs from "fs"
+import { joinProblem, identityKeys } from "../utils/signupGuard.js";
+import { isMinorCategory } from "../utils/goLiveSetup.js";
 /** Member states that cannot sign in or use the member API (same list as the MFR backend). */
 export const BLOCKED_STATUSES = ["suspended", "banned", "closed", "deleted"];
 class User extends CrudController {
@@ -74,6 +76,12 @@ class User extends CrudController {
     async create(data) {
         this.fixUserIssue();
         await this.checkSegmentRules(data);
+        // One person, one account, in every brand: no second sign-up with the same e-mail (+tags and Gmail dots
+        // included) or mobile, and no temporary inbox. A Teen's own phone is optional and often a parent's, so it is
+        // not compared; the Teen's e-mail is.
+        const teen = isMinorCategory(data?.category);
+        const problem = await joinProblem(userModel.collection, { mail: data?.mail, phone: teen ? null : data?.phone });
+        if (problem) throw new Error(problem.message);
         await invitesModel.updateMany({
             email: data.mail
         }, {
@@ -125,6 +133,12 @@ class User extends CrudController {
     }
     async update(id, data) {
         this.fixUserIssue();
+        // keep the one-person keys in step when an update writes the e-mail or phone directly
+        if (data && typeof data === "object") {
+            const k = identityKeys({ mail: data.mail, phone: data.phone });
+            if (typeof data.mail === "string") data = { ...data, mailKey: k.mailKey || undefined };
+            if ("phone" in data) data = { ...data, phoneKey: k.phoneKey || undefined };
+        }
         return await super.update(id, data);
     }
     async read(id) {

@@ -21,6 +21,7 @@ import meResponse from "./api/Response.js";
 import llmRouter from "./api/llm.js"
 import integrationRoutes from "./api/integrationRoutes.js";
 import validationRoutes from "./api/Validation.js";
+import emailValidatorRouter from "./api/EmailValidator.js";
 import socialsRouter from "./api/Socials.js";
 import cpiRouter from "./api/CPI.js";
 import { isAuthenticated } from "../utils/index.js";
@@ -80,6 +81,8 @@ router
     .use("/api/v1/option", optionRouter)
     .use("/api/v1/options", optionsRouter)
     .use("/api/v1/validation", validationRoutes)
+    // "can this e-mail be used to join?" for the sign-up and change-of-e-mail forms (temporary inbox, mail server)
+    .use("/api/v1/validator", emailValidatorRouter)
     .use("/api/v1/content", contentRouter)
     .use("/api/v1/user", userRouter)
     .use("/api/v1/profile", profileRouter)
