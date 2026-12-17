@@ -27,6 +27,9 @@ export const loginLimit = make(15, 10, "Too many login attempts. Please wait 15 
     keyGenerator: (req) => `${clientKey(req)}|${String(req.body?.mail || req.body?.phone || "").toLowerCase()}`
 });
 
+// "Is this e-mail already registered?" from the sign-up form: enough for typing and retyping, too few to test a list.
+export const checkLimit = make(10, 40, "Too many checks. Please wait a few minutes and try again.");
+
 // New registrations from one IP.
 export const registerLimit = make(60, 10, "Too many sign-ups from this connection. Please try again in an hour.");
 

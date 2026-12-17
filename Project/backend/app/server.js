@@ -8,6 +8,7 @@ import appRoute from "./routes/index.js";
 import compression from "compression";
 import { setOrigin, expressRoute, fsLogger,loadModule } from "./utils/index.js";
 import { warmQualitySettings } from "./utils/qualitySettings.js";
+import { fillIdentityKeys } from "./utils/signupGuard.js";
 const jsonBody = express.json();
 (async () => {
     const env = {
@@ -17,6 +18,10 @@ const jsonBody = express.json();
     await mongoose.connect(env.db);
     // starting quality score of every brand that MADP set, so new members start there (utils/qualitySettings.js)
     await warmQualitySettings().catch((e) => console.error("quality settings not loaded", e));
+    // one person, one account: give older accounts their e-mail and mobile keys in the background (writes only those
+    // two fields; SIGNUP_KEYS_BACKFILL=off skips it). Sign-ups work meanwhile, matching older accounts as typed.
+    if (process.env.SIGNUP_KEYS_BACKFILL !== "off")
+        fillIdentityKeys(mongoose.model("User").collection).catch((e) => console.error("one-account keys not filled", e?.message));
     const app = express();
     app
         .disable("x-powered-by")

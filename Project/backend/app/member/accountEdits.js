@@ -7,6 +7,7 @@
 // zipcode), and a Basic profile save updates the home address (addressFromAnswers). Question names are never renamed.
 import { parsePhoneNumberFromString, getCountryCallingCode } from "libphonenumber-js";
 import { User, Answers } from "../model/index.js";
+import { takenBy, phoneKey } from "../utils/signupGuard.js";
 
 export class AccountEditError extends Error {
     constructor(message, status = 400, code = "invalid", field = null) {
@@ -69,9 +70,15 @@ export async function editIdentity(userId, origin, body) {
     const before = { first: u.name?.first || "", middle: u.name?.middle || "", last: u.name?.last || "", phone: u.phone || "" };
     if (next.first === before.first && next.middle === before.middle && next.last === before.last && (sameDigits(next.phone, before.phone) || (!next.phone && !before.phone)))
         throw new AccountEditError("Nothing has changed. Your one-time edit has not been used.", 400, "unchanged");
+    // a new mobile must not belong to another account in any brand (a Teen's optional phone is often a parent's)
+    if (next.phone && !sameDigits(next.phone, before.phone) && !isTeen(u) && (await takenBy(User.collection, { phone: next.phone, exceptId: u._id })).phone)
+        throw new AccountEditError("This mobile number is already registered with another account. Your one-time edit has not been used.", 409, "phone_in_use", "phone");
     const at = new Date();
     const set = { "name.first": next.first, "name.middle": next.middle, "name.last": next.last, identityEditedAt: at, identityPrevious: before };
-    if (next.phone) set.phone = next.phone;
+    if (next.phone) {
+        set.phone = next.phone;
+        set.phoneKey = phoneKey(next.phone);
+    }
     // only a member who has not used the edit yet matches: a second request at the same time changes nothing
     const r = await User.collection.updateOne({ _id: u._id, origin, identityEditedAt: { $exists: false } }, { $set: set, $currentDate: { updatedAt: true } });
     if (!r.modifiedCount) throw new AccountEditError("You have already used your one-time change of name and mobile number.", 409, "already_used");

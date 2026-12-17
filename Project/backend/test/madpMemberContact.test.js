@@ -65,7 +65,7 @@ test("refuses a change without a reason, with an unknown field or with bad value
     assert.equal((await put(a, { address: { planet: "mars" }, reason })).body.code, "invalid_value");
 });
 
-test("refuses an e-mail or phone another member of the brand uses", async (t) => {
+test("refuses an e-mail or phone another member uses, in this brand or another", async (t) => {
     if (!up) return t.skip("no MongoDB");
     const e = await put(a, { email: "Ben@Example.invalid", reason });
     assert.equal(e.status, 409);
@@ -73,8 +73,11 @@ test("refuses an e-mail or phone another member of the brand uses", async (t) =>
     const p = await put(a, { phone: "+91 98123 45678", reason });
     assert.equal(p.status, 409);
     assert.equal(p.body.code, "phone_in_use");
-    // the same e-mail or phone on another brand is no clash
-    assert.equal((await put(a, { phone: "+91 98111 11111", reason })).status, 200);
+    // one person, one account in every brand (Dec 2026): another brand's e-mail or phone clashes too,
+    // however it is typed (+tag, trunk 0)
+    assert.equal((await put(a, { phone: "+91 98111 11111", reason })).body.code, "phone_in_use");
+    assert.equal((await put(a, { email: "olu+t2o@example.invalid", reason })).body.code, "email_in_use");
+    assert.equal((await put(a, { phone: "+91 98111 22222", reason })).status, 200);
 });
 
 test("changes e-mail, phone, date of birth and address, asks to verify again and answers masked values", async (t) => {

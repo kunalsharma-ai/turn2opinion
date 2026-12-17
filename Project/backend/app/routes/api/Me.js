@@ -32,6 +32,7 @@ import {
     sendMail,
     Token
 } from "../../utils/index.js"
+import { joinProblem } from "../../utils/signupGuard.js";
 /** Credited Rewards rows for the signed-in member (profile completion credits and any others). */
 async function myRewards(req) {
     return Mutate(await rewardsModel.find({ user: req.user._id, origin: req.origin }).sort({ createdAt: -1 }).lean());
@@ -350,6 +351,9 @@ router
     .patch(expressRoute(
         async req => {
             let [message, data] = ["", await userController.read(req.user._id)];
+            // say straight away when the new address can't be used (taken in any brand, or a temporary inbox)
+            const problem = await joinProblem(UserModel.collection, { mail: req.body?.email, exceptId: String(req.user._id) });
+            if (problem) throw new Error(problem.code === "email_in_use" ? "This e-mail address is already used by another account." : problem.message);
             let otp = await otpController.generate(
                 data._id,
                 "email",

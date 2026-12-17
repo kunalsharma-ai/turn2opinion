@@ -36,7 +36,8 @@ import {
 import { createCaptcha, requireCaptcha } from "../../utils/captcha.js";
 import { requireAdmin, requireMember, selfOrAdmin } from "../../utils/access.js";
 import { checkQuery, isAdminRole, memberListQuery, omit, safeFilter, userUpdate } from "../../utils/memberAccess.js";
-import { captchaLimit, loginLimit, registerLimit, linkLimit } from "../../utils/limits.js";
+import { captchaLimit, checkLimit, loginLimit, registerLimit, linkLimit } from "../../utils/limits.js";
+import { takenBy } from "../../utils/signupGuard.js";
 import { lockedFor, fail, clear, norm } from "../../utils/throttle.js";
 import { withRequest } from "../../utils/requestContext.js";
 import { isSameAsCurrent, SAME_PASSWORD_MESSAGE } from "../../utils/password.js";
@@ -462,13 +463,14 @@ router
         userController
     ))
 router
-    .post("/check", expressRoute(
+    .post("/check", checkLimit, expressRoute(
         async req => {
-            // Public: only "is this e-mail or phone in use?", never a free-form filter.
+            // Public: only "is this e-mail or phone in use?", never a free-form filter. In use means by any account in
+            // any brand, however it was typed (+tags, Gmail dots, phone with or without the trunk 0): utils/signupGuard.js.
             const q = checkQuery(req.body);
             if (!q) throw new Error("Invalid request");
-            let data = await userController.list(q, null, {}, "_id");
-            return { message: "", data: data.length }
+            const t = await takenBy(UserModel.collection, { mail: q.mail, phone: q.phone });
+            return { message: "", data: t.mail || t.phone ? 1 : 0 }
         },
         userController
     ))
