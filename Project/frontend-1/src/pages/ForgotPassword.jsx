@@ -1,12 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from '../router/Router.jsx';
 import { api, failureMessage } from '../utils/api.js';
 import { Breadcrumbs } from '../components/Common.jsx';
 import { EMAIL_RE, Field } from '../components/FormFields.jsx';
 import Icon from '../components/Icon.jsx';
 import { WelcomePortal } from './Login.jsx';
+import { readAud } from '../components/AuthAura.jsx';
 
 export default function ForgotPassword() {
+  // The card's button and padlock take their colours from the aud-* palette (--a1/--a2), like Log in.
+  // Without it the button had no background: white text on a white card, so it looked missing.
+  const [aud, setAud] = useState('consumer');
+  useEffect(() => setAud(readAud()), []);
   const [email, setEmail] = useState('');
   const [errors, setErrors] = useState({});
   const [state, setState] = useState('idle'); // idle | sending | ok | error
@@ -33,14 +38,14 @@ export default function ForgotPassword() {
   };
 
   return (
-    <section className="login">
+    <section className={`login aud-${aud}`}>
       <div className="login-bg" aria-hidden="true" />
       <div className="wrap login-grid">
         <div className="login-art">
           <Breadcrumbs items={[{ label: 'Login', to: '/login/' }, { label: 'Forgot password' }]} />
           <h1>Forgot your password?</h1>
           <p className="login-tag">No worries – we’ll email you a link to set a new one.</p>
-          <WelcomePortal />
+          <WelcomePortal aud={aud} />
         </div>
 
         <div className="login-card">
