@@ -1,12 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from '../router/Router.jsx';
 import { api, failureMessage } from '../utils/api.js';
 import { Breadcrumbs } from '../components/Common.jsx';
 import { Field } from '../components/FormFields.jsx';
 import Icon from '../components/Icon.jsx';
 import { WelcomePortal } from './Login.jsx';
+import { readAud } from '../components/AuthAura.jsx';
 
 export default function ResetPassword() {
+  // The card's button and padlock take their colours from the aud-* palette (--a1/--a2), like Log in.
+  // Without it the button had no background: white text on a white card, so it looked missing.
+  const [aud, setAud] = useState('consumer');
+  useEffect(() => setAud(readAud()), []);
 
   const [pw, setPw] = useState('');
   const [cpw, setCpw] = useState('');
@@ -52,14 +57,14 @@ const code = qs.get('code');
   );
 
   return (
-    <section className="login">
+    <section className={`login aud-${aud}`}>
       <div className="login-bg" aria-hidden="true" />
       <div className="wrap login-grid">
         <div className="login-art">
           <Breadcrumbs items={[{ label: 'Login', to: '/login/' }, { label: 'Reset password' }]} />
           <h1>Set a new password</h1>
           <p className="login-tag">Choose a strong password you haven’t used before.</p>
-          <WelcomePortal />
+          <WelcomePortal aud={aud} />
         </div>
 
         <div className="login-card">
