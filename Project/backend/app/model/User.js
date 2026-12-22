@@ -383,6 +383,13 @@ export default mongooseModel(
             wording: String,
             by: String
         }],
+        // Moves between Consumer and Professional made from MADP (admin/members.js changeSegment), newest last. Holds the
+        // admin's reason, so it is never read with the member's own record.
+        segmentChanges: {
+            type: [{ _id: false, from: String, to: String, reason: String, actor: String, at: Date }],
+            select: false,
+            default: undefined
+        },
         // One-time edit of name and mobile from My account (member/accountEdits.js). Unset = not used yet. Support
         // can give a member another edit by unsetting identityEditedAt. identityPrevious keeps what it replaced.
         identityEditedAt: { type: Date },

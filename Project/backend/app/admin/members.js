@@ -1,6 +1,6 @@
 // Members module of the super admin console (spec module 1) for one brand at a time (req.adminOrigin). Ported from
 // the MFR backend (Project/api/app/admin/members.js) with the same answers for search, member page, points ledger and
-// unmask. Status and segment changes need this panel's sign-in to honour them first, so they answer 501 here.
+// unmask, plus status and segment changes.
 import mongoose from "mongoose";
 import { User, Response, Answers, Option, SupportTicket, Rewards as Reward, OTP, Tombstone } from "../model/index.js";
 import { maskEmail, maskPhone, birthYear, ageYears } from "./mask.js";
@@ -234,7 +234,7 @@ export async function detail(origin, id, { full } = {}) {
             ledgerEntries: list.length,
         },
         marketingOptInHistory: (u.marketingOptInHistory || []).slice(-20).reverse(),
-        segmentChanges: [],
+        segmentChanges: (u.segmentChanges || []).slice().reverse().map((c) => ({ from: c.from, to: c.to, reason: c.reason, actor: c.actor, at: c.at })),
     };
 }
 
@@ -455,6 +455,35 @@ export async function setStatus(origin, id, action, reason) {
     if (!r.matchedCount) throw new AdminError("conflict", "The member changed just now. Reload and try again.", 409);
     if (move.to !== "active") await mongoose.connection.db.collection("OTP").deleteMany({ origin, user: u._id }); // no sign-in codes left
     return { before: { status: from }, after: { status: move.to } };
+}
+
+/** The adult segments a member can be moved between: Consumer and Professional. */
+export const ADULT_SEGMENTS = ["b2c", "b2b"];
+const SEGMENT_CHANGES_MAX = 50;
+
+/**
+ * Move a member who joined in the wrong segment to the other adult one (Kunal, 22 Dec 2026). Only the category
+ * changes: answers, points and survey history stay. A Teen's move to an adult account follows the guardian path, never
+ * this route. The change is kept on the member (User.segmentChanges) for the member page.
+ */
+export async function changeSegment(origin, id, category, reason, actor = null) {
+    const why = needReason(reason);
+    const to = String(category || "").trim().toLowerCase();
+    if (!ADULT_SEGMENTS.includes(to)) throw new AdminError("bad_segment", "A member can only be moved to Consumer (b2c) or Professional (b2b)");
+    const u = await load(origin, id);
+    const age = ageYears(u.dob);
+    if (memberType(u) === "teen" || (age !== null && age < 18)) throw new AdminError("teen_member", "A Teen account can't be moved to an adult segment here", 409);
+    const from = u.category || "b2c";
+    if (!ADULT_SEGMENTS.includes(from)) throw new AdminError("bad_segment", `A member in ${from} can't be moved here`, 409);
+    if (["deleted", "closed"].includes(statusOf(u))) throw new AdminError("bad_transition", `Cannot move a member who is ${statusOf(u)}`, 409);
+    if (from === to) return { before: { category: from }, after: { category: to } };
+    const at = new Date();
+    const r = await User.updateOne(
+        { _id: u._id, origin, category: u.category ?? null },
+        { $set: { category: to }, $push: { segmentChanges: { $each: [{ from, to, reason: why, actor: actor ? String(actor) : null, at }], $slice: -SEGMENT_CHANGES_MAX } } },
+    );
+    if (!r.matchedCount) throw new AdminError("conflict", "The member changed just now. Reload and try again.", 409);
+    return { before: { category: from }, after: { category: to } };
 }
 
 /** Undo a delete within RESTORE_DAYS: the member gets back the status they had before. */
