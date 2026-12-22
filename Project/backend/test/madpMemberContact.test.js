@@ -133,3 +133,24 @@ test("another brand's member is not found", async (t) => {
     const other = await User.collection.findOne({ origin: OTHER });
     assert.equal((await put(String(other._id), { phone: "+91 98765 40000", reason })).status, 404);
 });
+
+test("a changed phone also moves the Basic profile's answer, and never adds one", async (t) => {
+    if (!up) return t.skip("no MongoDB");
+    const { Answers } = await import("../app/model/index.js");
+    const base = { origin: ORIGIN, role: "user", category: "b2c", isDeleted: false };
+    const id = String((await User.collection.insertOne({ ...base, name: { first: "Asha" }, mail: "asha@example.invalid", phone: "9109800055555" })).insertedId);
+    const other = String((await User.collection.insertOne({ ...base, name: { first: "Ivy" }, mail: "ivy@example.invalid", phone: "919800066666" })).insertedId);
+    await Answers.collection.insertOne({ user: id, origin: ORIGIN, question: "phone", answer: ["9109800055555"] });
+    const answer = async (user) => (await Answers.collection.findOne({ user, question: "phone" }))?.answer;
+    assert.equal((await put(id, { phone: "+91 98000 77777", reason })).status, 200);
+    assert.deepEqual(await answer(id), ["919800077777"]);
+    // an answer left behind by an earlier build is put right by entering the same number again
+    await Answers.collection.updateOne({ user: id, question: "phone" }, { $set: { answer: ["9109800055555"] } });
+    assert.equal((await put(id, { phone: "+91 98000 77777", reason })).status, 200);
+    assert.deepEqual(await answer(id), ["919800077777"]);
+    // another change leaves it alone; a member without the answer does not get one
+    assert.equal((await put(id, { address: { city: "Pune" }, reason })).status, 200);
+    assert.deepEqual(await answer(id), ["919800077777"]);
+    assert.equal((await put(other, { phone: "+91 98000 88888", reason })).status, 200);
+    assert.equal(await answer(other), undefined);
+});

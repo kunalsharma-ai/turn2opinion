@@ -4,7 +4,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
-import { checkIdentity, checkLocation, checkPhone, addressFromAnswers, stripIdentity, AccountEditError } from "../app/member/accountEdits.js";
+import { checkIdentity, checkLocation, checkPhone, addressFromAnswers, stripIdentity, withAccountPhone, AccountEditError } from "../app/member/accountEdits.js";
 
 const adult = { category: "b2c" };
 const teen = { category: "minor" };
@@ -13,6 +13,8 @@ const err = (fn, field) => assert.throws(fn, (e) => e instanceof AccountEditErro
 test("phone: valid per country, digits stored with the dial code", () => {
     assert.equal(checkPhone("+91 98765 43210", "IN"), "919876543210");
     assert.equal(checkPhone("447911123456", "GB"), "447911123456");
+    assert.equal(checkPhone("91 09876543210", "IN"), "919876543210"); // the trunk 0 is not kept
+    assert.equal(checkPhone("390236618300", "IT"), "390236618300"); // in Italy the 0 is part of the number
     err(() => checkPhone("9198765", "IN"), "phone"); // too short for India
     err(() => checkPhone("919876543210", "GB"), "phone"); // Indian number under the UK code
     err(() => checkPhone("", "IN"), "phone");
@@ -43,6 +45,12 @@ test("a Basic profile save maps its location answers to the address; PUT /me dro
     assert.deepEqual(addressFromAnswers({ country: "IN", state: ["IN-DL"], city: "New Delhi", zipcode: "110006", gender: "Female" }), { country: "IN", state: "IN-DL", city: "New Delhi", zipcode: "110006" });
     assert.equal(addressFromAnswers({ gender: "Female" }), null);
     assert.deepEqual(stripIdentity({ name: { first: "X" }, "name.first": "Y", phone: "1", identityEditedAt: null, profilePicture: "p.png" }), { profilePicture: "p.png" });
+});
+
+test("the Basic profile shows the account's mobile, without a trunk 0, not an older answer", () => {
+    assert.deepEqual(withAccountPhone({ phone: "9109876543210", city: "Delhi" }, { phone: "919812345678" }), { phone: "919812345678", city: "Delhi" });
+    assert.equal(withAccountPhone({ phone: "9109876543210" }, { phone: "9109876543210" }).phone, "919876543210");
+    assert.deepEqual(withAccountPhone({ phone: "919876543210" }, {}), { phone: "919876543210" });
 });
 
 // ---------- database ----------

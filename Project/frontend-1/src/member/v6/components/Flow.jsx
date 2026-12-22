@@ -428,12 +428,16 @@ export default function Flow({ kind, source, wasDone, onHome, onDone, onSaveClos
     document.getElementById('qi')?.focus();
   }
 
+  /** The account's mobile, once saved, is changed on My account or by support, never here. */
+  const isLockedPhone = (x) => x.name === 'phone' && filled(saved.phone);
+
   async function next() {
     if (busy || !q) return;
     clearTimeout(timer.current);
     const o = opts[optKey(q)];
     const ctx = ctxFor(q);
-    const r = validate6(q, values, CHOICE.includes(q.type) ? withExtras(q, o) : o, ctx, raw.current[q.name]);
+    // a saved phone is locked here, so it never holds the member back: they could not correct it
+    const r = isLockedPhone(q) ? null : validate6(q, values, CHOICE.includes(q.type) ? withExtras(q, o) : o, ctx, raw.current[q.name]);
     if (r && r.level === 'block') return fail(r.text);
     if (r && r.level === 'soft' && ack.current[q.name] !== r.code) {
       // unusual but possible: shown once, Continue again (or "Yes, it's correct") accepts it
@@ -624,7 +628,7 @@ export default function Flow({ kind, source, wasDone, onHome, onDone, onSaveClos
     const list = CHOICE.includes(q.type) ? withExtras(q, q.isMoney ? sortMoney(o) : o).map((x) => (q.isMoney ? { ...x, base: x.label, label: moneyLabel(x.label, values.country || me.address?.country) } : x)) : [];
     const spec = specifyLabel(q, values[q.name], list);
     const ok = !err && !notice && filled(values[q.name]) && !validate6(q, values, CHOICE.includes(q.type) ? list : o, ctxFor(q), raw.current[q.name]);
-    const lockedPhone = q.name === 'phone' && filled(saved.phone);
+    const lockedPhone = isLockedPhone(q);
     // issue #92: a locked answer whose saved value no longer passes its check can be corrected here.
     // The member's name is not included: it is read back from the account, and name edits go through
     // the one-time edit on My account.

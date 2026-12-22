@@ -18,7 +18,7 @@ import { PROFILE_REWARD, creditCompletedProfiles, sumCredited } from "../../util
 import { memberHolds } from "../../utils/pointsHolds.js";
 import { getSettings as qualitySettings, scoreUpdates, creditSurveyQuality } from "../../utils/qualitySettings.js";
 import { Response as ResponseModel } from "../../model/index.js";
-import { editIdentity, editLocation, setAddress, addressFromAnswers, stripIdentity, AccountEditError } from "../../member/accountEdits.js";
+import { editIdentity, editLocation, setAddress, addressFromAnswers, stripIdentity, withAccountPhone, AccountEditError } from "../../member/accountEdits.js";
 import { linkFor, teenMail, teenMailData, guardianLinks, brand } from "../../utils/teen.js";
 
 const TEEN_LINK_MS = 7 * 24 * 60 * 60 * 1000; // guardian links last 7 days, as the email says
@@ -130,7 +130,7 @@ router
             let temp = Mutate(await answerController.getAnswers({ user: req.user._id, question: { $in: [...req.body.questions] } }))
             temp.firstname = data.name.first;
             temp.lastname = data.name.last;
-            return { message, data: { ...data, ...temp } };
+            return { message, data: { ...data, ...withAccountPhone(temp, data) } };
         },
         userController
     ))
