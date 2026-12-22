@@ -55,7 +55,7 @@ router.put("/members/:id", handle((req) => members.update(req.adminOrigin, req.p
 // E-mail, phone, date of birth and address on the member's request (admin.members.contact, contract 1.9.0)
 router.put("/members/:id/contact", handle((req) => members.updateContact(req.adminOrigin, req.params.id, req.body || {})));
 router.post("/members/:id/status", handle((req) => members.setStatus(req.adminOrigin, req.params.id, req.body?.action, req.body?.reason)));
-router.post("/members/:id/segment", handle(notHere("Moving a member to another segment")));
+router.post("/members/:id/segment", handle((req) => members.changeSegment(req.adminOrigin, req.params.id, req.body?.category, req.body?.reason, req.adminActor)));
 // Delete (soft), restore within 30 days, and permanent delete by a second admin (admin.members.delete)
 router.post("/members/:id/delete", handle((req) => members.remove(req.adminOrigin, req.params.id, req.body?.reason, req.adminActor)));
 router.post("/members/:id/undelete", handle((req) => members.undelete(req.adminOrigin, req.params.id, req.body?.reason)));
