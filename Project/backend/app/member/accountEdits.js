@@ -7,7 +7,7 @@
 // zipcode), and a Basic profile save updates the home address (addressFromAnswers). Question names are never renamed.
 import { parsePhoneNumberFromString, getCountryCallingCode } from "libphonenumber-js";
 import { User, Answers } from "../model/index.js";
-import { takenBy, phoneKey } from "../utils/signupGuard.js";
+import { takenBy, phoneKey, cleanPhone } from "../utils/signupGuard.js";
 
 export class AccountEditError extends Error {
     constructor(message, status = 400, code = "invalid", field = null) {
@@ -25,7 +25,7 @@ const nameOk = (v) => NAME_RE.test(v) && !/['’-]$/.test(v) && !/['’.-]{2,}/.
 const clean = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
 const isTeen = (u) => /minor|teen/i.test(String(u?.category || ""));
 
-/** Digits only, dial code first ("919876543210"), as sign-up stores it. Throws AccountEditError when not valid. */
+/** Digits only, dial code first and no trunk 0 ("919876543210"), as sign-up stores it. Throws AccountEditError when not valid. */
 export function checkPhone(raw, country) {
     const digits = String(raw ?? "").replace(/\D/g, "");
     if (!digits) throw new AccountEditError("Enter your mobile number.", 400, "invalid", "phone");
@@ -42,7 +42,7 @@ export function checkPhone(raw, country) {
         if (String(p.countryCallingCode) !== String(code)) throw new AccountEditError("That number does not match the selected country code.", 400, "invalid", "phone");
     }
     if (/^(\d)\1+$/.test(String(p.nationalNumber))) throw new AccountEditError("That number doesn’t look real.", 400, "invalid", "phone");
-    return digits;
+    return cleanPhone(digits);
 }
 
 /** { first, middle, last, phone } checked and tidied. Teens may leave the phone empty. */
@@ -59,7 +59,7 @@ export function checkIdentity(body, user) {
     return { first, middle, last, phone };
 }
 
-const sameDigits = (a, b) => String(a || "").replace(/\D/g, "") === String(b || "").replace(/\D/g, "");
+const sameDigits = (a, b) => phoneKey(a) === phoneKey(b);
 
 /** Saves the one-time name and mobile edit. Returns the new values and when the edit was used. */
 export async function editIdentity(userId, origin, body) {
@@ -144,7 +144,7 @@ export async function editLocation(userId, origin, body) {
 }
 
 /** Updates the member's existing answers to these questions (never adds one, so no profile changes its %). */
-async function syncAnswers(user, origin, values) {
+export async function syncAnswers(user, origin, values) {
     const ops = Object.entries(values).map(([question, v]) => ({
         updateMany: { filter: { user, origin, question }, update: { $set: { answer: v === "" || v == null ? [] : [String(v)] } } }
     }));
@@ -166,6 +166,14 @@ export function addressFromAnswers(body) {
     if (out.city !== undefined && out.city.length > 80) delete out.city;
     if (out.zipcode !== undefined && out.zipcode.length > 12) delete out.zipcode;
     return Object.keys(out).length ? out : null;
+}
+
+/**
+ * Saved answers as the Basic profile shows them: the mobile is the account's own, never an older answer. An answer kept
+ * with a trunk 0 (+91 07456...) failed the profile's check while its field is locked, so the member could not go on.
+ */
+export function withAccountPhone(answers, user) {
+    return user?.phone ? { ...answers, phone: cleanPhone(user.phone) } : answers;
 }
 
 /** PUT /api/v1/me body without name or phone (they change only through PUT /me/identity). */

@@ -55,6 +55,9 @@ export function phoneKey(phone) {
     return p ? `${p.countryCallingCode}${p.nationalNumber}` : digits;
 }
 
+/** A mobile as an account keeps it: country code and number as digits, the trunk 0 dropped (91 07456... -> 917456...). */
+export const cleanPhone = (phone) => phoneKey(phone) || phone;
+
 /** The ways an account saved before phoneKey may hold the same number (with or without "+", with the trunk 0). */
 export function phoneVariants(phone) {
     const { digits, p } = parse(phone);

@@ -15,7 +15,7 @@ import {
     Category as categoryModel
 } from "../model/index.js";
 import fs from "fs"
-import { joinProblem, identityKeys } from "../utils/signupGuard.js";
+import { joinProblem, identityKeys, cleanPhone } from "../utils/signupGuard.js";
 import { isMinorCategory } from "../utils/goLiveSetup.js";
 /** Member states that cannot sign in or use the member API (same list as the MFR backend). */
 export const BLOCKED_STATUSES = ["suspended", "banned", "closed", "deleted"];
@@ -32,7 +32,11 @@ class User extends CrudController {
         let user
         if (!phone)
             user = await super.list({ mail });
-        if (!mail) user = await super.list({ phone: phone.replace(/\D/g, "") });
+        if (!mail) {
+            user = await super.list({ phone: phone.replace(/\D/g, "") });
+            // typed with the trunk 0 (91 07456...): accounts keep the number without it
+            if (!user.length) user = await super.list({ phone: cleanPhone(phone) });
+        }
 
         if (user.length !== 1) throw new Error(`${!phone ? "E-Mail id" : "Phone no."} or Password is invalid`)
         let temp = await userModel.findById(user[0]._id).select("+role");
@@ -89,6 +93,8 @@ class User extends CrudController {
                 isActive: false
             }
         })
+        // kept without the trunk 0 (91 07456... -> 917456...), which the Basic profile refuses
+        if (data?.phone) data.phone = cleanPhone(data.phone);
         const user = await super.create(data);
         if(user.referredBy){
             let alert =new alertModel({

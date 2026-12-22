@@ -8,6 +8,7 @@ import { AdminError } from "./http.js";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { openHolds, holdKey } from "../utils/pointsHolds.js";
 import { takenBy, mailKey, phoneKey } from "../utils/signupGuard.js";
+import { syncAnswers } from "../member/accountEdits.js";
 
 export const PAGE_SIZE = 50;
 export const GENDERS = ["Male", "Female", "Other"];
@@ -399,6 +400,8 @@ export async function updateContact(origin, id, body = {}) {
         }
     }
     if (Object.keys(set).length) await User.updateOne({ _id: u._id, origin }, { $set: set });
+    // the Basic profile keeps its own copy of the mobile: move it too, also when the account already had this number
+    if (body.phone !== undefined) await syncAnswers(String(u._id), origin, { phone: set.phone ?? u.phone });
     return { changed: Object.keys(after).filter((k) => !k.startsWith("isVerified.")).map((k) => (k === "birthYear" ? "dob" : k)), before, after };
 }
 
