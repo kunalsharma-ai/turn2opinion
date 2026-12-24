@@ -77,7 +77,7 @@ const member = (method, tok, body) =>
 
 test("discovery declares 1.12.0 with admin.ratings", async () => {
     const { CONTRACT_VERSION, CAPABILITIES } = await import("../app/utils/madpContract.js");
-    assert.ok(["1.12.0", "1.14.0"].includes(CONTRACT_VERSION));
+    assert.ok(["1.12.0", "1.14.0", "1.15.0"].includes(CONTRACT_VERSION));
     assert.ok(CAPABILITIES.includes("admin.ratings"));
 });
 
