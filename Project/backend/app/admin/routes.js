@@ -31,10 +31,11 @@ import * as supportLink from "./supportLink.js";
 import * as trash from "./trash.js";
 import * as socialFollows from "./socialfollows.js";
 import * as ratings from "./ratings.js";
+import * as partnerSurveys from "./partnerSurveys.js";
 import * as merge from "./merge.js";
 
 // Capabilities of the MADP Panel API Contract served here (added to this backend's contract discovery).
-export const ADMIN_CAPABILITIES = ["admin.members", "admin.question_bank", "admin.profiles", "admin.segments", "admin.audiences", "admin.surveys", "admin.points", "admin.quality", "admin.tickets", "admin.teens", "admin.data_requests", "admin.help", "admin.content", "admin.messages", "admin.experts", "admin.switches", "admin.reminders", "admin.token", "admin.support.status", "admin.support.actions", "admin.quality_settings", "admin.support.link", "admin.members.contact", "admin.members.delete", "admin.members.duplicates", "admin.trash", "admin.profiles.create", "admin.question_bank.option", "admin.social_follows", "admin.ratings", "admin.teens.guardian_address"];
+export const ADMIN_CAPABILITIES = ["admin.members", "admin.question_bank", "admin.profiles", "admin.segments", "admin.audiences", "admin.surveys", "admin.points", "admin.quality", "admin.tickets", "admin.teens", "admin.data_requests", "admin.help", "admin.content", "admin.messages", "admin.experts", "admin.switches", "admin.reminders", "admin.token", "admin.support.status", "admin.support.actions", "admin.quality_settings", "admin.support.link", "admin.members.contact", "admin.members.delete", "admin.members.duplicates", "admin.trash", "admin.profiles.create", "admin.question_bank.option", "admin.social_follows", "admin.ratings", "admin.teens.guardian_address", "admin.partner_surveys"];
 
 const router = express.Router();
 // Bank imports can be several MB (the app-wide JSON parser skips /api/v1/admin).
@@ -218,6 +219,9 @@ router.post("/token/renew", handle((req) => token.renew(req)));
 router.get("/ratings", handle((req) => ratings.list(req.adminOrigin, req.query)));
 router.get("/ratings/:id", handle((req) => ratings.get(req.adminOrigin, req.params.id)));
 router.post("/ratings/:id/decision", handle((req) => ratings.decide(req.adminOrigin, req.params.id, req.body || {}, `madp:${req.adminActor}`)));
+
+// Partner survey cards (admin.partner_surveys, contract 1.15.0): one member, one personal link; MADP says how it ended
+router.post("/partner-surveys", handle((req) => partnerSurveys.upsert(req.adminOrigin, req.body || {})));
 
 // Social follow verification (admin.social_follows, contract 1.11.0): members' "I follow T2O" requests with a
 // screenshot; approving credits the page's points once.

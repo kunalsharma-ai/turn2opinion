@@ -2,7 +2,7 @@
 // GET /api/v1/contract tells MADP which contract version this backend speaks and which capabilities it serves, so
 // MADP only calls those. It holds no personal data. Admin token only, like the changes feeds.
 export const CONTRACT = "madp-panel-api";
-export const CONTRACT_VERSION = "1.14.0";
+export const CONTRACT_VERSION = "1.15.0";
 
 // What this backend serves for every tenant (routes/api/Question.js, Option.js, Profile.js, User.js, Changes.js).
 export const CAPABILITIES = [
@@ -65,7 +65,9 @@ export const CAPABILITIES = [
     // members' ratings from the About section: list, approve/reject (app/admin/ratings.js), contract 1.12.0
     "admin.ratings",
     // the parent or guardian's e-mail on a teen registration still waiting for them (app/admin/guardianEmail.js), 1.14.0
-    "admin.teens.guardian_address"
+    "admin.teens.guardian_address",
+    // partner surveys (Supply360): one card with a personal link per member (app/admin/partnerSurveys.js), contract 1.15.0
+    "admin.partner_surveys"
 ];
 
 const list = (v) => String(v || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);

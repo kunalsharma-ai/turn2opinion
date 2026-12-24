@@ -44,3 +44,4 @@ export { default as SupportAutoAction } from "./SupportAutoAction.js";
 export { default as QualitySetting } from "./QualitySetting.js";
 export { default as SupportLink } from "./SupportLink.js";
 export { default as MemberMerge } from "./MemberMerge.js";
+export { default as PartnerSurvey } from "./PartnerSurvey.js";

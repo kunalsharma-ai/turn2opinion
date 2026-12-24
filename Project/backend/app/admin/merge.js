@@ -17,7 +17,7 @@
 // must be settled first. A closed account can't sign in (utils/isAuthenticated.js, controller/User.js).
 import mongoose from "mongoose";
 import {
-    User, MemberMerge, Response, Rewards, PointsAdjustment, PointsHold, QualityEvent, MessageReceipt, DataRequest,
+    User, MemberMerge, PartnerSurvey, Response, Rewards, PointsAdjustment, PointsHold, QualityEvent, MessageReceipt, DataRequest,
     ExpertVerification, Answers, FollowSocial, Invites, OTP,
 } from "../model/index.js";
 import { row, ledgerEntries, balances } from "./members.js";
@@ -29,7 +29,7 @@ const isTeen = (u) => String(u?.category || "").includes("minor");
 
 // collection -> the field that points at the member, and how it is stored
 const OWNED = [
-    ...[Response, Rewards, PointsAdjustment, PointsHold, QualityEvent, MessageReceipt, DataRequest, ExpertVerification]
+    ...[Response, Rewards, PointsAdjustment, PointsHold, QualityEvent, MessageReceipt, DataRequest, ExpertVerification, PartnerSurvey]
         .map((model) => ({ model, field: "user", as: "id" })),
     { model: Answers, field: "user", as: "string" },
     { model: FollowSocial, field: "user", as: "string" },

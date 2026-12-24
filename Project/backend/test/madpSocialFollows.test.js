@@ -85,7 +85,7 @@ const call = (method, p, body, { as = ORIGIN } = {}) =>
 test("discovery declares 1.11.0 with admin.social_follows", async () => {
     const { CONTRACT_VERSION, CAPABILITIES } = await import("../app/utils/madpContract.js");
     const { ADMIN_CAPABILITIES } = await import("../app/admin/routes.js");
-    assert.ok(["1.11.0", "1.12.0", "1.14.0"].includes(CONTRACT_VERSION));
+    assert.ok(["1.11.0", "1.12.0", "1.14.0", "1.15.0"].includes(CONTRACT_VERSION));
     assert.ok(CAPABILITIES.includes("admin.social_follows"));
     assert.ok(ADMIN_CAPABILITIES.includes("admin.social_follows"));
 });

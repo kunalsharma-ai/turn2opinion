@@ -72,7 +72,7 @@ const mailSwitch = async (on) => {
 
 test("discovery declares admin.teens.guardian_address on contract 1.14.0", async (t) => {
     const { discoveryFor, CONTRACT_VERSION } = await import("../app/utils/madpContract.js");
-    assert.equal(CONTRACT_VERSION, "1.14.0");
+    assert.ok(["1.14.0", "1.15.0"].includes(CONTRACT_VERSION));
     assert.ok(discoveryFor(ORIGIN).capabilities.includes("admin.teens.guardian_address"));
     const { ADMIN_CAPABILITIES } = await import("../app/admin/routes.js");
     assert.ok(ADMIN_CAPABILITIES.includes("admin.teens.guardian_address"));
