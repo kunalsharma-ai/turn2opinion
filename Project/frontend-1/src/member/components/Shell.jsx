@@ -4,6 +4,7 @@
 import { CelebrationMark, isCelebration } from './CelebrationCard.jsx';
 import RewardSync from './RewardSync.jsx';
 import ProfilePrompt from './ProfilePrompt.jsx';
+import { EventBanner, EventThemeProvider } from './EventTheme.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePath, useRouter } from '../../router/Router.jsx';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
@@ -726,11 +727,13 @@ export default function DashboardShell({ children }) {
         <span className="mb-ambient__a" />
         <span className="mb-ambient__b" />
       </div>
+      <EventThemeProvider>
       {ENV.DEMO_MODE && <DemoBar />}
       <Header onMenu={() => setDrawer(true)} onJump={() => setJump(true)} />
       <div className="mb-body">
         <Sidebar path={path} collapsed={collapsed} onToggle={toggle} />
         <main id="mb-main" className="mb-main" tabIndex={-1}>
+          <EventBanner />
           {children}
           <footer className="mb-foot">
             <span>© {new Date().getFullYear()} Turn2Opinion</span>
@@ -745,6 +748,7 @@ export default function DashboardShell({ children }) {
       <CommandPalette open={jump} onClose={closeJump} />
       <RewardSync />
       <ProfilePrompt />
+      </EventThemeProvider>
     </div>
   );
 }

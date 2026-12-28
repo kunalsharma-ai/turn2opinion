@@ -1,6 +1,7 @@
 import express from "express";
 import * as partnerSurveys from "../../admin/partnerSurveys.js";
 import { promptFor, record as recordPrompt } from "../../member/profilePrompt.js";
+import { forMember as eventThemesFor, saveChoice as saveEventThemes } from "../../member/eventThemes.js";
 import { requireAdmin } from "../../utils/access.js";
 import { surveyAnswers } from "../../utils/surveyAnswers.js";
 import { teenCategory } from "../../utils/goLiveSetup.js";
@@ -653,5 +654,11 @@ router
     .route("/profile-prompt")
     .get(expressRoute(async (req) => ({ message: "", data: await promptFor(req) }), userController))
     .post(expressRoute(async (req) => ({ message: "", data: await recordPrompt(req, String(req.body?.event || "")) }), userController));
+
+// Special-event themes (member/eventThemes.js): the coming days for this member, and which ones they want to see
+router
+    .route("/event-themes")
+    .get(expressRoute(async (req) => ({ message: "", data: await eventThemesFor(req) }), userController))
+    .put(expressRoute(async (req) => ({ message: "", data: await saveEventThemes(req, req.body || {}) }), userController));
 
 export default router;

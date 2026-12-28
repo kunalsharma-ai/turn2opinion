@@ -5,24 +5,25 @@ const Ctx = createContext(null);
 
 export function AppearanceProvider({ memberType = 'consumer', children }) {
   const [a, setA] = useState(readAppearance);
+  const [event, setEvent] = useState(null); // colours of a special day, never saved
   const [info, setInfo] = useState({ adjusted: false, mode: 'light', palette: 'turn2' });
 
   useEffect(() => {
     const root = document.documentElement;
     root.classList.add('mb-theming');
-    setInfo(applyAppearance(a, memberType));
+    setInfo(applyAppearance(a, memberType, event));
     const t = setTimeout(() => root.classList.remove('mb-theming'), 450);
     return () => clearTimeout(t);
-  }, [a, memberType]);
+  }, [a, memberType, event]);
 
   // "Auto" follows the device setting live.
   useEffect(() => {
     if (a.mode !== 'system' || !window.matchMedia) return undefined;
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const on = () => setInfo(applyAppearance(a, memberType));
+    const on = () => setInfo(applyAppearance(a, memberType, event));
     mq.addEventListener?.('change', on);
     return () => mq.removeEventListener?.('change', on);
-  }, [a, memberType]);
+  }, [a, memberType, event]);
 
   const update = useCallback((patch) => {
     setA((prev) => {
@@ -32,7 +33,7 @@ export function AppearanceProvider({ memberType = 'consumer', children }) {
     });
   }, []);
 
-  return <Ctx.Provider value={{ appearance: a, update, info }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ appearance: a, update, info, setEvent }}>{children}</Ctx.Provider>;
 }
 
 export const useAppearance = () => useContext(Ctx);

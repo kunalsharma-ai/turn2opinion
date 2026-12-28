@@ -164,15 +164,18 @@ export function buildTokens(mode, accentHex, altHex) {
   return { vars, adjusted, primary };
 }
 
-/** Paint tokens on <html>. `memberType` picks the default palette when the member hasn't chosen. */
-export function applyAppearance(a, memberType = 'consumer') {
+/**
+ * Paint tokens on <html>. `memberType` picks the default palette when the member hasn't chosen. `event` holds the colours
+ * of a special day ({ accent, accent2 }): they are worn on top, and the member's own come back when the day is over.
+ */
+export function applyAppearance(a, memberType = 'consumer', event = null) {
   if (typeof document === 'undefined') return { adjusted: false };
   const mode = resolveMode(a.mode);
   const pid = a.palette === 'auto' ? DEFAULT_PALETTE[memberType] || 'turn2' : a.palette;
   const pal = PALETTES.find((p) => p.id === pid);
   const hex = pid === 'custom' ? a.custom : pal ? pal.hex : PALETTES[0].hex;
   const alt = pid === 'custom' ? null : pal?.alt;
-  const { vars, adjusted } = buildTokens(mode, hex, alt);
+  const { vars, adjusted } = buildTokens(mode, event?.accent || hex, event ? event.accent2 : alt);
   const root = document.documentElement;
   root.dataset.mbMode = mode;
   root.dataset.mbType = memberType;

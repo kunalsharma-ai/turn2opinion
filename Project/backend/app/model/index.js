@@ -47,3 +47,5 @@ export { default as MemberMerge } from "./MemberMerge.js";
 export { default as PartnerSurvey } from "./PartnerSurvey.js";
 export { default as ProfilePrompt } from "./ProfilePrompt.js";
 export { default as ProfilePromptSetting } from "./ProfilePromptSetting.js";
+export { default as EventThemes } from "./EventThemes.js";
+export { default as EventThemePref } from "./EventThemePref.js";
