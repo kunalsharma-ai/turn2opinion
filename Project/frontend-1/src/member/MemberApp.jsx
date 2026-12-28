@@ -58,16 +58,19 @@ import hdrCss from './member-hdr.css?inline';
 import socialCss from './member-social.css?inline';
 import msgCss from './member-messages.css?inline';
 import promptCss from './member-prompt.css?inline';
+import socialRewardsCss from './social/social-rewards.css?inline';
+import { SocialPage } from './social/index.jsx';
 import contrastCss from './member-contrast.css?inline';
 import { BrandLoader } from './components/art.jsx';
 
-const memberCss = `${baseCss}\n${xCss}\n${xpCss}\n${xeCss}\n${v6Css}\n${v6MemberCss}\n${worldCss}\n${helpCss}\n${polishCss}\n${r23Css}\n${hdrCss}\n${socialCss}\n${msgCss}\n${promptCss}\n${contrastCss}`;
+const memberCss = `${baseCss}\n${xCss}\n${xpCss}\n${xeCss}\n${v6Css}\n${v6MemberCss}\n${worldCss}\n${helpCss}\n${polishCss}\n${r23Css}\n${hdrCss}\n${socialCss}\n${msgCss}\n${promptCss}\n${socialRewardsCss}\n${contrastCss}`;
 
 const PAGES = {
   dashboard: DashboardPage,
   profiles: ProfilesPage,
   surveys: SurveysPage,
   rewards: RewardsPage,
+  'social-rewards': SocialPage,
   'quality-score': QualityPage,
   referrals: ReferralsPage,
   activity: ActivityPage,
