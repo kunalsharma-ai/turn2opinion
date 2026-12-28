@@ -195,3 +195,14 @@ export async function demoSection(name, ctx = {}) {
       return null;
   }
 }
+
+/** Preview: the pop-up opens once per visit, on the first unfinished profile. */
+let prompted = false;
+export function demoProfilePrompt() {
+  const person = PEOPLE[demoPrefs().as] || PEOPLE.consumer;
+  const status = demoStatus();
+  const slug = Object.keys(status || {}).find((k) => Number(status[k]?.completion ?? status[k]) < 100);
+  if (prompted || !slug) return { show: false };
+  prompted = true;
+  return { show: true, title: `Hi ${person.name.first}, please complete your profile`, message: 'A few of your profile questions are still waiting for an answer. Please complete them so we can send you surveys that suit you.', button: 'Complete now', left: 3, slug };
+}

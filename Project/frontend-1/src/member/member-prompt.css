@@ -1,0 +1,71 @@
+/* "Please complete your profile" pop-up (components/ProfilePrompt.jsx) */
+.mb-modal:not(.mb-modal--left):not(.mb-modal--right) .mb-modal__panel:has(> .ppr) {
+  width: min(440px, calc(100vw - 32px));
+  max-height: 84vh;
+  overflow: auto;
+  border-radius: 24px;
+}
+.ppr {
+  position: relative;
+  text-align: center;
+}
+.ppr__top {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding: 24px 24px 0;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--mb-primary) 16%, transparent), transparent);
+}
+.ppr__logo {
+  display: inline-flex;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: #fff;
+}
+.ppr__logo img {
+  display: block;
+  width: 140px;
+  height: auto;
+}
+.ppr__art {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 24px;
+  color: #fff;
+  background: linear-gradient(135deg, #1f5bff, #7b5cff);
+  box-shadow: 0 16px 30px -12px rgb(63 76 255 / 0.6);
+}
+.ppr__body {
+  padding: 18px 26px 26px;
+}
+.ppr__body h2 {
+  margin: 0 0 8px;
+  font-size: 22px;
+  line-height: 1.25;
+}
+.mb-modal .ppr .ppr__body p {
+  margin: 0 0 14px;
+  text-align: center;
+  line-height: 1.55;
+  color: var(--mb-muted);
+}
+.ppr__left {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  background: color-mix(in oklab, var(--mb-primary) 12%, transparent);
+}
+.ppr__actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+}
+.ppr .ppr__x {
+  position: absolute;
+  top: 12px;
+  inset-inline-end: 12px;
+}
