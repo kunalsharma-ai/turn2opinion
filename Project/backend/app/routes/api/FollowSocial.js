@@ -16,6 +16,7 @@ import { isAdminRole } from "../../utils/memberAccess.js";
 import { storeShot, SHOT_TYPES, SHOT_MAX } from "../../utils/socialShots.js";
 import { decide } from "../../admin/socialfollows.js";
 import { AdminError } from "../../admin/http.js";
+import { replacesFollowCard } from "../../member/socialRewards.js";
 
 const router = Router();
 const col = () => FollowSocial.collection;
@@ -46,6 +47,7 @@ router
     )
     .post(
         asyncHandler(async (req, res) => {
+            if (await replacesFollowCard(req)) throw new HttpError(409, "This has moved: please use the Social Media Rewards page.");
             const { platform, socialId } = req.body || {};
             const user = String(socialId ?? "").trim();
             const screenshot = req.files?.screenshot;

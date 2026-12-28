@@ -33,6 +33,11 @@ let schema = new MongooseModel(
             { user: 1, origin: 1, category: 1, remarks: 1 },
             { unique: true, partialFilterExpression: { category: "profile" } }
         ],
+        // one social media credit per MADP transaction id (member/socialRewardsPanel.js)
+        [
+            { origin: 1, category: 1, remarks: 1 },
+            { unique: true, name: "one_social_transaction", partialFilterExpression: { category: "social_reward" } }
+        ],
         // changed-since feed (routes/api/Changes.js), same index as the MFR and MHO backends
         [{ origin: 1, updatedAt: 1, _id: 1 }],
         // a member's credits (GET /me/rewards, /me/points): the unique index above is partial and can't serve it
