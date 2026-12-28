@@ -1,7 +1,7 @@
 // Where the member area keeps its parts, for the special-day engine (events/runtime/skin.js). The engine dresses these
 // for the day and takes everything off again; a new event needs no change here. A new kind of card or button does.
 export const PARTS = {
-  clear: '.mb-ambient, .t2o.v-hub.xp, .xnav__slider',
+  clear: '.mb-ambient, .xph__bg, .xid__bg, .t2o.v-hub.xp, .xnav__slider',
   header: '.mb-header, .mb-bottom',
   side: '.mb-side',
   logos: '.mb-header .mb-brand',
@@ -10,9 +10,9 @@ export const PARTS = {
   on: '.mb-side .xnav__item.is-on, .mb-bottom .is-on',
   tile: '.xnav__tile, .mb-header .hdi',
   icons: '.xs-head__tile, .mb-card__icon, .xwho__icon, .xfore__icon, .hc-topic__icon, .xid-stats__icon',
-  cards: '.mb-card, .xs, .xe2, .wt, .kd, .hc-mine, .hc-faq, .xt, .shx-wrap',
+  cards: '.mb-card, .mb-settings__nav, .xs, .xe2, .wt, .kd, .hc-mine, .hc-faq, .xt, .shx-wrap',
   edges: '.xdk__cardlink, .icard, .xrb__item, .xmg-inbox, .xmg-chat, .xshare__card',
-  heroes: '.hc-hero, .xh--pro, .xh--teen, .xact-hero, .sv6-head, .hero6, .xph__bg, .xwrap, .xid__bg',
+  heroes: '.smr-hero, .hc-hero, .xh--pro, .xh--teen, .xact-hero, .sv6-head, .hero6, .xph, .xwrap, .xid',
   panels: '.xh--consumer, .xcc',
   titles: '.mb-card > h2, .xriver h2, .xj h2',
   primary: '.mb-main .mb-btn--primary, .mb-modal .mb-btn--primary, .btn6.primary',
