@@ -1035,6 +1035,14 @@ html[data-mb-mode='night'] .xmg-chip {
   color: var(--mb-muted);
 }
 
+/* a message with a celebration look (components/CelebrationCard.jsx) */
+.xmg-cele__card {
+  --cele-card: var(--mb-card);
+  --cele-ink: var(--mb-text);
+  padding: 16px;
+  overflow-y: auto;
+}
+
 /* ---------------- nothing picked ---------------- */
 .xmg-welcome {
   display: grid;

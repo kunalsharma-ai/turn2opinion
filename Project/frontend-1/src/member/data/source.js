@@ -443,7 +443,7 @@ export function helpdeskThread(d, row = {}) {
 }
 export function adaptInbox(d) {
   const conversations = (Array.isArray(d?.conversations) ? d.conversations : []).map(adaptConversation);
-  const announcements = (Array.isArray(d?.announcements) ? d.announcements : []).map((a) => ({ id: a.id, title: a.title || '', subtitle: a.subtitle || '', body: a.body || '', cta: a.cta || '', ctaLabel: a.ctaLabel || '', at: a.sentAt || null, read: !!a.read }));
+  const announcements = (Array.isArray(d?.announcements) ? d.announcements : []).map((a) => ({ id: a.id, title: a.title || '', subtitle: a.subtitle || '', body: a.body || '', cta: a.cta || '', ctaLabel: a.ctaLabel || '', style: a.style || 'normal', at: a.sentAt || null, read: !!a.read }));
   const unreadC = conversations.filter((c) => c.unread > 0).length;
   const unreadA = announcements.filter((a) => !a.read).length;
   return {
@@ -490,6 +490,7 @@ const demoMsg = {
     }
   ],
   announcements: [
+    { id: 'm0', title: 'Happy New Year from all of us! 🎉', subtitle: '', body: 'Thank you for being a valued part of our community this year. Your opinions help shape better products and services.\n\nWishing you a happy and prosperous New Year!', cta: '/member/surveys/', ctaLabel: 'See surveys', style: 'new_year', sentAt: ago(2), read: false },
     { id: 'm1', title: 'Three new surveys this week', subtitle: 'Shopping, travel and tech', body: 'We have opened three new surveys that match your profile. Each takes about 10 minutes and pays up to 150 points.', cta: '/member/surveys/', ctaLabel: 'See surveys', sentAt: ago(6), read: false },
     { id: 'm2', title: 'Your quality score now counts more', subtitle: '', body: 'Members with a Very good quality score get invited first. Take your time and answer honestly to keep yours high.', cta: '/member/quality-score/', ctaLabel: 'My quality score', sentAt: ago(120), read: true }
   ]

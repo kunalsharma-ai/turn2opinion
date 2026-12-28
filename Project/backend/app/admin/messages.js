@@ -12,6 +12,9 @@ const oid = (v) => new mongoose.Types.ObjectId(String(v));
 const isId = (v) => /^[a-f0-9]{24}$/i.test(String(v || ""));
 const namesTeens = (f) => (f.categories || []).some((c) => /minor/i.test(c));
 
+// How the message looks when a member opens it (contract 1.17.0, admin.messages.styles). "normal" is the plain letter.
+export const STYLES = ["normal", "new_year", "festival", "thank_you"];
+
 function clean(b, existing) {
     const out = {};
     const str = (k, max, req) => {
@@ -28,12 +31,17 @@ function clean(b, existing) {
         if (v && !/^\/member(\/[A-Za-z0-9/_?=&.-]*)?$/.test(v)) throw new AdminError("invalid_value", "cta is a member-area path like /member/surveys");
         out.cta = v;
     }
+    if (b.style !== undefined) {
+        const v = String(b.style || "normal");
+        if (!STYLES.includes(v)) throw new AdminError("invalid_value", `style is one of ${STYLES.join(", ")}`);
+        out.style = v;
+    }
     if (b.filter !== undefined) out.filter = cleanFilter(b.filter || {});
     return out;
 }
 
 const view = (m) => ({
-    id: String(m._id), title: m.title, subtitle: m.subtitle || "", body: m.body, cta: m.cta || "", ctaLabel: m.ctaLabel || "",
+    id: String(m._id), title: m.title, subtitle: m.subtitle || "", body: m.body, cta: m.cta || "", ctaLabel: m.ctaLabel || "", style: m.style || "normal",
     filter: m.filter || {}, status: m.status, recipients: m.recipients || 0, sentAt: m.sentAt || null, withdrawnAt: m.withdrawnAt || null,
     createdBy: m.createdBy, sentBy: m.sentBy || null, createdAt: m.createdAt,
 });
