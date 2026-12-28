@@ -11,6 +11,7 @@ const MEMBER_TITLES = {
   profiles: 'Profiles',
   surveys: 'Surveys',
   rewards: 'Points & rewards',
+  'social-rewards': 'Social Media Rewards',
   'quality-score': 'Quality score',
   referrals: 'Referrals',
   activity: 'Activity',

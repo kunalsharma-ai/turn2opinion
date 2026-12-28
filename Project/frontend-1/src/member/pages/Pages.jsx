@@ -16,6 +16,7 @@ import { QualityMeter, ReferralWeb, Vault } from '../components/art.jsx';
 import { ActivityHeatmap, AttentionPractice, BonusBanner, ExpiryNotice, NudgeFriends, QualityReport, ReferralMilestones, SavingsGoal, ScoreBoosters, ScreenOutHelp, ShareKit, TrustedBadge, YearInReview } from '../components/Grow.jsx';
 import { engageOn } from '../data/engage.js';
 import { CharityDonate, Certificates, GemTiers, GiftCards, ReferralLeaderboard } from '../components/Engage.jsx';
+import { SocialBanner, useSocial } from '../social/index.jsx';
 import { BadgeShelf, XEmpty, XError, XHead, XSkel, useDash } from '../components/Sections.jsx';
 
 const money = (pts, rate) => {
@@ -425,6 +426,7 @@ function ScoreHistory({ score, scale }) {
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export function ReferralsPage() {
   const me = useMe();
+  const social = useSocial();
   const [r, status, retry] = useSection('referrals');
   const toast = useToast();
   const [emails, setEmails] = useState('');
@@ -595,7 +597,8 @@ export function ReferralsPage() {
               </form>
             </section>
           )}
-          <SocialFollow />
+          {/* once Social Media Rewards is on, following is done there and the server refuses the old form */}
+          {social.open ? <SocialBanner /> : <SocialFollow />}
         </div>
       </div>
       {r && <NudgeFriends rows={rows} />}
