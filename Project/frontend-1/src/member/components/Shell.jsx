@@ -5,6 +5,7 @@ import { CelebrationMark, isCelebration } from './CelebrationCard.jsx';
 import RewardSync from './RewardSync.jsx';
 import ProfilePrompt from './ProfilePrompt.jsx';
 import { SocialPopup, useSocial } from '../social/index.jsx';
+import { ConnectPopup, useConnect } from '../connect/index.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePath, useRouter } from '../../router/Router.jsx';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
@@ -373,12 +374,13 @@ function UserMenu({ me }) {
 
 /* ---------------- header ---------------- */
 // Each place has its own colour, used for its icon tile, active state and page accent.
-export const ROUTE_COLOR = { help: '#0ea5a4', dashboard: '#1f5bff', profiles: '#7b5cff', surveys: '#0b8bd6', rewards: '#d49100', social: '#c13584', quality: '#0f9f6e', referrals: '#e23d8f', activity: '#ea6a12', profile: '#5b5bf0', settings: '#4f6b8a', messages: '#c026d3', support: '#64748b', myaccount: '#0f766e' };
+export const ROUTE_COLOR = { help: '#0ea5a4', dashboard: '#1f5bff', profiles: '#7b5cff', surveys: '#0b8bd6', rewards: '#d49100', social: '#c13584', connect: '#7c3aed', quality: '#0f9f6e', referrals: '#e23d8f', activity: '#ea6a12', profile: '#5b5bf0', settings: '#4f6b8a', messages: '#c026d3', support: '#64748b', myaccount: '#0f766e' };
 
-/** The menu for this member: Social Media Rewards is in it once it is switched on for them in MADP. */
+/** The menu for this member: Social Media Rewards and Connect are in it once they are switched on for them in MADP. */
 function useNav() {
   const { section } = useSocial();
-  return section ? NAV : NAV.filter((id) => id !== 'social');
+  const { show } = useConnect();
+  return NAV.filter((id) => (id !== 'social' || section) && (id !== 'connect' || show));
 }
 
 /** Avatar with a ring that shows how complete the profile is. */
@@ -537,7 +539,8 @@ function NavList({ path, onPick, collapsed }) {
   const nav = useNav();
   const on = nav.findIndex((id) => isActive(path, id));
   const [inbox] = useSection('messages');
-  const unread = inbox?.unread?.total || 0;
+  const connect = useConnect();
+  const unread = { messages: inbox?.unread?.total || 0, connect: connect.unread };
   return (
     <ul className="mb-nav__list xnav" style={{ '--on': on }}>
       {on >= 0 && <li className="xnav__slider" aria-hidden="true" style={{ '--nc': ROUTE_COLOR[nav[on]] }} />}
@@ -551,9 +554,9 @@ function NavList({ path, onPick, collapsed }) {
                 <Icon name={r.icon} size={18} />
               </span>
               <span className="mb-nav__label">{t(r.label)}</span>
-              {id === 'messages' && unread > 0 && (
-                <span className="xnav__count" aria-label={`${unread} unread`}>
-                  {unread > 9 ? '9+' : unread}
+              {unread[id] > 0 && (
+                <span className="xnav__count" aria-label={`${unread[id]} unread`}>
+                  {unread[id] > 9 ? '9+' : unread[id]}
                 </span>
               )}
               {r.external && <Icon name="external" size={13} className="mb-nav__ext" />}
@@ -755,6 +758,7 @@ export default function DashboardShell({ children }) {
       <RewardSync />
       <ProfilePrompt />
       <SocialPopup />
+      <ConnectPopup />
     </div>
   );
 }

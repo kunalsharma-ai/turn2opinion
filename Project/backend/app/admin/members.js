@@ -5,6 +5,7 @@ import mongoose from "mongoose";
 import { User, Response, Answers, Option, SupportTicket, Rewards as Reward, OTP, Tombstone, PartnerSurvey, ProfilePrompt } from "../model/index.js";
 import { maskEmail, maskPhone, birthYear, ageYears } from "./mask.js";
 import { forget as forgetSocialRewards } from "../member/socialRewards.js";
+import { forget as forgetConnect } from "../member/connect.js";
 import { AdminError } from "./http.js";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { openHolds, holdKey } from "../utils/pointsHolds.js";
@@ -528,6 +529,7 @@ export async function purge(origin, id, reason, actor = null) {
         PartnerSurvey.collection.deleteMany({ origin, user: u._id }), // the member's personal survey links
         ProfilePrompt.deleteMany({ origin, user: String(u._id) }), // what they did with the profile pop-up
         forgetSocialRewards(origin, u._id), // posts and screenshots sent for Social Media Rewards
+        forgetConnect(origin, u._id), // answers about Connect
         u.mail ? SupportTicket.collection.updateMany({ origin, "issueRaisedBy.email": u.mail }, { $set: { "issueRaisedBy.name": "Deleted member", "issueRaisedBy.email": "deleted.member@deleted.invalid" } }) : null,
     ]);
     await Tombstone.create([{ kind: "member", user: String(u._id), origin }, { kind: "answers", user: String(u._id), origin }]);
