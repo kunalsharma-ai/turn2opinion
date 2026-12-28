@@ -166,11 +166,13 @@ export function buildTokens(mode, accentHex, altHex) {
 
 /**
  * Paint tokens on <html>. `memberType` picks the default palette when the member hasn't chosen. `event` holds the colours
- * of a special day ({ accent, accent2 }): they are worn on top, and the member's own come back when the day is over.
+ * of a special day ({ accent, accent2, dark }): they are worn on top, and the member's own come back when the day is over.
  */
 export function applyAppearance(a, memberType = 'consumer', event = null) {
   if (typeof document === 'undefined') return { adjusted: false };
-  const mode = resolveMode(a.mode);
+  // A night festival shows the dark look; a member who already uses dark or night keeps their own.
+  const own = resolveMode(a.mode);
+  const mode = event?.dark && own === 'light' ? 'dark' : own;
   const pid = a.palette === 'auto' ? DEFAULT_PALETTE[memberType] || 'turn2' : a.palette;
   const pal = PALETTES.find((p) => p.id === pid);
   const hex = pid === 'custom' ? a.custom : pal ? pal.hex : PALETTES[0].hex;
@@ -193,5 +195,5 @@ export function applyAppearance(a, memberType = 'consumer', event = null) {
   for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', vars['--mb-background']);
-  return { adjusted, mode, palette: pid };
+  return { adjusted, mode, own, palette: pid };
 }

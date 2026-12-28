@@ -6,7 +6,7 @@ const Ctx = createContext(null);
 export function AppearanceProvider({ memberType = 'consumer', children }) {
   const [a, setA] = useState(readAppearance);
   const [event, setEvent] = useState(null); // colours of a special day, never saved
-  const [info, setInfo] = useState({ adjusted: false, mode: 'light', palette: 'turn2' });
+  const [info, setInfo] = useState({ adjusted: false, mode: 'light', own: 'light', palette: 'turn2' });
 
   useEffect(() => {
     const root = document.documentElement;
