@@ -110,7 +110,7 @@ async function announcements(origin, who) {
         .filter((r) => byId.has(String(r.message)))
         .map((r) => {
             const m = byId.get(String(r.message));
-            return { id: String(m._id), title: m.title, subtitle: m.subtitle || "", body: m.body, cta: m.cta || "", ctaLabel: m.ctaLabel || "", sentAt: m.sentAt || r.createdAt, read: Boolean(r.readAt) };
+            return { id: String(m._id), title: m.title, subtitle: m.subtitle || "", body: m.body, cta: m.cta || "", ctaLabel: m.ctaLabel || "", style: m.style || "normal", sentAt: m.sentAt || r.createdAt, read: Boolean(r.readAt) };
         });
 }
 

@@ -1,6 +1,7 @@
 // DashboardShell: header, sidebar (desktop), bottom bar + drawer (phones), notification centre,
 // appearance, language and sound controls. Grouped so the header never shows more than five
 // controls side by side: points, quality, notifications, a settings cluster and the avatar.
+import { CelebrationMark, isCelebration } from './CelebrationCard.jsx';
 import RewardSync from './RewardSync.jsx';
 import ProfilePrompt from './ProfilePrompt.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -12,7 +13,7 @@ import { store } from '../../utils/storage.js';
 import { NAV, BOTTOM_NAV, ROUTES } from '../config/memberTypes.js';
 import { PAGE_TOPIC } from '../data/help.js';
 import { PointsTrophy, QualityTrophy, playHeaderDemo } from './HeaderBits.jsx';
-import { useMe, useSection, profileCompletion, qualityTier } from '../data/MemberData.jsx';
+import { useMe, useMemberData, useSection, profileCompletion, qualityTier } from '../data/MemberData.jsx';
 import { actions } from '../data/source.js';
 import { demoPrefs, setDemoPrefs } from '../data/demo.js';
 import { useAppearance } from '../theme/AppearanceProvider.jsx';
@@ -202,14 +203,29 @@ function AppearanceMenu() {
 const READ_KEY = 't2o_member_read_alerts';
 export function NotificationCenter() {
   const [alerts, status, retry] = useSection('alerts');
+  const [inbox] = useSection('messages');
   const [open, setOpen] = useState(false);
+  const { patchSection } = useMemberData();
   const [tab, setTab] = useState('all');
   const [read, setRead] = useState([]);
   useEffect(() => setRead(store.get(READ_KEY, []) || []), []);
-  const list = alerts || [];
-  const unread = list.filter((a) => !read.includes(a.id));
+  // messages the team sent from MADP sit with the older alerts; they are read once opened on the Messages page
+  const news = (inbox?.announcements || []).map((a) => ({ id: a.id, title: a.title, body: a.subtitle || a.body, date: a.at, news: true, style: a.style, seen: a.read }));
+  const list = [...news, ...(alerts || [])].sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+  const isUnread = (a) => (a.news ? !a.seen : !read.includes(a.id));
+  const unread = list.filter(isUnread);
   const shown = tab === 'unread' ? unread : list;
   const mark = (ids) => {
+    const opened = news.filter((a) => !a.seen && ids.includes(a.id)).map((a) => a.id);
+    if (opened.length) {
+      opened.forEach((id) => actions.readAnnouncement(id).catch(() => {}));
+      patchSection('messages', (d) => {
+        if (!d) return d;
+        const announcements = d.announcements.map((a) => (opened.includes(a.id) ? { ...a, read: true } : a));
+        const ua = announcements.filter((a) => !a.read).length;
+        return { ...d, announcements, unread: { ...d.unread, announcements: ua, total: d.unread.conversations + ua } };
+      });
+    }
     const next = [...new Set([...read, ...ids])].slice(-300);
     setRead(next);
     store.set(READ_KEY, next);
@@ -267,15 +283,27 @@ export function NotificationCenter() {
             )}
             <ul className="mb-notes">
               {shown.map((a) => {
-                const isNew = !read.includes(a.id);
+                const isNew = isUnread(a);
                 return (
                   <li key={a.id} className={cx('mb-note', isNew && 'is-new')}>
-                    <span className="mb-note__icon" aria-hidden="true">
-                      <Icon name={/point|credit/i.test(a.title) ? 'coin' : /survey|study/i.test(a.title) ? 'clipboard' : 'bell'} size={18} />
-                    </span>
+                    {isCelebration(a.style) ? <CelebrationMark style={a.style} /> : <span className="mb-note__icon" aria-hidden="true">
+                      <Icon name={a.news ? 'megaphone' : /point|credit/i.test(a.title) ? 'coin' : /survey|study/i.test(a.title) ? 'clipboard' : 'bell'} size={18} />
+                    </span>}
                     <div className="mb-note__text">
                       <p className="mb-note__title">
-                        {a.title}
+                        {a.news ? (
+                          <MLink
+                            to={`/member/messages/#m-${a.id}`}
+                            onClick={() => {
+                              setOpen(false);
+                              window.dispatchEvent(new CustomEvent('t2o:open-message', { detail: a.id }));
+                            }}
+                          >
+                            {a.title}
+                          </MLink>
+                        ) : (
+                          a.title
+                        )}
                         {isNew && <span className="mb-sr"> ({t('nt.unread')})</span>}
                       </p>
                       {a.body && <p className="mb-note__body">{a.body}</p>}

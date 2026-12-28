@@ -9,6 +9,8 @@ import { HeroHello } from '../components/HeroBits.jsx';
 import { feedback } from '../theme/feedback.js';
 import { asset } from '../../config/env.js';
 import { relTime } from '../i18n/t.js';
+import { useAppearance } from '../theme/AppearanceProvider.jsx';
+import CelebrationCard, { CelebrationMark, isCelebration } from '../components/CelebrationCard.jsx';
 import { Button, Counter, Icon, MLink, cx, useToast } from '../components/ui.jsx';
 
 const TOPIC = {
@@ -190,9 +192,13 @@ function ChatRow({ c, on, onPick }) {
 function NewsRow({ a, on, onPick }) {
   return (
     <button type="button" className={cx('xmg-row xmg-row--news', on && 'is-on', !a.read && 'is-unread')} onClick={onPick} aria-current={on || undefined}>
-      <span className="xmg-row__tile is-news" aria-hidden="true">
-        <Icon name="megaphone" size={18} />
-      </span>
+      {isCelebration(a.style) ? (
+        <CelebrationMark style={a.style} />
+      ) : (
+        <span className="xmg-row__tile is-news" aria-hidden="true">
+          <Icon name="megaphone" size={18} />
+        </span>
+      )}
       <span className="xmg-row__main">
         <span className="xmg-row__top">
           <span className="xmg-chip is-news">From the team</span>
@@ -586,6 +592,8 @@ function NewChat({ inbox, onBack, onStarted }) {
 
 /* ------------------------------------------------------------------ team message */
 function NewsView({ a, onBack }) {
+  const me = useMe();
+  const { appearance } = useAppearance();
   if (!a)
     return (
       <section className="xmg-chat">
@@ -598,6 +606,43 @@ function NewsView({ a, onBack }) {
       </section>
     );
   const internal = a.cta && a.cta.startsWith('/member/');
+  const cta = internal && (
+    <MLink to={a.cta} className="mb-btn mb-btn--primary mb-btn--md xmg-letter__cta">
+      <span className="mb-btn__label">{a.ctaLabel || 'Open'}</span>
+      <Icon name="arrow" size={18} className="mb-btn__end" />
+    </MLink>
+  );
+  if (isCelebration(a.style))
+    return (
+      <section className="xmg-chat xmg-news xmg-cele" aria-labelledby="xmg-news-title">
+        <header className="xmg-chat__head">
+          <button type="button" className="xmg-back" onClick={onBack} aria-label="Back to inbox">
+            <Icon name="arrowLeft" size={20} />
+          </button>
+          <p className="xmg-chat__meta">
+            <span>From the Turn2Opinion team</span>
+            <span>{relTime(a.at)}</span>
+          </p>
+        </header>
+        <div className="xmg-cele__card">
+          <CelebrationCard
+            brand="t2o"
+            style={a.style}
+            title={a.title}
+            subtitle={a.subtitle}
+            body={a.body}
+            at={a.at}
+            titleId="xmg-news-title"
+            logo={asset('/images/brand/turn2opinion-logo-320.webp')}
+            brandName="Turn2Opinion"
+            sign="— The Turn2Opinion team"
+            teen={me?.type === 'teen'}
+            still={appearance.reduceMotion}
+            action={cta}
+          />
+        </div>
+      </section>
+    );
   return (
     <section className="xmg-chat xmg-news" aria-labelledby="xmg-news-title">
       <header className="xmg-chat__head">
@@ -619,12 +664,7 @@ function NewsView({ a, onBack }) {
         </span>
         {a.subtitle && <p className="xmg-letter__sub">{a.subtitle}</p>}
         <p className="xmg-letter__body">{a.body}</p>
-        {internal && (
-          <MLink to={a.cta} className="mb-btn mb-btn--primary mb-btn--md xmg-letter__cta">
-            <span className="mb-btn__label">{a.ctaLabel || 'Open'}</span>
-            <Icon name="arrow" size={18} className="mb-btn__end" />
-          </MLink>
-        )}
+        {cta}
         <p className="xmg-letter__sign">— The Turn2Opinion team</p>
       </article>
     </section>
@@ -676,6 +716,13 @@ export function MessagesPage() {
     }
   }, []);
 
+  // the bell opens a team message here, also when this page is already on screen
+  useEffect(() => {
+    const on = (e) => pick({ kind: 'news', id: e.detail });
+    window.addEventListener('t2o:open-message', on);
+    return () => window.removeEventListener('t2o:open-message', on);
+  }, [pick]);
+
   // keep the inbox fresh while the page is open (team replies, new announcements)
   useEffect(() => {
     const id = setInterval(() => document.visibilityState === 'visible' && retry(), 60000);
@@ -724,7 +771,7 @@ export function MessagesPage() {
           ) : sel?.kind === 'new' ? (
             <NewChat inbox={inbox} onBack={back} onStarted={(d) => { onLoaded(d.conversation, true); pick({ kind: 'chat', id: d.conversation.no }); }} />
           ) : sel?.kind === 'news' ? (
-            inbox ? <NewsView a={news} onBack={back} /> : <Welcome onNew={onNew} inbox={inbox} />
+            inbox ? <NewsView key={sel.id} a={news} onBack={back} /> : <Welcome onNew={onNew} inbox={inbox} />
           ) : (
             <Welcome onNew={onNew} inbox={inbox} />
           )}

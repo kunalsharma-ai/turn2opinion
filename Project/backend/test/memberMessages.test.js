@@ -166,3 +166,17 @@ test("portal messages MADP sends arrive in the inbox, can be read, and go when w
     r = await as("mia", "/");
     assert.equal(r.body.data.announcements.length, 0);
 });
+
+test("a celebration style reaches the member, an unknown one is refused", async (t) => {
+    if (!up) return t.skip("no MongoDB");
+    let r = await madp("/messages", { method: "POST", body: { title: "Hi", body: "x", style: "blink" } });
+    assert.equal(r.status, 400);
+    r = await madp("/messages", { method: "POST", body: { title: "Happy New Year", body: "Thank you for this year.", style: "new_year" } });
+    const id = r.body.data.id;
+    assert.equal(r.body.data.after.style, "new_year");
+    await madp(`/messages/${id}/send`, { method: "POST", body: {} });
+    r = await as("mia", "/");
+    assert.equal(r.body.data.announcements.find((x) => x.id === id).style, "new_year");
+    r = await madp("/messages", { method: "POST", body: { title: "Plain", body: "x" } });
+    assert.equal(r.body.data.after.style, "normal");
+});
