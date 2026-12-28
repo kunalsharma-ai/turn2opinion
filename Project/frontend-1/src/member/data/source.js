@@ -9,7 +9,7 @@ import { store } from '../../utils/storage.js';
 import { ipCountry } from '../../utils/ipCountry.js';
 import { ENV } from '../../config/env.js';
 import { memberTypeOf, PRIMARY_SLUGS, SHORT_PROFILE_POINTS, HIGH_PROFILE_POINTS, HIGH_PROFILE_MIN_QUESTIONS } from '../config/memberTypes.js';
-import { demoPrefs, demoProfilePrompt, demoSection, demoSurveyDone } from './demo.js';
+import { demoPrefs, demoProfilePrompt, demoSection, demoSendSocialReward, demoSocialPopup, demoSocialRewards, demoSurveyDone } from './demo.js';
 import { demoAnswers, demoCreditProfiles, demoLastSurvey, demoOptions, demoQuestion, demoSave, demoStartSurvey } from './demoQuestions.js';
 import { announceReward } from './rewardBus.js';
 
@@ -890,6 +890,24 @@ export const actions = {
   /** 'shown', 'open' or 'later'. Not worth an error on screen when it can't be saved. */
   async profilePromptEvent(event) {
     if (!ENV.DEMO_MODE) await Promise.resolve(api.post('/api/v1/me/profile-prompt', { event })).catch(() => {});
+  },
+  // ---- Social Media Rewards: what is on, for how many points, and the pop-up's words are set in MADP ----
+  async socialRewards() {
+    if (ENV.DEMO_MODE) return demoSocialRewards();
+    return call(() => api.get('/api/v1/me/social-rewards'));
+  },
+  /** FormData: activity, platform, url, handle, comment, screenshot (and id for a corrected one). */
+  async sendSocialReward(form) {
+    if (ENV.DEMO_MODE) return demoSendSocialReward(form);
+    return call(() => api.post('/api/v1/me/social-rewards', form));
+  },
+  async socialRewardsPopup() {
+    if (ENV.DEMO_MODE) return demoSocialPopup();
+    return call(() => api.get('/api/v1/me/social-rewards/popup'));
+  },
+  /** 'shown', 'open' or 'later'. Not worth an error on screen when it can't be saved. */
+  async socialRewardsEvent(event) {
+    if (!ENV.DEMO_MODE) await Promise.resolve(api.post('/api/v1/me/social-rewards/popup', { event })).catch(() => {});
   },
   // ---- special-day themes: { on, country, events, prefs: { mode, hidden } } ----
   async eventThemes() {

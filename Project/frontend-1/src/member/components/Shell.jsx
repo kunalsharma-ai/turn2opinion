@@ -4,6 +4,7 @@
 import { CelebrationMark, isCelebration } from './CelebrationCard.jsx';
 import RewardSync from './RewardSync.jsx';
 import ProfilePrompt from './ProfilePrompt.jsx';
+import { SocialPopup, useSocial } from '../social/index.jsx';
 import { EventBanner, EventThemeProvider } from './EventTheme.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePath, useRouter } from '../../router/Router.jsx';
@@ -373,7 +374,13 @@ function UserMenu({ me }) {
 
 /* ---------------- header ---------------- */
 // Each place has its own colour, used for its icon tile, active state and page accent.
-export const ROUTE_COLOR = { help: '#0ea5a4', dashboard: '#1f5bff', profiles: '#7b5cff', surveys: '#0b8bd6', rewards: '#d49100', quality: '#0f9f6e', referrals: '#e23d8f', activity: '#ea6a12', profile: '#5b5bf0', settings: '#4f6b8a', messages: '#c026d3', support: '#64748b', myaccount: '#0f766e' };
+export const ROUTE_COLOR = { help: '#0ea5a4', dashboard: '#1f5bff', profiles: '#7b5cff', surveys: '#0b8bd6', rewards: '#d49100', social: '#c13584', quality: '#0f9f6e', referrals: '#e23d8f', activity: '#ea6a12', profile: '#5b5bf0', settings: '#4f6b8a', messages: '#c026d3', support: '#64748b', myaccount: '#0f766e' };
+
+/** The menu for this member: Social Media Rewards is in it once it is switched on for them in MADP. */
+function useNav() {
+  const { section } = useSocial();
+  return section ? NAV : NAV.filter((id) => id !== 'social');
+}
 
 /** Avatar with a ring that shows how complete the profile is. */
 function ProgressAvatar({ me, size = 36 }) {
@@ -433,6 +440,7 @@ function Header({ onMenu, onJump }) {
 /* ---------------- jump to (command palette) ---------------- */
 function CommandPalette({ open, onClose }) {
   const me = useMe();
+  const nav = useNav();
   const { navigate: go } = useRouter();
   const { update, appearance } = useAppearance();
   const [sound, setSound] = useSound();
@@ -447,7 +455,7 @@ function CommandPalette({ open, onClose }) {
   }, [open]);
   const isLight = typeof document !== 'undefined' ? document.documentElement.dataset.mbMode === 'light' : appearance.mode === 'light';
   const items = useMemo(() => {
-    const pages = [...NAV, ...(me.type === 'teen' ? [] : ['myaccount'])].map((id) => ({
+    const pages = [...nav, ...(me.type === 'teen' ? [] : ['myaccount'])].map((id) => ({
       id,
       kind: 'page',
       icon: ROUTES[id].icon,
@@ -527,13 +535,14 @@ function CommandPalette({ open, onClose }) {
 
 /* ---------------- navigation ---------------- */
 function NavList({ path, onPick, collapsed }) {
-  const on = NAV.findIndex((id) => isActive(path, id));
+  const nav = useNav();
+  const on = nav.findIndex((id) => isActive(path, id));
   const [inbox] = useSection('messages');
   const unread = inbox?.unread?.total || 0;
   return (
     <ul className="mb-nav__list xnav" style={{ '--on': on }}>
-      {on >= 0 && <li className="xnav__slider" aria-hidden="true" style={{ '--nc': ROUTE_COLOR[NAV[on]] }} />}
-      {NAV.map((id, n) => {
+      {on >= 0 && <li className="xnav__slider" aria-hidden="true" style={{ '--nc': ROUTE_COLOR[nav[on]] }} />}
+      {nav.map((id, n) => {
         const r = ROUTES[id];
         const active = n === on;
         return (
@@ -748,6 +757,7 @@ export default function DashboardShell({ children }) {
       <CommandPalette open={jump} onClose={closeJump} />
       <RewardSync />
       <ProfilePrompt />
+      <SocialPopup />
       </EventThemeProvider>
     </div>
   );

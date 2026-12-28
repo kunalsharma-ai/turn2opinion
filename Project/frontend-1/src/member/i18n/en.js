@@ -14,6 +14,7 @@ export default {
   'nav.surveys': 'Surveys',
   'nav.profiles': 'Profiles',
   'nav.rewards': 'Rewards',
+  'nav.social': 'Social Media Rewards',
   'nav.quality': 'Quality score',
   'nav.referrals': 'Referrals',
   'nav.activity': 'Activity',

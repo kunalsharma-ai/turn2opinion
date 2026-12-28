@@ -206,3 +206,37 @@ export function demoProfilePrompt() {
   prompted = true;
   return { show: true, title: `Hi ${person.name.first}, please complete your profile`, message: 'A few of your profile questions are still waiting for an answer. Please complete them so we can send you surveys that suit you.', button: 'Complete now', left: 3, slug };
 }
+
+// Social Media Rewards in the preview (no server): the same answers as GET /api/v1/me/social-rewards.
+const DAY = 86400000;
+const demoOffers = [
+  { key: 'video', points: 300 },
+  { key: 'post', points: 200 },
+  { key: 'story', points: 150 }
+];
+const demoSent = [];
+let socialAsked = false;
+export const demoSocialPopup = () => {
+  const show = !socialAsked;
+  socialAsked = true;
+  return { show, section: true, open: true, offers: demoOffers, title: 'NEW! Earn Rewards by Engaging on Social Media!', message: 'Create stories, publish posts, and make reels about us. Turn your social media engagement into reward points!', button: 'Explore & Earn Rewards' };
+};
+export const demoSocialRewards = () => ({
+  show: true,
+  open: true,
+  activities: demoOffers.map((o) => ({ ...o, keepHours: o.key === 'story' ? 24 : 168, perMonth: 4, once: false, needs: { link: o.key !== 'story', shot: false, handle: false, either: o.key === 'story' }, platforms: o.key === 'post' ? ['instagram', 'facebook', 'linkedin', 'x'] : ['instagram', 'facebook', 'youtube'], done: [], left: 4 })),
+  accounts: [{ platform: 'instagram', url: 'https://www.instagram.com/turn2opinion/' }],
+  tag: '#Turn2Opinion',
+  waitDays: 7,
+  submissions: [...demoSent],
+  totals: { credited: 0, waiting: demoSent.reduce((n, s) => n + s.points, 0) }
+});
+export function demoSendSocialReward(form) {
+  const now = Date.now();
+  const activity = form.get('activity');
+  const { points } = demoOffers.find((o) => o.key === activity);
+  const later = new Date(now + 7 * DAY).toISOString();
+  const row = { id: `demo-${now}`, activity, platform: form.get('platform'), url: form.get('url') || '', handle: '', comment: form.get('comment') || '', hasScreenshot: Boolean(form.get('screenshot')), status: 'submitted', points, submittedAt: new Date(now).toISOString(), keepUntil: activity === 'story' ? new Date(now + DAY).toISOString() : later, dueAt: later };
+  demoSent.unshift(row);
+  return row;
+}

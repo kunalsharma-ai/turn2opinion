@@ -1,4 +1,4 @@
-// MADP Panel API Contract 1.18.0, admin.event_themes: the special-event themes of the member dashboards
+// MADP Panel API Contract 1.19.0, admin.event_themes: the special-event themes of the member dashboards
 // (app/member/eventThemes.js). Real routes and MongoDB: what MADP may send, who gets which days, and the member's choice.
 // Needs a MongoDB: MONGO_TEST_URL, default mongodb://127.0.0.1:27017. Skips when none is reachable. Run: npm test
 import { test, before, after } from "node:test";
@@ -79,7 +79,7 @@ const ids = async (tok) => (await mine(tok)).events.map((e) => e.id);
 
 test("the panel offers the special-event themes", async () => {
     const { CONTRACT_VERSION, CAPABILITIES } = await import("../app/utils/madpContract.js");
-    assert.equal(CONTRACT_VERSION, "1.18.0");
+    assert.equal(CONTRACT_VERSION, "1.19.0");
     assert.ok(CAPABILITIES.includes("admin.event_themes"));
 });
 

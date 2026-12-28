@@ -1,6 +1,7 @@
 import express from "express";
 import * as partnerSurveys from "../../admin/partnerSurveys.js";
 import { promptFor, record as recordPrompt } from "../../member/profilePrompt.js";
+import * as socialRewards from "../../member/socialRewards.js";
 import { forMember as eventThemesFor, saveChoice as saveEventThemes } from "../../member/eventThemes.js";
 import { requireAdmin } from "../../utils/access.js";
 import { surveyAnswers } from "../../utils/surveyAnswers.js";
@@ -655,6 +656,16 @@ router
     .get(expressRoute(async (req) => ({ message: "", data: await promptFor(req) }), userController))
     .post(expressRoute(async (req) => ({ message: "", data: await recordPrompt(req, String(req.body?.event || "")) }), userController));
 
+// Social Media Rewards (member/socialRewards.js): the section, a submission (multipart when it has a screenshot), and
+// the launch pop-up
+router
+    .route("/social-rewards")
+    .get(socialRewards.memberRoute((req) => socialRewards.sectionFor(req)))
+    .post(socialRewards.memberRoute((req) => socialRewards.submit(req)));
+router
+    .route("/social-rewards/popup")
+    .get(socialRewards.memberRoute((req) => socialRewards.popupFor(req)))
+    .post(socialRewards.memberRoute((req) => socialRewards.record(req, String(req.body?.event || ""))));
 // Special-event themes (member/eventThemes.js): the coming days for this member, and which ones they want to see
 router
     .route("/event-themes")

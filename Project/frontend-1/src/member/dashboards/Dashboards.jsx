@@ -9,12 +9,17 @@ import { useMe } from '../data/MemberData.jsx';
 import ConsumerDashboard from './Consumer.jsx';
 import ProfessionalDashboard from './Professional.jsx';
 import TeenDashboard from './Teen.jsx';
+import { SocialBanner } from '../social/index.jsx';
 
 export { ConsumerDashboard, ProfessionalDashboard, TeenDashboard };
 
 export default function DashboardPage() {
   const me = useMe();
-  if (me.type === 'pro') return <ProfessionalDashboard />;
-  if (me.type === 'teen') return <TeenDashboard />;
-  return <ConsumerDashboard />;
+  const Dashboard = me.type === 'pro' ? ProfessionalDashboard : me.type === 'teen' ? TeenDashboard : ConsumerDashboard;
+  return (
+    <>
+      <SocialBanner />
+      <Dashboard />
+    </>
+  );
 }
