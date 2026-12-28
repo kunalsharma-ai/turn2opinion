@@ -2,6 +2,7 @@
 // appearance, language and sound controls. Grouped so the header never shows more than five
 // controls side by side: points, quality, notifications, a settings cluster and the avatar.
 import RewardSync from './RewardSync.jsx';
+import ProfilePrompt from './ProfilePrompt.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePath, useRouter } from '../../router/Router.jsx';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
@@ -715,6 +716,7 @@ export default function DashboardShell({ children }) {
       <Drawer open={drawer} onClose={() => setDrawer(false)} path={path} />
       <CommandPalette open={jump} onClose={closeJump} />
       <RewardSync />
+      <ProfilePrompt />
     </div>
   );
 }

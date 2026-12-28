@@ -8,7 +8,7 @@ import { api } from '../../utils/api.js';
 import { ipCountry } from '../../utils/ipCountry.js';
 import { ENV } from '../../config/env.js';
 import { memberTypeOf, PRIMARY_SLUGS, SHORT_PROFILE_POINTS, HIGH_PROFILE_POINTS, HIGH_PROFILE_MIN_QUESTIONS } from '../config/memberTypes.js';
-import { demoPrefs, demoSection, demoSurveyDone } from './demo.js';
+import { demoPrefs, demoProfilePrompt, demoSection, demoSurveyDone } from './demo.js';
 import { demoAnswers, demoCreditProfiles, demoLastSurvey, demoOptions, demoQuestion, demoSave, demoStartSurvey } from './demoQuestions.js';
 import { announceReward } from './rewardBus.js';
 
@@ -879,6 +879,15 @@ export const actions = {
     if (ENV.DEMO_MODE) return 'in';
     // issue #92: the shared helper reads every answer shape and falls back to the device time zone
     return (await ipCountry()).toLowerCase();
+  },
+  // ---- the "please complete your profile" pop-up: { show: false } or { show, title, message, button, left, slug } ----
+  async profilePrompt() {
+    if (ENV.DEMO_MODE) return demoProfilePrompt();
+    return call(() => api.get('/api/v1/me/profile-prompt'));
+  },
+  /** 'shown', 'open' or 'later'. Not worth an error on screen when it can't be saved. */
+  async profilePromptEvent(event) {
+    if (!ENV.DEMO_MODE) await Promise.resolve(api.post('/api/v1/me/profile-prompt', { event })).catch(() => {});
   },
   async logout() {
     if (!ENV.DEMO_MODE) await api.delete?.('/api/v1/me').catch(() => {});

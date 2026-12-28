@@ -235,5 +235,11 @@ export default {
   'cc.choices_other': '{n} choices recorded',
   'cc.photoOn': 'Photo added',
   'cc.photoOff': 'No photo yet',
-  'cc.secure': 'Password & email'
+  'cc.secure': 'Password & email',
+
+  // "please complete your profile" pop-up
+  'ppr.left_one': '{n} question left',
+  'ppr.left_other': '{n} questions left',
+  'ppr.later': 'Later',
+  'ppr.close': 'Close, remind me later'
 };
