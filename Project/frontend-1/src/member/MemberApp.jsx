@@ -110,7 +110,7 @@ function Gate({ children }) {
   const { me, reloadMe } = useMemberData();
   useEffect(() => {
     if (me.status === 'error' && me.error && /token|unauthori[sz]ed|login|invalid request/i.test(me.error.message) && !ENV.DEMO_MODE) {
-      window.location.replace(`/login/?next=${encodeURIComponent(window.location.pathname)}`);
+      window.location.replace(`/login/?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
     }
   }, [me]);
   if (me.status === 'loading' && !me.data) return <Loading />;

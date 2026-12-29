@@ -2,7 +2,7 @@ import { StrictMode, startTransition } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import App from './App.jsx';
 import { preloadPath } from './app/routeCache.js';
-import { normalizePath, isHashMode } from './router/Router.jsx';
+import { normalizePath, pathOfAddress, isHashMode } from './router/Router.jsx';
 import { captureReferral } from './utils/referral.js';
 import { installAntiCopy } from './utils/antiCopy.js';
 
@@ -16,7 +16,7 @@ if (captureReferral()) location.replace('/join/' + location.search);
 installAntiCopy();
 
 const container = document.getElementById('root');
-const path = isHashMode() ? normalizePath(location.hash.replace(/^#/, '') || '/') : normalizePath(location.pathname);
+const path = isHashMode() ? normalizePath(location.hash.replace(/^#/, '') || '/') : pathOfAddress(location.pathname, location.search);
 
 /** Runs after the browser has actually painted a frame (two frames, to be sure), or straight
  *  away if there is nothing painted yet to protect. */
