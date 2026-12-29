@@ -519,7 +519,8 @@ function ConsentReceipt({ info }) {
 /** Opens the dashboard a few seconds after the last step (the member is already signed in). */
 function ToDashboard({ type, delay = 4 }) {
   const [left, setLeft] = useState(delay);
-  const href = hrefFor('/member/dashboard/');
+  // an adult reads the SAM Network Terms first; the page goes on to the dashboard by itself when they are not needed
+  const href = hrefFor(type === 'teen' || ENV.DEMO_MODE ? '/member/dashboard/' : '/member/connect/?terms=1');
   const go = useCallback(() => {
     if (ENV.DEMO_MODE) {
       // preview only: open the matching demo dashboard

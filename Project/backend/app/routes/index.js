@@ -25,6 +25,7 @@ import emailValidatorRouter from "./api/EmailValidator.js";
 import socialsRouter from "./api/Socials.js";
 import cpiRouter from "./api/CPI.js";
 import { parentPage } from "../member/connect.js";
+import { workerFile } from "../member/connectWorker.js";
 import { isAuthenticated } from "../utils/index.js";
 import followSocialRouter from "./api/FollowSocial.js";
 import testimonialRouter from "./api/Testimonials.js";
@@ -63,6 +64,8 @@ router
     // the page behind the link in the mail to a teen's parent (no sign-in, one-parent token)
     .get("/api/v1/connect-parent", parentPage)
     .post("/api/v1/connect-parent", parentPage)
+    // SampConnect's notifications in the browser: a worker and its picture, nothing of a member
+    .get("/api/v1/connect-push/:file", workerFile)
     // members rate T2O from the About section (saved waiting, approved in MADP, contract 1.12.0); the CRUD router
     // behind it keeps the admin's add/change/remove by id
     .use("/api/v1/testimonial", memberTestimonialRouter, testimonialRouter)
