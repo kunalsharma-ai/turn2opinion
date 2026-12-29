@@ -240,6 +240,24 @@ test("raising a ticket adds the signed-in member's id and e-mail; the browser ca
     });
 });
 
+test("the survey picker lists the member's Supply360 survey cards by MADP's card key, next to the panel's own surveys", async (t) => {
+    if (!up) return t.skip("no MongoDB");
+    const key = "0b5a3c1e-6f7d-4e2a-9c1b-2d3e4f5a6b7c";
+    await models.PartnerSurvey.create({ origin: ORIGIN, key, user: new mongoose.Types.ObjectId(ids.mina), project: "S360-1", name: "EV purchase intent", minutes: 12, points: 150, status: "open" });
+    await models.PartnerSurvey.create({ origin: ORIGIN, key: "9b5a3c1e-6f7d-4e2a-9c1b-2d3e4f5a6b7c", user: new mongoose.Types.ObjectId(ids.other), project: "S360-1", name: "Someone else's", status: "open" });
+    const r = await H.pickers(memberReq({}));
+    const card = r.surveys.find((x) => x.ref === key);
+    assert.deepEqual({ label: card.label, status: card.status, partner: card.partner }, { label: "EV purchase intent", status: "open", partner: true });
+    assert.ok(r.surveys.some((x) => x.ref === "s-paid"), "the panel's own surveys stay");
+    assert.ok(!r.surveys.some((x) => x.label === "Someone else's"), "only the member's own cards");
+    // Raising a ticket about it sends the card key as survey_ref, which MADP matches to the member's invitation.
+    await withMadp(async () => {
+        madpSeen = [];
+        await H.createTicket(memberReq({ body: { category: "Surveys", survey_ref: key, message: "Is this survey for car owners only?" } }));
+        assert.equal(madpSeen[0].body.survey_ref, key);
+    });
+});
+
 test("my tickets, a thread, replies, feedback and clarify go to MADP for the signed-in member only", async () => {
     await withMadp(async () => {
         madpSeen = [];
