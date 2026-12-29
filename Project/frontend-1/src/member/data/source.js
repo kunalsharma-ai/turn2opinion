@@ -4,6 +4,7 @@
 // sends (see BACKEND-DEPENDENCIES.md for the list). The adapters turn backend shapes into small,
 // stable objects so components never read backend field names directly. If the backend changes a
 // field, only this file changes.
+import { leaveConnect } from '../connect/push.js';
 import { api } from '../../utils/api.js';
 import { store } from '../../utils/storage.js';
 import { ipCountry } from '../../utils/ipCountry.js';
@@ -897,9 +898,17 @@ export const actions = {
     if (ENV.DEMO_MODE) return { show: false };
     return call(() => api.get('/api/v1/me/connect'));
   },
-  async connectNews() {
+  async connectNews(fresh) {
     if (ENV.DEMO_MODE) return { items: [] };
-    return call(() => api.get('/api/v1/me/connect/news'));
+    return call(() => api.get(`/api/v1/me/connect/news${fresh ? '?fresh=1' : ''}`));
+  },
+  async connectTerms() {
+    if (ENV.DEMO_MODE) return { needed: false };
+    return call(() => api.get('/api/v1/me/connect/terms'));
+  },
+  async connectPush(body) {
+    if (ENV.DEMO_MODE) return { available: false, key: null, on: false };
+    return call(() => api.post('/api/v1/me/connect/push', body));
   },
   async connect(body) {
     return call(() => api.post('/api/v1/me/connect', body));
@@ -932,6 +941,7 @@ export const actions = {
     return call(() => api.put('/api/v1/me/event-themes', prefs));
   },
   async logout() {
+    await leaveConnect(); // SampConnect's notifications in this browser end here
     if (!ENV.DEMO_MODE) await api.delete?.('/api/v1/me').catch(() => {});
     try {
       localStorage.removeItem('token');

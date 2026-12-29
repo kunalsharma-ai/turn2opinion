@@ -3,6 +3,7 @@
 import { useMe } from '../data/MemberData.jsx';
 import { actions } from '../data/source.js';
 import { usePath, useRouter } from '../../router/Router.jsx';
+import { ConnectAlerts } from './Alerts.jsx';
 import { ConnectButton as Button, ConnectNotice, ConnectPage, useConnectNews as useNews, useConnectState } from './Connect.jsx';
 export { ConnectLogo } from './Connect.jsx';
 
@@ -16,7 +17,9 @@ function useSite() {
     state: actions.connectState,
     news: actions.connectNews,
     act: actions.connect,
-    go: (section) => navigate(`/member/connect/${section ? `?s=${section}` : ''}`),
+    terms: actions.connectTerms,
+    push: actions.connectPush,
+    go: (section, link) => navigate(`/member/connect/${link ? `?o=${encodeURIComponent(link)}` : section ? `?s=${section}` : ''}`),
     home: () => navigate('/member/dashboard/')
   };
 }
@@ -30,6 +33,16 @@ export const useConnect = () => useConnectState(useSite(), useMemberKey());
 /** What waits in SampConnect, for the bell. */
 export const useConnectNews = () => useNews(useSite(), useMemberKey());
 export const ConnectScreen = () => <ConnectPage site={useSite()} member={useMemberKey()} />;
-export const ConnectPopup = () => <ConnectNotice site={useSite()} member={useMemberKey()} quiet={BUSY.test(usePath())} />;
+/** The first notice, and what is new in SampConnect while the member is elsewhere in the dashboard. */
+export const ConnectPopup = () => {
+  const site = useSite();
+  const member = useMemberKey();
+  return (
+    <>
+      <ConnectNotice site={site} member={member} quiet={BUSY.test(usePath())} />
+      <ConnectAlerts site={site} member={member} />
+    </>
+  );
+};
 /** The round button, in the column with WhatsApp and live help (components/GlobalWidgets.jsx). */
 export const ConnectButton = () => <Button site={useSite()} member={useMemberKey()} quiet={/^\/member\/connect(\/|$)/.test(usePath())} slot="sampconnect-button" />;
