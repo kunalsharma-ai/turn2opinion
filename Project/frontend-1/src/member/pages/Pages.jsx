@@ -94,6 +94,7 @@ export function RewardsPage() {
           <XError text={t('st8.error')} />
         ) : p ? (
           <>
+            {!teen && <p className="xrw__worth">{t('rw.redeemable')}</p>}
             <p className="xrw__balance">
               <Counter value={p.total} /> <span>{t('pts.balance')}</span>
             </p>

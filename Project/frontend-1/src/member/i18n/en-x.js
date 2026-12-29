@@ -132,6 +132,7 @@ export default {
   'rw.title.teen': 'Your points vault',
   'rw.lead': 'Points from surveys and profiles go straight in. Reach the payout milestone and the vault opens.',
   'rw.lead.teen': 'Points from surveys and profiles go straight in, and every one moves you towards a new badge.',
+  'rw.redeemable': 'Redeemable Survey Rewards',
   'rw.payoutAt': 'Payout at',
   'rw.locked': '{n} more points unlock your payout',
   'rw.ms.eyebrow': 'Milestones',
