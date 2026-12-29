@@ -734,11 +734,12 @@ html[data-mb-mode='night'] .mb-brand {
 }
 .mb-notes {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s2);
 }
 .mb-note {
   display: grid;
-  grid-template-columns: 40px 1fr auto;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
   gap: var(--s3);
   padding: var(--s3);
   border-radius: var(--r3);
@@ -3244,6 +3245,24 @@ html.is-member.mb-locked .rate-gem {
   }
   html.is-member .rate-gem {
     bottom: calc(76px + env(safe-area-inset-bottom) + 66px + 14px + 54px + 26px);
+  }
+}
+
+/* four round buttons on a phone take no more room than three did */
+@media (max-width: 760px) {
+  html.is-member .fab-stack {
+    gap: 9px;
+  }
+  html.is-member .fab-stack :is(.fab, .cnx-fab, .cnx-round) {
+    width: 46px;
+    height: 46px;
+  }
+  html.is-member .fab-stack .cnx-face > svg {
+    width: 34px;
+    height: 34px;
+  }
+  html.is-member .fab-stack .cnx-moons {
+    display: none;
   }
 }
 

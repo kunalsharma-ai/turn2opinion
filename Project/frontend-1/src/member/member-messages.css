@@ -1250,3 +1250,9 @@ html[data-mb-mode='night'] .xmg-chip {
     animation: none !important;
   }
 }
+
+.mb-note__open {
+  max-width: 100%;
+  text-align: start;
+  white-space: normal;
+}

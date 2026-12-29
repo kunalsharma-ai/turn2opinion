@@ -80,6 +80,12 @@ test("a member record never carries the guardian's details, password or role", (
     assert.equal(toMember({ _id: ID }).isStaff, false);
 });
 
+test("a member's photo is in the feed, for their SampConnect profile", () => {
+    assert.match(memberProjection(), /\bprofilePicture\b/);
+    assert.equal(toMember({ _id: ID, profilePicture: "/storage/1/images/a.webp" }).profilePicture, "/storage/1/images/a.webp");
+    assert.equal(toMember({ _id: ID }).profilePicture, null);
+});
+
 test("answers are always lists of strings, and identifier questions are recognised", () => {
     assert.deepEqual(toAnswer({ _id: ID, user: "u", question: "q", answer: "x", updatedAt: "t" }).answer, ["x"]);
     assert.deepEqual(toAnswer({ _id: ID, user: "u", question: "q", answer: null }).answer, []);

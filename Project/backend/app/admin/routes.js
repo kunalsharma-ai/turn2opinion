@@ -35,10 +35,11 @@ import * as partnerSurveys from "./partnerSurveys.js";
 import * as profilePrompt from "../member/profilePrompt.js";
 import * as eventThemes from "../member/eventThemes.js";
 import * as socialRewards from "../member/socialRewards.js";
+import * as connect from "../member/connect.js";
 import * as merge from "./merge.js";
 
 // Capabilities of the MADP Panel API Contract served here (added to this backend's contract discovery).
-export const ADMIN_CAPABILITIES = ["admin.members", "admin.question_bank", "admin.profiles", "admin.segments", "admin.audiences", "admin.surveys", "admin.points", "admin.quality", "admin.tickets", "admin.teens", "admin.data_requests", "admin.help", "admin.content", "admin.messages", "admin.experts", "admin.switches", "admin.reminders", "admin.token", "admin.support.status", "admin.support.actions", "admin.quality_settings", "admin.support.link", "admin.members.contact", "admin.members.delete", "admin.members.duplicates", "admin.trash", "admin.profiles.create", "admin.question_bank.option", "admin.social_follows", "admin.ratings", "admin.teens.guardian_address", "admin.partner_surveys", "admin.profile_prompt", "admin.messages.styles", "admin.social_rewards", "admin.event_themes"];
+export const ADMIN_CAPABILITIES = ["admin.members", "admin.question_bank", "admin.profiles", "admin.segments", "admin.audiences", "admin.surveys", "admin.points", "admin.quality", "admin.tickets", "admin.teens", "admin.data_requests", "admin.help", "admin.content", "admin.messages", "admin.experts", "admin.switches", "admin.reminders", "admin.token", "admin.support.status", "admin.support.actions", "admin.quality_settings", "admin.support.link", "admin.members.contact", "admin.members.delete", "admin.members.duplicates", "admin.trash", "admin.profiles.create", "admin.question_bank.option", "admin.social_follows", "admin.ratings", "admin.teens.guardian_address", "admin.partner_surveys", "admin.profile_prompt", "admin.messages.styles", "admin.social_rewards", "admin.event_themes", "admin.connect"];
 
 const router = express.Router();
 // Bank imports can be several MB (the app-wide JSON parser skips /api/v1/admin).
@@ -145,6 +146,11 @@ router.post("/social-rewards/:id/status", handle((req) => socialRewards.adminAct
 // Special-event themes of the member dashboards (member/eventThemes.js), contract 1.19.0
 router.get("/event-themes", handle((req) => eventThemes.adminGet(req.adminOrigin)));
 router.put("/event-themes", handle((req) => eventThemes.adminPut(req.adminOrigin, req.body || {})));
+// Connect (admin.connect, contract 1.20.0): switched on by MADP, and the dates of the members' and parents' answers
+// (member/connect.js)
+router.get("/connect/settings", handle((req) => connect.adminSettings(req.adminOrigin)));
+router.put("/connect/settings", handle((req) => connect.adminSave(req.adminOrigin, req.body || {}, req.adminActor)));
+router.get("/connect/members", handle((req) => connect.adminMembers(req.adminOrigin, req.query)));
 router.get("/quality/review", handle((req) => quality.review(req.adminOrigin, req.query)));
 router.get("/members/:id/quality", handle((req) => quality.history(req.adminOrigin, req.params.id)));
 router.post("/members/:id/quality", handle((req) => quality.changeScore(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));

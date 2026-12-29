@@ -3185,3 +3185,8 @@ html.form-page .vfab-msg,
 html.form-page .fab-chat-label {
   display: none;
 }
+
+/* where the member area puts its SampConnect button (member/connect/connect.css) */
+.fab-slot {
+  display: contents;
+}

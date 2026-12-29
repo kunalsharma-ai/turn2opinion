@@ -16,6 +16,8 @@ export const ROUTES = {
   dashboard: { path: '/member/dashboard/', icon: 'dashboard', label: 'nav.dashboard' },
   surveys: { path: '/member/surveys/', icon: 'clipboard', label: 'nav.surveys' },
   rewards: { path: '/member/rewards/', icon: 'coin', label: 'nav.rewards' },
+  // SampConnect, once MADP switched it on for the member (connect/)
+  connect: { path: '/member/connect/', icon: 'globe', label: 'nav.connect' },
   social: { path: '/member/social-rewards/', icon: 'heart', label: 'nav.social' },
   quality: { path: '/member/quality-score/', icon: 'shield', label: 'nav.quality' },
   referrals: { path: '/member/referrals/', icon: 'users', label: 'nav.referrals' },
@@ -38,7 +40,7 @@ export const surveyLink = (slug) => `${ROUTES.surveys.path}#start-${slug}`;
 
 // Sidebar (desktop) and bottom bar (phone). The bottom bar holds the four most used places plus "More".
 // Order follows the member journey: complete your profile -> participate -> earn -> improve -> track.
-export const NAV = ['dashboard', 'profiles', 'surveys', 'rewards', 'social', 'quality', 'referrals', 'activity', 'messages', 'profile', 'settings', 'help'];
+export const NAV = ['dashboard', 'connect', 'profiles', 'surveys', 'rewards', 'social', 'quality', 'referrals', 'activity', 'messages', 'profile', 'settings', 'help'];
 // Help stays one tap away in the header (Help button); Messages takes its place here so replies are easy to reach.
 export const BOTTOM_NAV = ['dashboard', 'profiles', 'surveys', 'rewards', 'messages'];
 

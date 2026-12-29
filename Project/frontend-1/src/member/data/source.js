@@ -20,6 +20,7 @@ async function call(fn) {
   const r = await fn();
   if (!ok(r)) {
     const e = new Error((r && r.message) || 'request failed');
+    e.code = r?.code;
     e.auth = /token|unauthori[sz]ed|login/i.test(e.message);
     throw e;
   }
@@ -890,6 +891,18 @@ export const actions = {
   /** 'shown', 'open' or 'later'. Not worth an error on screen when it can't be saved. */
   async profilePromptEvent(event) {
     if (!ENV.DEMO_MODE) await Promise.resolve(api.post('/api/v1/me/profile-prompt', { event })).catch(() => {});
+  },
+  // ---- Connect (SampConnect): whether the menu shows it, the member's answers, and the one-use address to open it ----
+  async connectState() {
+    if (ENV.DEMO_MODE) return { show: false };
+    return call(() => api.get('/api/v1/me/connect'));
+  },
+  async connectNews() {
+    if (ENV.DEMO_MODE) return { items: [] };
+    return call(() => api.get('/api/v1/me/connect/news'));
+  },
+  async connect(body) {
+    return call(() => api.post('/api/v1/me/connect', body));
   },
   // ---- Social Media Rewards: what is on, for how many points, and the pop-up's words are set in MADP ----
   async socialRewards() {

@@ -24,6 +24,7 @@ import validationRoutes from "./api/Validation.js";
 import emailValidatorRouter from "./api/EmailValidator.js";
 import socialsRouter from "./api/Socials.js";
 import cpiRouter from "./api/CPI.js";
+import { parentPage } from "../member/connect.js";
 import { isAuthenticated } from "../utils/index.js";
 import followSocialRouter from "./api/FollowSocial.js";
 import testimonialRouter from "./api/Testimonials.js";
@@ -59,6 +60,9 @@ router
     // operators
     .use(securityHeaders)
     .use("/api/v1", bindRequest, sanitizeInput, clearBankOnWrite)
+    // the page behind the link in the mail to a teen's parent (no sign-in, one-parent token)
+    .get("/api/v1/connect-parent", parentPage)
+    .post("/api/v1/connect-parent", parentPage)
     // members rate T2O from the About section (saved waiting, approved in MADP, contract 1.12.0); the CRUD router
     // behind it keeps the admin's add/change/remove by id
     .use("/api/v1/testimonial", memberTestimonialRouter, testimonialRouter)
