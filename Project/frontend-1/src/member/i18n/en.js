@@ -251,6 +251,13 @@ export default {
   'ap.reset': 'Reset to Turn2 Blue',
   'ap.preview': 'Preview',
   'ap.contrastFix': 'Adjusted slightly so text stays readable.',
+  'ap.events': 'Special-day themes',
+  'ap.events.all': 'All days',
+  'ap.events.essential': 'No religious days',
+  'ap.events.off': 'Off',
+  'ap.events.still': 'Keep special days still',
+  'ap.events.still.d': 'The background, colours and icons of the day stay. Snow, lights and other decorations stop moving. Kept on this device.',
+  'ap.events.d': 'Your dashboard dresses up for festivals, national days and other special days, and goes back to your own colours afterwards. “No religious days” also leaves out cultural festivals.',
   'ap.motion': 'Reduce motion',
   'ap.motion.d': 'Fewer animations. Your device setting is followed automatically.',
 

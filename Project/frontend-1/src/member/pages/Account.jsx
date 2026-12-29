@@ -7,6 +7,7 @@ import { useAppearance } from '../theme/AppearanceProvider.jsx';
 import { feedback } from '../theme/feedback.js';
 import { t, tn, fmt } from '../i18n/t.js';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
+import { EventThemeChoice } from '../components/EventTheme.jsx';
 import { ColorPaletteSelector, LanguageSelector, ThemeSelector, useSound } from '../components/Shell.jsx';
 import { GuardianConsentCard } from '../components/Modules.jsx';
 import { ParentSection } from '../components/ParentSection.jsx';
@@ -570,6 +571,7 @@ function AppearanceSettings() {
       </div>
       <p className="mb-subhead">{t('ap.palette')}</p>
       <ColorPaletteSelector />
+      <EventThemeChoice />
       <Toggle label={t('ap.motion')} description={t('ap.motion.d')} checked={appearance.reduceMotion} onChange={(v) => update({ reduceMotion: v })} />
     </Card>
   );

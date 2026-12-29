@@ -5,6 +5,7 @@
 // stable objects so components never read backend field names directly. If the backend changes a
 // field, only this file changes.
 import { api } from '../../utils/api.js';
+import { store } from '../../utils/storage.js';
 import { ipCountry } from '../../utils/ipCountry.js';
 import { ENV } from '../../config/env.js';
 import { memberTypeOf, PRIMARY_SLUGS, SHORT_PROFILE_POINTS, HIGH_PROFILE_POINTS, HIGH_PROFILE_MIN_QUESTIONS } from '../config/memberTypes.js';
@@ -916,6 +917,15 @@ export const actions = {
   /** 'shown', 'open' or 'later'. Not worth an error on screen when it can't be saved. */
   async socialRewardsEvent(event) {
     if (!ENV.DEMO_MODE) await Promise.resolve(api.post('/api/v1/me/social-rewards/popup', { event })).catch(() => {});
+  },
+  // ---- special-day themes: { on, country, events, prefs: { mode, hidden } } ----
+  async eventThemes() {
+    if (ENV.DEMO_MODE) return { on: true, country: 'IN', events: (await import('./demo-events.js')).default, prefs: store.get('t2o_demo_event_prefs', null) || { mode: 'all', hidden: [] } };
+    return call(() => api.get('/api/v1/me/event-themes'));
+  },
+  async saveEventThemes(prefs) {
+    if (ENV.DEMO_MODE) return store.set('t2o_demo_event_prefs', prefs);
+    return call(() => api.put('/api/v1/me/event-themes', prefs));
   },
   async logout() {
     if (!ENV.DEMO_MODE) await api.delete?.('/api/v1/me').catch(() => {});
