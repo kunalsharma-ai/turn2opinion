@@ -15,7 +15,7 @@ export default {
   'nav.profiles': 'Profiles',
   'nav.rewards': 'Rewards',
   'nav.social': 'Social Media Rewards',
-  'nav.connect': 'Connect',
+  'nav.connect': 'SampConnect',
   'nav.quality': 'Quality score',
   'nav.referrals': 'Referrals',
   'nav.activity': 'Activity',

@@ -245,7 +245,7 @@ test("a teen: closed until the parent says yes on the page behind the mail's lin
     assert.ok(!JSON.stringify(await answers().find().toArray()).includes(tok), "only a hash is stored");
     const shown = await parent("GET", tok);
     assert.equal(shown.status, 200);
-    assert.match(shown.text, /May Tara use Connect\?/);
+    assert.match(shown.text, /May Tara use SampConnect\?/);
     assert.equal((await state(teenToken)).state, "guardian", "opening the link answers nothing");
     assert.equal((await parent("GET", "x".repeat(43))).status, 404);
     assert.equal((await parent("POST", "x".repeat(43), "yes")).status, 404);

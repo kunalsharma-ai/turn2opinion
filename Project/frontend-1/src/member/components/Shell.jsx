@@ -6,7 +6,7 @@ import RewardSync from './RewardSync.jsx';
 import ProfilePrompt from './ProfilePrompt.jsx';
 import { SocialPopup, useSocial } from '../social/index.jsx';
 import { EventBanner, EventThemeProvider } from './EventTheme.jsx';
-import { ConnectPopup, useConnect } from '../connect/index.jsx';
+import { ConnectLogo, ConnectPopup, useConnect } from '../connect/index.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePath, useRouter } from '../../router/Router.jsx';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
@@ -375,9 +375,9 @@ function UserMenu({ me }) {
 
 /* ---------------- header ---------------- */
 // Each place has its own colour, used for its icon tile, active state and page accent.
-export const ROUTE_COLOR = { help: '#0ea5a4', dashboard: '#1f5bff', profiles: '#7b5cff', surveys: '#0b8bd6', rewards: '#d49100', social: '#c13584', connect: '#7c3aed', quality: '#0f9f6e', referrals: '#e23d8f', activity: '#ea6a12', profile: '#5b5bf0', settings: '#4f6b8a', messages: '#c026d3', support: '#64748b', myaccount: '#0f766e' };
+export const ROUTE_COLOR = { help: '#0ea5a4', dashboard: '#1f5bff', profiles: '#7b5cff', surveys: '#0b8bd6', rewards: '#d49100', social: '#c13584', connect: '#12825c', quality: '#0f9f6e', referrals: '#e23d8f', activity: '#ea6a12', profile: '#5b5bf0', settings: '#4f6b8a', messages: '#c026d3', support: '#64748b', myaccount: '#0f766e' };
 
-/** The menu for this member: Social Media Rewards and Connect are in it once they are switched on for them in MADP. */
+/** The menu for this member: Social Media Rewards and SampConnect are in it once they are switched on for them in MADP. */
 function useNav() {
   const { section } = useSocial();
   const { show } = useConnect();
@@ -552,7 +552,7 @@ function NavList({ path, onPick, collapsed }) {
           <li key={id} style={{ '--nc': ROUTE_COLOR[id], '--n': n }}>
             <MLink to={id} className={cx('mb-nav__item xnav__item', active && 'is-on')} aria-current={active ? 'page' : undefined} onClick={onPick} title={collapsed ? t(r.label) : undefined}>
               <span className="xnav__tile" aria-hidden="true">
-                <Icon name={r.icon} size={18} />
+                {id === 'connect' ? <ConnectLogo size={26} /> : <Icon name={r.icon} size={18} />}
               </span>
               <span className="mb-nav__label">{t(r.label)}</span>
               {unread[id] > 0 && (
