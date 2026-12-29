@@ -1,0 +1,30 @@
+/* Special-day themes (components/EventTheme.jsx). The background, the greeting line and the look of the day bring their
+   own styles; the parts they dress are named in theme/event-parts.js. */
+.mb-root[data-evt-skin] .mb-shell {
+  position: relative;
+  isolation: isolate;
+}
+.mb-events {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.mb-event:not(:empty) {
+  margin-bottom: 20px;
+}
+.mb-event .evt {
+  margin: 0;
+}
+.mb-event-choice {
+  margin-top: 20px;
+}
+.mb-event-choice > * + * {
+  margin-top: 8px;
+}
+/* On the picture of the day the list of settings gets a card of its own to stand on. */
+.mb-root[data-evt-skin] .mb-settings__nav {
+  padding: 8px;
+  border: 1px solid;
+  border-radius: 18px;
+}

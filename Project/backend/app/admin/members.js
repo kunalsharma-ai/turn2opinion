@@ -2,7 +2,7 @@
 // the MFR backend (Project/api/app/admin/members.js) with the same answers for search, member page, points ledger and
 // unmask, plus status and segment changes.
 import mongoose from "mongoose";
-import { User, Response, Answers, Option, SupportTicket, Rewards as Reward, OTP, Tombstone, PartnerSurvey, ProfilePrompt } from "../model/index.js";
+import { User, Response, Answers, Option, SupportTicket, Rewards as Reward, OTP, Tombstone, PartnerSurvey, ProfilePrompt, EventThemePref } from "../model/index.js";
 import { maskEmail, maskPhone, birthYear, ageYears } from "./mask.js";
 import { forget as forgetSocialRewards } from "../member/socialRewards.js";
 import { AdminError } from "./http.js";
@@ -528,6 +528,7 @@ export async function purge(origin, id, reason, actor = null) {
         PartnerSurvey.collection.deleteMany({ origin, user: u._id }), // the member's personal survey links
         ProfilePrompt.deleteMany({ origin, user: String(u._id) }), // what they did with the profile pop-up
         forgetSocialRewards(origin, u._id), // posts and screenshots sent for Social Media Rewards
+        EventThemePref.deleteMany({ origin, user: String(u._id) }), // which special-day themes they wanted
         u.mail ? SupportTicket.collection.updateMany({ origin, "issueRaisedBy.email": u.mail }, { $set: { "issueRaisedBy.name": "Deleted member", "issueRaisedBy.email": "deleted.member@deleted.invalid" } }) : null,
     ]);
     await Tombstone.create([{ kind: "member", user: String(u._id), origin }, { kind: "answers", user: String(u._id), origin }]);
