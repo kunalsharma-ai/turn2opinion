@@ -3,7 +3,7 @@
 import { useMe } from '../data/MemberData.jsx';
 import { actions } from '../data/source.js';
 import { usePath, useRouter } from '../../router/Router.jsx';
-import { ConnectNotice, ConnectPage, useConnectState } from './Connect.jsx';
+import { ConnectButton as Button, ConnectNotice, ConnectPage, useConnectNews as useNews, useConnectState } from './Connect.jsx';
 export { ConnectLogo } from './Connect.jsx';
 
 // no notice while the member answers questions, or is on the page already
@@ -14,8 +14,9 @@ function useSite() {
   return {
     name: 'Turn2Opinion',
     state: actions.connectState,
+    news: actions.connectNews,
     act: actions.connect,
-    go: () => navigate('/member/connect/'),
+    go: (section) => navigate(`/member/connect/${section ? `?s=${section}` : ''}`),
     home: () => navigate('/member/dashboard/')
   };
 }
@@ -26,5 +27,9 @@ const useMemberKey = () => {
 
 /** { show, unread }: whether the menu shows SampConnect, and its unread messages. */
 export const useConnect = () => useConnectState(useSite(), useMemberKey());
+/** What waits in SampConnect, for the bell. */
+export const useConnectNews = () => useNews(useSite(), useMemberKey());
 export const ConnectScreen = () => <ConnectPage site={useSite()} member={useMemberKey()} />;
 export const ConnectPopup = () => <ConnectNotice site={useSite()} member={useMemberKey()} quiet={BUSY.test(usePath())} />;
+/** The round button, in the column with WhatsApp and live help (components/GlobalWidgets.jsx). */
+export const ConnectButton = () => <Button site={useSite()} member={useMemberKey()} quiet={/^\/member\/connect(\/|$)/.test(usePath())} slot="sampconnect-button" />;

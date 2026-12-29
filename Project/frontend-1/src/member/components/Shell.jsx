@@ -6,7 +6,7 @@ import RewardSync from './RewardSync.jsx';
 import ProfilePrompt from './ProfilePrompt.jsx';
 import { SocialPopup, useSocial } from '../social/index.jsx';
 import { EventBanner, EventThemeProvider } from './EventTheme.jsx';
-import { ConnectLogo, ConnectPopup, useConnect } from '../connect/index.jsx';
+import { ConnectButton, ConnectLogo, ConnectPopup, useConnect, useConnectNews } from '../connect/index.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePath, useRouter } from '../../router/Router.jsx';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
@@ -214,8 +214,11 @@ export function NotificationCenter() {
   useEffect(() => setRead(store.get(READ_KEY, []) || []), []);
   // messages the team sent from MADP sit with the older alerts; they are read once opened on the Messages page
   const news = (inbox?.announcements || []).map((a) => ({ id: a.id, title: a.title, body: a.subtitle || a.body, date: a.at, news: true, style: a.style, seen: a.read }));
-  const list = [...news, ...(alerts || [])].sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
-  const isUnread = (a) => (a.news ? !a.seen : !read.includes(a.id));
+  // what waits in SampConnect while the member is not there, always on top
+  const connect = useConnectNews();
+  const waiting = connect.items.map((i) => ({ id: i.id, title: i.title, body: i.body, date: i.at, connect: i, seen: !i.isNew }));
+  const list = [...waiting, ...[...news, ...(alerts || [])].sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0))];
+  const isUnread = (a) => (a.news || a.connect ? !a.seen : !read.includes(a.id));
   const unread = list.filter(isUnread);
   const shown = tab === 'unread' ? unread : list;
   const mark = (ids) => {
@@ -229,7 +232,8 @@ export function NotificationCenter() {
         return { ...d, announcements, unread: { ...d.unread, announcements: ua, total: d.unread.conversations + ua } };
       });
     }
-    const next = [...new Set([...read, ...ids])].slice(-300);
+    if (waiting.some((a) => ids.includes(a.id))) connect.read(ids);
+    const next = [...new Set([...read, ...ids.filter((id) => !waiting.some((a) => a.id === id))])].slice(-300);
     setRead(next);
     store.set(READ_KEY, next);
   };
@@ -289,12 +293,23 @@ export function NotificationCenter() {
                 const isNew = isUnread(a);
                 return (
                   <li key={a.id} className={cx('mb-note', isNew && 'is-new')}>
-                    {isCelebration(a.style) ? <CelebrationMark style={a.style} /> : <span className="mb-note__icon" aria-hidden="true">
+                    {a.connect ? <span className="cnx-note"><ConnectLogo size={40} /></span> : isCelebration(a.style) ? <CelebrationMark style={a.style} /> : <span className="mb-note__icon" aria-hidden="true">
                       <Icon name={a.news ? 'megaphone' : /point|credit/i.test(a.title) ? 'coin' : /survey|study/i.test(a.title) ? 'clipboard' : 'bell'} size={18} />
                     </span>}
                     <div className="mb-note__text">
                       <p className="mb-note__title">
-                        {a.news ? (
+                        {a.connect ? (
+                          <button
+                            type="button"
+                            className="mb-linkbtn mb-note__open"
+                            onClick={() => {
+                              setOpen(false);
+                              connect.open(a.connect);
+                            }}
+                          >
+                            {a.title}
+                          </button>
+                        ) : a.news ? (
                           <MLink
                             to={`/member/messages/#m-${a.id}`}
                             onClick={() => {
@@ -310,7 +325,7 @@ export function NotificationCenter() {
                         {isNew && <span className="mb-sr"> ({t('nt.unread')})</span>}
                       </p>
                       {a.body && <p className="mb-note__body">{a.body}</p>}
-                      <p className="mb-note__time">{relTime(a.date)}</p>
+                      {(a.date || !a.connect) && <p className="mb-note__time">{relTime(a.date)}</p>}
                     </div>
                     {isNew && (
                       <button type="button" className="mb-note__dot" onClick={() => mark([a.id])} aria-label={`${t('nt.markAll')}: ${a.title}`}>
@@ -762,6 +777,7 @@ export default function DashboardShell({ children }) {
       <ProfilePrompt />
       <SocialPopup />
       <ConnectPopup />
+      <ConnectButton />
       </EventThemeProvider>
     </div>
   );

@@ -897,6 +897,10 @@ export const actions = {
     if (ENV.DEMO_MODE) return { show: false };
     return call(() => api.get('/api/v1/me/connect'));
   },
+  async connectNews() {
+    if (ENV.DEMO_MODE) return { items: [] };
+    return call(() => api.get('/api/v1/me/connect/news'));
+  },
   async connect(body) {
     return call(() => api.post('/api/v1/me/connect', body));
   },

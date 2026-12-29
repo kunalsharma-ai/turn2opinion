@@ -358,6 +358,8 @@ function FloatingActions({ chatOpen, onChat }) {
   return (
     <div className={`fab-stack fab-trio ${chatOpen ? 'chat-is-open' : ''}`}>
       <span className="fab-rail" aria-hidden="true" />
+      {/* the SampConnect button of the member area is put in here (member/connect/) */}
+      <span id="sampconnect-button" className="fab-slot" />
       <button
         type="button"
         className={`fab fab-rate ${member ? '' : 'is-locked'}`}
