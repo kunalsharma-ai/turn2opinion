@@ -8,7 +8,8 @@ WORKDIR /src
 COPY package.json ./
 RUN npm install --omit=dev --no-audit --no-fund
 COPY . .
-RUN mkdir -p app/logs logs public uploads/social
+# "logs" is an empty file in the repository; the scripts write into a folder of that name
+RUN rm -f logs && mkdir -p app/logs logs public uploads/social
 
 FROM node:22-alpine
 WORKDIR /src
