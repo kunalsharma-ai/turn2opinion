@@ -9,7 +9,7 @@
 // member's balance and MADP's ledger both show it. An approved request is final.
 import mongoose from "mongoose";
 import { FollowSocial, Rewards as Reward, User } from "../model/index.js";
-import { readShot } from "../utils/socialShots.js";
+import { shotForMadp } from "../utils/socialShots.js";
 import { AdminError } from "./http.js";
 import { maskEmail } from "./mask.js";
 
@@ -74,7 +74,7 @@ export async function get(origin, id) {
     const f = await col().findOne({ _id: oid(id), origin, ...live });
     if (!f) throw new AdminError("not_found", "Not found", 404);
     const u = memberOf(f) ? await User.findOne({ _id: memberOf(f), origin }).select("name mail").lean() : null;
-    return { ...view(f, u), screenshot: f.screenshot ? readShot(f.screenshot) : null };
+    return { ...view(f, u), screenshot: f.screenshot ? await shotForMadp(f.screenshot) : null };
 }
 
 /** The credited Rewards row an approved request becomes (once per request). */

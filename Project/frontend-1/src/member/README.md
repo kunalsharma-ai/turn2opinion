@@ -25,6 +25,12 @@ page load. Their approved designs and animations are not reproduced:
 **Going live needs one gateway rule.** Send the ten URLs above to frontend-1, and keep every other
 `/member/*` URL on the existing app.
 
+### Web addresses
+
+Newer pages need no gateway rule. SampConnect and Social Rewards keep their paths inside the app (`/member/connect/`,
+`/member/social-rewards/`), but the address bar shows `/member/dashboard/?page=connect` and
+`/member/dashboard/?page=social-rewards`, which the server already sends here (`src/router/address.js`, `GUEST_PAGES`).
+
 ## Round 16 redesign
 
 Three experiences, each with its own hero, layout, colours and section styles:

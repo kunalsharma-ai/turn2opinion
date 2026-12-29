@@ -3,20 +3,13 @@
 // - "hash" mode exists only for static design previews (VITE_ROUTER_MODE=hash).
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { ENV } from '../config/env.js';
+import { addressOf, normalizePath, pathOfAddress } from './address.js';
 
 const RouterContext = createContext({ path: '/', navigate: () => {} });
 
-export const isHashMode = () => ENV.ROUTER_MODE === 'hash';
+export { normalizePath, pathOfAddress };
 
-/** Normalise any internal path to "/segment/" form (keeps query/hash out). */
-export function normalizePath(p) {
-  if (!p) return '/';
-  let path = String(p).split('#')[0].split('?')[0];
-  if (!path.startsWith('/')) path = '/' + path;
-  path = path.replace(/\/{2,}/g, '/');
-  if (!path.endsWith('/') && !/\.[a-z0-9]+$/i.test(path)) path += '/';
-  return path.toLowerCase();
-}
+export const isHashMode = () => ENV.ROUTER_MODE === 'hash';
 
 function readLocation() {
   if (typeof window === 'undefined') return '/';
@@ -24,7 +17,7 @@ function readLocation() {
     const h = window.location.hash.replace(/^#/, '');
     return normalizePath(h || '/');
   }
-  return normalizePath(window.location.pathname);
+  return pathOfAddress(window.location.pathname, window.location.search);
 }
 
 /** Href string for an internal path, valid for the active router mode. */
@@ -32,7 +25,7 @@ export function hrefFor(to) {
   const [pathPart, anchor] = String(to).split('#');
   const path = normalizePath(pathPart || '/');
   if (isHashMode()) return '#' + path + (anchor ? '?a=' + anchor : '');
-  return path + (anchor ? '#' + anchor : '');
+  return addressOf(path, to) + (anchor ? '#' + anchor : '');
 }
 
 function scrollToAnchorOrTop(anchor) {
