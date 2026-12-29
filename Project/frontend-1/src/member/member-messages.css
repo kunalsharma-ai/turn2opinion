@@ -1252,5 +1252,7 @@ html[data-mb-mode='night'] .xmg-chip {
 }
 
 .mb-note__open {
+  max-width: 100%;
   text-align: start;
+  white-space: normal;
 }
