@@ -16,7 +16,7 @@ export const EXTRA_CATEGORIES = [];
 const isTeen = (u) => String(u?.category || "").toLowerCase().includes("minor");
 const consented = (u) => (u?.parent?.consent === true || u?.parent?.consentStatus === "approved") && u?.parent?.consentStatus !== "withdrawn";
 
-/** { left, slug } for this member, or null when they must not be asked (a teen without the guardian's consent). */
+/** { left, slug, open: the slugs that can be done now } for this member, or null when they must not be asked (a teen without the guardian's consent). */
 export async function pendingFor(req) {
     const { user, origin } = req;
     if (isTeen(user) && !consented(user)) return null;
@@ -40,7 +40,7 @@ export async function pendingFor(req) {
     const first = marked.length ? marked : list.slice(0, 2);
     const open = first.every((p) => p.done) ? list : first;
     const waiting = open.filter((p) => !p.done && p.left > 0);
-    if (waiting.length) return { left: waiting.reduce((n, p) => n + p.left, 0), slug: waiting[0].slug };
+    if (waiting.length) return { left: waiting.reduce((n, p) => n + p.left, 0), slug: waiting[0].slug, open: waiting.map((p) => p.slug) };
     // A primary profile with only optional questions not looked at yet still keeps the others locked: the way to the
     // required questions behind it goes through that profile (there the member can skip them).
     const behind = list.filter((p) => !p.done && !open.includes(p)).reduce((n, p) => n + p.left, 0);

@@ -2,8 +2,8 @@
 // that guardian is, and its mail service.
 import { sendMail as send } from "../utils/index.js";
 import { User } from "../model/index.js";
-// page: where a click on a notification opens SampConnect
-export const BRAND = { name: "Turn2Opinion", color: "#1546d6", light: "#8fb4ff", privacy: "/privacy", page: "/member/dashboard/?page=connect&o=" };
+// page: where a click on a notification opens SampConnect. alertsName: how an alert about a new survey names this panel
+export const BRAND = { name: "Turn2Opinion", color: "#1546d6", light: "#8fb4ff", privacy: "/privacy", page: "/member/dashboard/?page=connect&o=", alertsName: "Turn2Opinion" };
 export { guardianAgreed } from "./socialRewardsPanel.js";
 
 /** The parent of a signed-in teen: { email, name }, or null. */

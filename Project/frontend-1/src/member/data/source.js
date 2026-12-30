@@ -902,6 +902,11 @@ export const actions = {
     if (ENV.DEMO_MODE) return { items: [] };
     return call(() => api.get(`/api/v1/me/connect/news${fresh ? '?fresh=1' : ''}`));
   },
+  /** New surveys and profiles of the panel: which kind and how many, never a name. */
+  async connectPanel() {
+    if (ENV.DEMO_MODE) return { on: false, panel: null, items: [] };
+    return call(() => api.get('/api/v1/me/connect/panel'));
+  },
   async connectTerms() {
     if (ENV.DEMO_MODE) return { needed: false };
     return call(() => api.get('/api/v1/me/connect/terms'));
