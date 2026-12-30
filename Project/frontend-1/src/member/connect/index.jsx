@@ -6,6 +6,8 @@ import { usePath, useRouter } from '../../router/Router.jsx';
 import { ConnectAlerts } from './Alerts.jsx';
 import { ConnectButton as Button, ConnectNotice, ConnectPage, useConnectNews as useNews, useConnectState } from './Connect.jsx';
 export { ConnectLogo } from './Connect.jsx';
+import { usePanelNews as usePanel } from './PanelNews.jsx';
+export { PanelNewsIcon } from './PanelNews.jsx';
 
 // no notice while the member answers questions, or is on the page already
 const BUSY = /^\/member\/(profiles|surveys|connect)(\/|$)/;
@@ -19,6 +21,8 @@ function useSite() {
     act: actions.connect,
     terms: actions.connectTerms,
     push: actions.connectPush,
+    panel: actions.connectPanel,
+    goPanel: (kind) => navigate(kind === 'survey' ? '/member/surveys/' : '/member/profiles/'),
     go: (section, link) => navigate(`/member/connect/${link ? `?o=${encodeURIComponent(link)}` : section ? `?s=${section}` : ''}`),
     home: () => navigate('/member/dashboard/')
   };
@@ -32,6 +36,8 @@ const useMemberKey = () => {
 export const useConnect = () => useConnectState(useSite(), useMemberKey());
 /** What waits in SampConnect, for the bell. */
 export const useConnectNews = () => useNews(useSite(), useMemberKey());
+/** New surveys and profiles of this panel, for the bell. It works also where SampConnect is not shown. */
+export const usePanelNews = () => usePanel(useSite(), useMemberKey());
 export const ConnectScreen = () => <ConnectPage site={useSite()} member={useMemberKey()} />;
 /** The first notice, and what is new in SampConnect while the member is elsewhere in the dashboard. */
 export const ConnectPopup = () => {

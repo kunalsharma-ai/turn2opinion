@@ -6,7 +6,7 @@ import RewardSync from './RewardSync.jsx';
 import ProfilePrompt from './ProfilePrompt.jsx';
 import { SocialPopup, useSocial } from '../social/index.jsx';
 import { EventBanner, EventThemeProvider } from './EventTheme.jsx';
-import { ConnectButton, ConnectLogo, ConnectPopup, useConnect, useConnectNews } from '../connect/index.jsx';
+import { ConnectButton, ConnectLogo, ConnectPopup, PanelNewsIcon, useConnect, useConnectNews, usePanelNews } from '../connect/index.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePath, useRouter } from '../../router/Router.jsx';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
@@ -217,8 +217,11 @@ export function NotificationCenter() {
   // what waits in SampConnect while the member is not there, always on top
   const connect = useConnectNews();
   const waiting = connect.items.map((i) => ({ id: i.id, title: i.title, body: i.body, date: i.at, connect: i, seen: !i.isNew }));
-  const list = [...waiting, ...[...news, ...(alerts || [])].sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0))];
-  const isUnread = (a) => (a.news || a.connect ? !a.seen : !read.includes(a.id));
+  // new surveys and profiles of the panel itself
+  const panel = usePanelNews();
+  const launched = panel.items.map((i) => ({ id: i.id, title: i.title, body: i.body, date: i.at, panel: i, seen: !i.isNew }));
+  const list = [...launched, ...waiting, ...[...news, ...(alerts || [])].sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0))];
+  const isUnread = (a) => (a.news || a.connect || a.panel ? !a.seen : !read.includes(a.id));
   const unread = list.filter(isUnread);
   const shown = tab === 'unread' ? unread : list;
   const mark = (ids) => {
@@ -233,7 +236,8 @@ export function NotificationCenter() {
       });
     }
     if (waiting.some((a) => ids.includes(a.id))) connect.read(ids);
-    const next = [...new Set([...read, ...ids.filter((id) => !waiting.some((a) => a.id === id))])].slice(-300);
+    if (launched.some((a) => ids.includes(a.id))) panel.read(ids);
+    const next = [...new Set([...read, ...ids.filter((id) => ![...waiting, ...launched].some((a) => a.id === id))])].slice(-300);
     setRead(next);
     store.set(READ_KEY, next);
   };
@@ -293,18 +297,19 @@ export function NotificationCenter() {
                 const isNew = isUnread(a);
                 return (
                   <li key={a.id} className={cx('mb-note', isNew && 'is-new')}>
-                    {a.connect ? <span className="cnx-note"><ConnectLogo size={40} /></span> : isCelebration(a.style) ? <CelebrationMark style={a.style} /> : <span className="mb-note__icon" aria-hidden="true">
+                    {a.panel ? <PanelNewsIcon kind={a.panel.kind} size={40} /> : a.connect ? <span className="cnx-note"><ConnectLogo size={40} /></span> : isCelebration(a.style) ? <CelebrationMark style={a.style} /> : <span className="mb-note__icon" aria-hidden="true">
                       <Icon name={a.news ? 'megaphone' : /point|credit/i.test(a.title) ? 'coin' : /survey|study/i.test(a.title) ? 'clipboard' : 'bell'} size={18} />
                     </span>}
                     <div className="mb-note__text">
                       <p className="mb-note__title">
-                        {a.connect ? (
+                        {a.connect || a.panel ? (
                           <button
                             type="button"
                             className="mb-linkbtn mb-note__open"
                             onClick={() => {
                               setOpen(false);
-                              connect.open(a.connect);
+                              if (a.panel) panel.open(a.panel);
+                              else connect.open(a.connect);
                             }}
                           >
                             {a.title}

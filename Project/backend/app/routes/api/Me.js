@@ -4,6 +4,7 @@ import { promptFor, record as recordPrompt } from "../../member/profilePrompt.js
 import * as socialRewards from "../../member/socialRewards.js";
 import { forMember as eventThemesFor, saveChoice as saveEventThemes } from "../../member/eventThemes.js";
 import * as connect from "../../member/connect.js";
+import { panelNewsFor } from "../../member/panelNews.js";
 import { requireAdmin } from "../../utils/access.js";
 import { surveyAnswers } from "../../utils/surveyAnswers.js";
 import { teenCategory } from "../../utils/goLiveSetup.js";
@@ -680,6 +681,8 @@ router
     .post(connect.memberRoute((req) => connect.act(req)));
 // and what waits there, for the bell of the dashboard: numbers only
 router.route("/connect/news").get(connect.memberRoute((req) => connect.newsFor(req)));
+// new surveys and profiles of this panel: how many and since when, never which (member/panelNews.js)
+router.route("/connect/panel").get(connect.memberRoute((req) => panelNewsFor(req)));
 router.route("/connect/terms").get(connect.memberRoute((req) => connect.termsFor(req)));
 router.route("/connect/push").post(connect.memberRoute((req) => connect.pushFor(req)));
 
