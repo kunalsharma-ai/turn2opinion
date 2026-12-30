@@ -10,6 +10,7 @@ import express from "express";
 import fileUpload from "express-fileupload";
 import cookieParser from "cookie-parser";
 import mongoose from "mongoose";
+import { SAM_TERMS_VERSION } from "../app/member/samTerms.js";
 
 process.env.JWT_SECRET ||= "test-secret-for-the-madp-admin-api-0123456789";
 const BASE = process.env.MONGO_TEST_URL || "mongodb://127.0.0.1:27017";
@@ -78,8 +79,8 @@ const call = (method, p, body, { as = ORIGIN } = {}) =>
     request(method, `/admin${p}`, body, { authorization: `Bearer ${as === ORIGIN ? token : otherToken}`, "x-madp-origin": as, "x-test-origin": as });
 const member = (method, p, tok, body) => request(method, p, body, tok ? { authorization: `Bearer ${tok}` } : {});
 /** What the parent's browser does with the link: opens the page, or presses one of its buttons. */
-const parent = async (method, t, answer) => {
-    const r = await fetch(`${url}/connect-parent${method === "GET" ? `?t=${t}` : ""}`, { method, body: method === "POST" ? new URLSearchParams({ t, answer }) : undefined });
+const parent = async (method, t, answer, more = { v: SAM_TERMS_VERSION, agree: "1" }) => {
+    const r = await fetch(`${url}/connect-parent${method === "GET" ? `?t=${t}` : ""}`, { method, body: method === "POST" ? new URLSearchParams({ t, answer, ...more }) : undefined });
     return { status: r.status, text: await r.text() };
 };
 const PARENT = "pia.demo@example.invalid";
@@ -128,7 +129,7 @@ const tokenIn = (m) => m.content.match(/connect-parent\?t=([\w-]{43})/)[1];
 test("Connect stays hidden until MADP switches it on, and only for the chosen member types", async (t) => {
     if (!up) return t.skip("no MongoDB");
     const { CONTRACT_VERSION, CAPABILITIES } = await import(CONTRACT_FILE);
-    assert.equal(CONTRACT_VERSION, "1.22.0");
+    assert.equal(CONTRACT_VERSION, "1.23.0");
     assert.ok(CAPABILITIES.includes("admin.connect"));
     const first = await call("GET", "/connect/settings");
     assert.equal(first.status, 200);
@@ -195,7 +196,7 @@ test("the notice: shown until answered, its first date kept, and No thanks reach
     assert.equal(no.body.data.notice, null);
     const list = (await call("GET", `/connect/members?since=${encodeURIComponent(before)}&limit=500`)).body.data;
     assert.equal(list.total, 2);
-    assert.deepEqual(Object.keys(list.items[0]).sort(), ["changedAt", "guardianConsentAt", "guardianDeclinedAt", "id", "noticeAt", "optedOutAt"]);
+    assert.deepEqual(Object.keys(list.items[0]).sort(), ["askedAt", "changedAt", "guardianConsentAt", "guardianDeclinedAt", "id", "noticeAt", "optedOutAt"]);
     const rv = list.items.find((x) => x.id === String(ravi));
     assert.ok(rv.noticeAt && rv.optedOutAt);
     assert.equal(list.items.find((x) => x.id === String(asha)).optedOutAt, null);
@@ -414,9 +415,27 @@ test("a teen: closed until the parent says yes on the page behind the mail's lin
     assert.equal((await parent("GET", "x".repeat(43))).status, 404);
     assert.equal((await parent("POST", "x".repeat(43), "yes")).status, 404);
 
+    assert.match(shown.text, /SampConnect Terms and Conditions/);
+    assert.match(mails[0].content, /<img src="https:\/\/[^"]+-mark\.png"/, "the panel's own logo");
+    assert.ok((await call("GET", "/connect/members")).body.data.items.at(-1).askedAt, "MADP sees that the mail went");
+    assert.equal((await parent("POST", tok, "yes", { v: SAM_TERMS_VERSION })).status, 400, "no yes without the tick");
+    assert.equal((await parent("POST", tok, "yes", { v: "2020-01-01", agree: "1" })).status, 409, "nor for an older text");
+    assert.equal((await state(teenToken)).state, "guardian");
+
     assert.equal((await parent("POST", tok, "yes")).status, 200);
     assert.equal((await state(teenToken)).state, "open");
     assert.equal((await act(teenToken, "open")).status, 200);
+    assert.equal(launches.at(-1).body.terms.version, SAM_TERMS_VERSION, "the parent agreed, so the teen is not asked again");
+
+    // a new version of the Terms asks the parent again
+    await answers().updateOne({ user: tara }, { $set: { guardianTermsVersion: "2020-01-01" } });
+    s = await state(teenToken);
+    assert.equal(s.state, "guardian");
+    assert.equal(s.guardian.newTerms, true);
+    assert.equal((await act(teenToken, "open")).status, 403);
+    assert.match((await parent("GET", tok)).text, /The Terms have changed/);
+    assert.equal((await parent("POST", tok, "yes")).status, 200);
+    assert.equal((await state(teenToken)).state, "open");
 
     assert.equal((await parent("POST", tok, "no")).status, 200);
     s = await state(teenToken);
@@ -434,7 +453,7 @@ test("a teen: closed until the parent says yes on the page behind the mail's lin
 
 test("without the panel's own guardian consent a teen's yes for Connect does not open it", async (t) => {
     if (!up) return t.skip("no MongoDB");
-    await answers().updateOne({ user: tara }, { $set: { guardianConsentAt: new Date() }, $unset: { guardianDeclinedAt: 1 } });
+    await answers().updateOne({ user: tara }, { $set: { guardianConsentAt: new Date(), guardianTermsVersion: SAM_TERMS_VERSION }, $unset: { guardianDeclinedAt: 1 } });
     assert.equal((await state(teenToken)).state, "open");
     await parentGone();
     assert.equal((await state(teenToken)).state, "guardian");
@@ -489,7 +508,7 @@ test("who may use it is MADP's decision: country, member type, a mix, and single
 test("teens are off until MADP switches a teen type on by name, and then a wider rule or a single yes still opens nothing", async (t) => {
     if (!up) return t.skip("no MongoDB");
     await parentReady();
-    await answers().updateOne({ user: tara, origin: ORIGIN }, { $set: { guardianConsentAt: new Date(), changedAt: new Date() }, $unset: { guardianDeclinedAt: 1 } }, { upsert: true });
+    await answers().updateOne({ user: tara, origin: ORIGIN }, { $set: { guardianConsentAt: new Date(), guardianTermsVersion: SAM_TERMS_VERSION, changedAt: new Date() }, $unset: { guardianDeclinedAt: 1 } }, { upsert: true });
     const lives = (country) => db.collection("User").updateOne({ _id: tara }, { $set: { address: [{ country }] } });
     await lives("India");
     const access = (more = {}) => ({ types: [CATEGORY, TEEN], countriesOff: [], noCountry: true, rules: [], members: { on: [], off: [] }, ...more });
