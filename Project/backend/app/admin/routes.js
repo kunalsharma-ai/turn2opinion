@@ -39,7 +39,7 @@ import * as connect from "../member/connect.js";
 import * as merge from "./merge.js";
 
 // Capabilities of the MADP Panel API Contract served here (added to this backend's contract discovery).
-export const ADMIN_CAPABILITIES = ["admin.members", "admin.question_bank", "admin.profiles", "admin.segments", "admin.audiences", "admin.surveys", "admin.points", "admin.quality", "admin.tickets", "admin.teens", "admin.data_requests", "admin.help", "admin.content", "admin.messages", "admin.experts", "admin.switches", "admin.reminders", "admin.token", "admin.support.status", "admin.support.actions", "admin.quality_settings", "admin.support.link", "admin.members.contact", "admin.members.delete", "admin.members.duplicates", "admin.trash", "admin.profiles.create", "admin.question_bank.option", "admin.social_follows", "admin.ratings", "admin.teens.guardian_address", "admin.partner_surveys", "admin.profile_prompt", "admin.messages.styles", "admin.social_rewards", "admin.event_themes", "admin.connect"];
+export const ADMIN_CAPABILITIES = ["admin.members", "admin.question_bank", "admin.profiles", "admin.segments", "admin.audiences", "admin.surveys", "admin.points", "admin.quality", "admin.tickets", "admin.teens", "admin.data_requests", "admin.help", "admin.content", "admin.messages", "admin.experts", "admin.switches", "admin.reminders", "admin.token", "admin.support.status", "admin.support.actions", "admin.quality_settings", "admin.support.link", "admin.members.contact", "admin.members.delete", "admin.members.duplicates", "admin.trash", "admin.profiles.create", "admin.question_bank.option", "admin.social_follows", "admin.ratings", "admin.teens.guardian_address", "admin.partner_surveys", "admin.profile_prompt", "admin.messages.styles", "admin.social_rewards", "admin.event_themes", "admin.connect", "admin.teens.parents", "admin.partner_surveys.teens", "admin.members.device"];
 
 const router = express.Router();
 // Bank imports can be several MB (the app-wide JSON parser skips /api/v1/admin).
@@ -168,6 +168,8 @@ router.get("/teens/registrations", handle((req) => teens.pipeline(req.adminOrigi
 router.post("/teens/registrations/:id/:action(approve|cancel|remind|renew)", handle(notHere("Changing a teen registration from MADP")));
 // the guardian's e-mail typed wrong by the teen: a new address and a fresh invitation (admin.teens.guardian_address, 1.14.0)
 router.put("/teens/registrations/:id/guardian-email", handle((req) => guardianEmail.changeGuardianEmail(req.adminOrigin, req.params.id, req.body || {}, req.adminActor)));
+// the parents of teens with an active permission (admin.teens.parents, contract 1.24.0); before /teens/:id
+router.get("/teens/parents", handle((req) => teens.parents(req.adminOrigin, req.query)));
 router.get("/teens", handle((req) => teens.list(req.adminOrigin, req.query)));
 router.get("/teens/:id", handle((req) => teens.get(req.adminOrigin, req.params.id)));
 router.post("/teens/:id/revoke-links", handle(notHere("Revoking guardian links")));

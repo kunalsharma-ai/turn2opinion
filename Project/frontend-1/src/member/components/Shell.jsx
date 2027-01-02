@@ -4,6 +4,7 @@
 import { CelebrationMark, isCelebration } from './CelebrationCard.jsx';
 import RewardSync from './RewardSync.jsx';
 import ProfilePrompt from './ProfilePrompt.jsx';
+import DeviceReport from './DeviceReport.jsx';
 import { SocialPopup, useSocial } from '../social/index.jsx';
 import { EventBanner, EventThemeProvider } from './EventTheme.jsx';
 import { ConnectButton, ConnectLogo, ConnectPopup, PanelNewsIcon, useConnect, useConnectNews, usePanelNews } from '../connect/index.jsx';
@@ -780,6 +781,7 @@ export default function DashboardShell({ children }) {
       <CommandPalette open={jump} onClose={closeJump} />
       <RewardSync />
       <ProfilePrompt />
+      <DeviceReport />
       <SocialPopup />
       <ConnectPopup />
       <ConnectButton />

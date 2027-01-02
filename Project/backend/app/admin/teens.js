@@ -156,3 +156,38 @@ export async function pipeline(origin, q = {}) {
         }),
     };
 }
+
+/* ------------------------------------------------------------------------------ parents and teen surveys (1.24.0) */
+// Teens who may take a survey today, and the parent who gave the permission (Kunal, 2 Jan 2027). A parent is listed only
+// while the permission is active and the teen is 13 to 17; one who said no, withdrew or never answered is never handed
+// out. MADP asks the parent itself whether they want surveys of their own: being listed here is not a yes to that.
+const PARENTS_PAGE = 500;
+const teenBorn = (now) => {
+    const back = (years) => new Date(Date.UTC(now.getUTCFullYear() - years, now.getUTCMonth(), now.getUTCDate()));
+    return { $gt: back(18), $lte: back(13) };
+};
+const whole = (v, d, max) => { const n = Number.parseInt(v, 10); return Number.isFinite(n) && n >= 1 ? Math.min(n, max) : d; };
+
+async function permitted(origin, only = null, now = new Date()) {
+    const users = await User.find({
+        ...teenQuery(origin), dob: teenBorn(now), isActive: { $ne: false }, memberStatus: { $in: [null, "active"] }, registrationClosedAt: null,
+        ...(only ? { _id: { $in: only.filter(isId).map(oid) } } : {}),
+    }).select(`${TEEN_FIELDS} address timezone`).sort({ _id: 1 }).lean();
+    return users.filter((u) => u.parent?.email && statusOf(u) === "active").map((u) => ({
+        teenId: String(u._id), relation: u.parent.relation || null,
+        firstName: u.parent.name?.first || "", lastName: u.parent.name?.last || "", email: u.parent.email, memberId: null,
+        country: u.address?.[0]?.country || null, timezone: u.timezone || null, permissionAt: u.parent.consentAt || null,
+    }));
+}
+
+/** GET /teens/parents: one row per teen. */
+export async function parents(origin, q = {}) {
+    const page = whole(q.page, 1, 100000), pageSize = whole(q.limit, 200, PARENTS_PAGE);
+    const rows = await permitted(origin);
+    return { total: rows.length, page, pageSize, items: rows.slice((page - 1) * pageSize, page * pageSize) };
+}
+
+/** Which of these members are teens with an active permission (partnerSurveys.js gives nobody else under 18 a survey). */
+export async function teensAllowed(origin, ids) {
+    return new Set((await permitted(origin, ids)).map((r) => r.teenId));
+}

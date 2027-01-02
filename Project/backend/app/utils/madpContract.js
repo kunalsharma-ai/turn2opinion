@@ -2,7 +2,7 @@
 // GET /api/v1/contract tells MADP which contract version this backend speaks and which capabilities it serves, so
 // MADP only calls those. It holds no personal data. Admin token only, like the changes feeds.
 export const CONTRACT = "madp-panel-api";
-export const CONTRACT_VERSION = "1.23.0";
+export const CONTRACT_VERSION = "1.24.0";
 
 // What this backend serves for every tenant (routes/api/Question.js, Option.js, Profile.js, User.js, Changes.js).
 export const CAPABILITIES = [
@@ -78,7 +78,13 @@ export const CAPABILITIES = [
     "admin.event_themes",
     // Connect: SampConnect in the dashboards, switched on by MADP (app/member/connect.js), 1.20.0; who may use it, 1.21.0; new surveys
     // and profiles in the bell and in SampConnect, 1.22.0; when a teen last had the parent asked, 1.23.0
-    "admin.connect"
+    "admin.connect",
+    // the parents of teens with an active permission (admin/teens.js), contract 1.24.0
+    "admin.teens.parents",
+    // a partner survey for a teen: only with teen: true and an active permission (admin/partnerSurveys.js), 1.24.0
+    "admin.partner_surveys.teens",
+    // phone, tablet or computer, and its system, in the member list and the changes feed (member/device.js), 1.24.0
+    "admin.members.device"
 ];
 
 const list = (v) => String(v || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
