@@ -200,6 +200,7 @@ test("MADP sees the typed answer without a name, adds it to India's list, and ca
     assert.deepEqual(await answer(asha, "student-school"), ["others"]);
     assert.deepEqual(await answer(asha, "student-school_specify"), ["Green Valley School, Delhi"]);
     assert.ok((await call("Ada", "GET", "/admin/students/list?question=student-school&scope=IN&q=doon")).body.data.items.length);
+    assert.ok((await call("Ada", "GET", "/admin/students/list?question=student-university&scope=IN&q=delhi%20uni")).body.data.items.some((x) => /University of Delhi|Delhi University/.test(x)));
 });
 
 test("wording and single questions from MADP; only an admin may", async (t) => {

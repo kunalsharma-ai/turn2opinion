@@ -176,11 +176,12 @@ export async function adminTyped(origin) {
     const items = core.typedAnswers(await membersWithText(origin), setting);
     return { total: items.length, items: items.slice(0, 500) };
 }
+/** Every word of the search, in any order: "delhi uni" finds "University of Delhi". */
+const finds = (label, q) => String(q ?? "").split(/\s+/).map(core.normText).filter(Boolean).every((w) => core.normText(label).includes(w));
 export const adminList = async (origin, query = {}) => {
     if (!core.question(query.question)) throw new AdminError("not_found", "No such student question", 404);
     const setting = core.cleanSetting(await StudentSetting.findOne({ origin }).lean());
-    const find = core.normText(query.q);
-    const all = core.listFor(query.question, String(query.scope || ""), setting).filter((x) => !find || core.normText(x).includes(find));
+    const all = core.listFor(query.question, String(query.scope || ""), setting).filter((x) => finds(x, query.q));
     return { total: all.length, items: all.slice(0, 50) };
 };
 const store = (origin, user, question, answer) => ({ updateOne: { filter: { origin, user, question }, update: { $set: { answer } }, upsert: true } });
