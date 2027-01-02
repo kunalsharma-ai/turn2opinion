@@ -160,13 +160,17 @@ export async function pipeline(origin, q = {}) {
 /* ------------------------------------------------------------------------------ parents and teen surveys (1.24.0) */
 // Teens who may take a survey today, and the parent who gave the permission (Kunal, 2 Jan 2027). A parent is listed only
 // while the permission is active and the teen is 13 to 17; one who said no, withdrew or never answered is never handed
-// out. MADP asks the parent itself whether they want surveys of their own: being listed here is not a yes to that.
+// out. Being listed here is not a yes to surveys of their own: `surveys` is the parent's own answer to that separate,
+// optional question on the consent page (since 1.25.0), null when they left it open.
 const PARENTS_PAGE = 500;
 const teenBorn = (now) => {
     const back = (years) => new Date(Date.UTC(now.getUTCFullYear() - years, now.getUTCMonth(), now.getUTCDate()));
     return { $gt: back(18), $lte: back(13) };
 };
 const whole = (v, d, max) => { const n = Number.parseInt(v, 10); return Number.isFinite(n) && n >= 1 ? Math.min(n, max) : d; };
+
+/** The parent's own answer about surveys for themselves, as MADP gets it: {answer: yes|no, at} or null. */
+const surveysView = (s) => (["yes", "no"].includes(s?.answer) && s.at ? { answer: s.answer, at: s.at } : null);
 
 async function permitted(origin, only = null, now = new Date()) {
     const users = await User.find({
@@ -177,6 +181,7 @@ async function permitted(origin, only = null, now = new Date()) {
         teenId: String(u._id), relation: u.parent.relation || null,
         firstName: u.parent.name?.first || "", lastName: u.parent.name?.last || "", email: u.parent.email, memberId: null,
         country: u.address?.[0]?.country || null, timezone: u.timezone || null, permissionAt: u.parent.consentAt || null,
+        surveys: surveysView(u.parent.surveys),
     }));
 }
 

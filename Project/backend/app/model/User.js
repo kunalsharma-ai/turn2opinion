@@ -342,6 +342,8 @@ export default mongooseModel(
             onboarding: { type: mongoose.Schema.Types.Mixed },
             onboardingAt: { type: Date },
             consentRecord: { type: mongoose.Schema.Types.Mixed },
+            // the parent's own answer about surveys for themselves (utils/parentSurveys.js); empty when left open
+            surveys: { answer: { type: String, enum: ["yes", "no"] }, at: { type: Date }, version: { type: String } },
             linkRenewedAt: { type: Date },
             remindersSent: { type: Number, default: 0 },
             lastReminderAt: { type: Date }

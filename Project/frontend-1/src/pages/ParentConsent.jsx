@@ -523,17 +523,57 @@ function Hub({ t, a, onbSaved, consented, notice, onOpen, rewards, onCloseReward
   );
 }
 
+// ------------------------------------------------------------------ surveys for the guardian themselves
+// A question of its own above the teen's consent: nothing is chosen beforehand, it can be left open, and it is sent
+// with the consent so the guardian needs no second email for it (Kunal, 2 Jan 2027).
+function ParentSurveys({ teen, value, onChange }) {
+  return (
+    <section className="gown" aria-labelledby="gown-h">
+      <div className="gown-t">
+        <p className="gown-k">For you, the parent or guardian · optional</p>
+        <h2 id="gown-h">Would you like surveys too?</h2>
+        {value === null ? (
+          <p>
+            Sometimes we also have surveys for parents. We only email them to you if you say yes, and you can stop at any time with the link in each email. Your choice changes nothing for {teen}.
+          </p>
+        ) : (
+          <p role="status">
+            <b>{value ? 'You chose: yes, email me surveys.' : 'You chose: no surveys for me.'}</b> It is saved when you finish the form below.
+          </p>
+        )}
+      </div>
+      <div className="gown-b">
+        {value === null ? (
+          <>
+            <button type="button" onClick={() => onChange(true)}>
+              Yes, email me surveys
+            </button>
+            <button type="button" onClick={() => onChange(false)}>
+              No, thank you
+            </button>
+          </>
+        ) : (
+          <button type="button" onClick={() => onChange(null)}>
+            Change
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
 // ------------------------------------------------------------------ consent
 // The approved Teen consent page (v1.1.0, "Two Turns") in guardian mode: Part A the terms, Part B the
 // declaration and the separate permissions (3 required, 3 optional, all untapped), Part C shown as already
 // recorded (the teen gave their own decision at registration). Saved with the same call as before:
 // PUT /api/v1/user/parent-consent/:id { termsRead, declaration, selections, version }.
-function Consent({ t, onSave, onFinish, onBack }) {
+function Consent({ t, own, onOwn, onSave, onFinish, onBack }) {
   const teen = t.name?.first || 'your teen';
   const p = t.parent || {};
   const cc = String(t.teen?.address?.country || '').toLowerCase();
   return (
     <div className="gdc gdc--kit">
+      <ParentSurveys teen={teen} value={own} onChange={onOwn} />
       <ConsentKit
         kind="teen"
         label="Teen participation agreement and parental consent"
@@ -694,6 +734,7 @@ export default function ParentConsent() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [res, setRes] = useState(null);
+  const [own, setOwn] = useState(null); // the guardian's own surveys: true, false, or null while left open
   const [renew, setRenew] = useState('');
   const [onbStart, setOnbStart] = useState(0);
   const [onbSaved, setOnbSaved] = useState(false); // the onboarding form is on the server
@@ -788,7 +829,7 @@ export default function ParentConsent() {
   const giveConsent = async (rec) => {
     const c = rec?.consents || {};
     const selections = Object.fromEntries(SELECTIONS.map((x) => [x.id, c[x.id] === true]));
-    const r = await api.put(`/api/v1/user/parent-consent/${user}`, { ...auth, termsRead: rec?.termsAccepted === true, declaration: SELECTIONS.filter((x) => x.required).every((x) => selections[x.id]), selections, version: GUARDIAN_TERMS_VERSION });
+    const r = await api.put(`/api/v1/user/parent-consent/${user}`, { ...auth, termsRead: rec?.termsAccepted === true, declaration: SELECTIONS.filter((x) => x.required).every((x) => selections[x.id]), selections, version: GUARDIAN_TERMS_VERSION, ...(own === null ? {} : { parentSurveys: own }) });
     if (r?.status !== 'success') {
       const m = r?.message || '';
       if (/expired/i.test(m)) setStage('expired');
@@ -906,7 +947,7 @@ export default function ParentConsent() {
           onSubmit={saveOnboarding}
         />
       )}
-      {stage === 'consent' && <Consent t={t} onSave={giveConsent} onFinish={() => show('done')} onBack={() => show('hub')} />}
+      {stage === 'consent' && <Consent t={t} own={own} onOwn={setOwn} onSave={giveConsent} onFinish={() => show('done')} onBack={() => show('hub')} />}
       {stage === 'done' && <Done t={t} res={res} a={a} />}
     </GuardianFrame>
   );
