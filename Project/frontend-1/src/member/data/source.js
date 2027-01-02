@@ -893,6 +893,10 @@ export const actions = {
   async profilePromptEvent(event) {
     if (!ENV.DEMO_MODE) await Promise.resolve(api.post('/api/v1/me/profile-prompt', { event })).catch(() => {});
   },
+  /** Phone, tablet or computer, once per visit (components/DeviceReport.jsx). */
+  async reportDevice(hints) {
+    if (!ENV.DEMO_MODE) await Promise.resolve(api.put('/api/v1/me/device', hints)).catch(() => {});
+  },
   // ---- Connect (SampConnect): whether the menu shows it, the member's answers, and the one-use address to open it ----
   async connectState() {
     if (ENV.DEMO_MODE) return { show: false };

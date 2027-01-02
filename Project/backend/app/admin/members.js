@@ -11,6 +11,7 @@ import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { openHolds, holdKey } from "../utils/pointsHolds.js";
 import { takenBy, mailKey, phoneKey } from "../utils/signupGuard.js";
 import { syncAnswers } from "../member/accountEdits.js";
+import { deviceView, deviceFilter } from "../member/device.js";
 
 export const PAGE_SIZE = 50;
 export const GENDERS = ["Male", "Female", "Other"];
@@ -63,6 +64,7 @@ export function row(u, full = false) {
         registrationStatus: u.registrationStatus || "active",
         signedUpAt: u.createdAt,
         lastActivityAt: u.lastActivityAt || null,
+        device: deviceView(u),
         profileCheckedAt: u.profileCheckedAt || null,
         archivedAt: u.archivedAt || null,
         ...(statusOf(u) === "deleted" ? { deletedAt: u.deletedAt || null, restoreUntil: u.deletedAt ? new Date(new Date(u.deletedAt).getTime() + RESTORE_DAYS * DAY) : null, statusReason: u.statusReason || null } : {}),
@@ -84,6 +86,8 @@ export const SORTS = {
     marketing: "marketingOptIn.granted",
     signedUp: "createdAt",
     lastActivity: "lastActivityAt",
+    device: "device.kind",
+    os: "device.os",
 };
 const TEXT_SORTS = new Set(["name", "memberId", "email", "segment", "country", "status", "gender"]);
 const MAX_TYPE_QUESTIONS = 8;
@@ -136,6 +140,7 @@ export async function search(origin, q = {}) {
         f.qualityScore = { ...(q.qualityMin != null ? { $gte: Number(q.qualityMin) } : {}), ...(q.qualityMax != null ? { $lte: Number(q.qualityMax) } : {}) };
     if (q.inactiveSince) f.$and = [...(f.$and || []), { $or: [{ lastActivityAt: null }, { lastActivityAt: { $lt: new Date(q.inactiveSince) } }] }];
     if (GENDERS.includes(q.gender)) f.gender = q.gender;
+    deviceFilter(q, f);
     const years = (v) => (/^\d{1,3}$/.test(String(v ?? "")) ? Number(v) : null);
     const ageMin = years(q.ageMin), ageMax = years(q.ageMax);
     if (ageMin != null || ageMax != null) {
