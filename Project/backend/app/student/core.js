@@ -170,7 +170,7 @@ export const pages = (setting = cleanSetting()) => BANK.pages
 export function badText(v) {
     const t = String(v ?? "").trim();
     if (!t) return "Please write your answer";
-    if (t.length < 2 || !/\p{L}{2}/u.test(t)) return "Please write a proper name";
+    if (t.length < 2 || !/\p{L}.*\p{L}/u.test(t)) return "Please write a proper name";
     if (t.length > 80) return "Please keep it under 80 letters";
     if (/@|https?:|www\.|\b[a-z0-9-]+\.(com|in|org|net|co|io|info)\b/i.test(t) || /(\d[\s-]?){7,}/.test(t)) return "Please do not write links, e-mail addresses or phone numbers";
     if (/[<>{}$\\]/.test(t)) return "Please use letters and numbers only";
@@ -202,7 +202,8 @@ export function check(q, value, specify, answers, setting = cleanSetting(), now 
  */
 export function cleanSave(saved, body, setting, { student = true, now = new Date() } = {}) {
     const out = {};
-    for (const [k, v] of Object.entries(body || {})) if (!isStudentQuestion(k)) out[k] = v;
+    // a student's old work answers are hidden, not deleted: the emptied ones of a question that just went away are not stored
+    for (const [k, v] of Object.entries(body || {})) if (!isStudentQuestion(k) && !(student && isHiddenForStudents(k) && !filled(v))) out[k] = v;
     const sent = Object.keys(body || {}).filter((k) => isStudentQuestion(k));
     const statusIn = STATUS_QUESTIONS.some((q) => q in (body || {}));
     if (!student || (!sent.length && !statusIn && !("country" in (body || {})))) return out;

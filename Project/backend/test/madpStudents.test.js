@@ -127,6 +127,17 @@ test("every other member sees exactly what they saw before", async (t) => {
     assert.equal(await answer(ravi, "student-level"), undefined);
 });
 
+test("an old work answer is hidden for a student, not deleted", async (t) => {
+    if (!up) return t.skip("no MongoDB");
+    await save("Ravi", { empstat: "Homemaker" });
+    await save("Ravi", { empstat: "Employed full-time", industry: "Retail" });
+    await save("Ravi", { empstat: "student", industry: null });
+    assert.deepEqual([].concat(await answer(ravi, "industry")), ["Retail"]);
+    assert.deepEqual(names((await profiles("Ravi")).professional), ["empstat"]);
+    await save("Ravi", { empstat: "Homemaker", industry: null });
+    assert.ok(![].concat(await answer(ravi, "industry") ?? []).includes("Retail"));
+});
+
 test("lists follow the answers on the screen; the server refuses what is not in them and empties what no longer fits", async (t) => {
     if (!up) return t.skip("no MongoDB");
     const BACH = "Bachelor’s degree", SCHOOL = "School (class 11 or 12, or equal)";

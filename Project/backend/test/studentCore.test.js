@@ -76,6 +76,7 @@ test("lists follow the member's country, and every country can answer", () => {
 });
 
 test("Other needs a text, without links, mails or numbers; a text that is in the list becomes that answer", () => {
+    assert.equal(core.badText("दिल्ली पब्लिक स्कूल"), ""); // any script
     const u = q("student-university");
     assert.match(core.check(u, ["others"], "", college, on).error, /write your answer/);
     for (const bad of ["a", "see www.x.com", "me@example.invalid", "98765 43210 11", "<b>x</b>", "x".repeat(81)]) assert.ok(core.check(u, ["others"], bad, college, on).error, bad);

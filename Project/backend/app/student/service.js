@@ -57,7 +57,7 @@ export function profilesForStudent(profiles, st) {
     if (!st || !st.student) return profiles;
     const at = profiles.findIndex(isEducation);
     const { pending, names } = core.progress(st.answers, st.setting);
-    return profiles.map((p, i) => (i === at ? { ...forStudent(p, st, true), studentLeft: pending.length, studentAsked: names.length } : forStudent(p, st, false)));
+    return profiles.map((p, i) => (i === at ? { ...forStudent(p, st, true), studentLeft: pending.length, studentAsked: names.length, studentNext: pending[0] || null } : forStudent(p, st, false)));
 }
 /** POST /api/v1/question for one of these questions, or null when it is not one of them (or not for this member). */
 export async function questionFor(req, name) {
