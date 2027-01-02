@@ -6,6 +6,7 @@ import { User, Response, Answers, Option, SupportTicket, Rewards as Reward, OTP,
 import { maskEmail, maskPhone, birthYear, ageYears } from "./mask.js";
 import { forget as forgetSocialRewards } from "../member/socialRewards.js";
 import { forget as forgetConnect } from "../member/connect.js";
+import { forget as forgetMails } from "../member/sentMail.js";
 import { AdminError } from "./http.js";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { openHolds, holdKey } from "../utils/pointsHolds.js";
@@ -536,6 +537,7 @@ export async function purge(origin, id, reason, actor = null) {
         forgetSocialRewards(origin, u._id), // posts and screenshots sent for Social Media Rewards
         EventThemePref.deleteMany({ origin, user: String(u._id) }), // which special-day themes they wanted
         forgetConnect(origin, u._id), // answers about Connect
+        forgetMails(origin, u.mail), // what the e-mails to them looked like
         u.mail ? SupportTicket.collection.updateMany({ origin, "issueRaisedBy.email": u.mail }, { $set: { "issueRaisedBy.name": "Deleted member", "issueRaisedBy.email": "deleted.member@deleted.invalid" } }) : null,
     ]);
     await Tombstone.create([{ kind: "member", user: String(u._id), origin }, { kind: "answers", user: String(u._id), origin }]);
