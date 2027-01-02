@@ -612,6 +612,27 @@ function Consent({ t, own, onOwn, onSave, onFinish, onBack }) {
 }
 
 // ------------------------------------------------------------------ done (certificate)
+// The page behind the button asks the two questions: SampConnect for the teen (with its Terms) and for the parent. The
+// server only sends the address while SampConnect is open to this teen, so no e-mail has to ask (Kunal, 2 Jan 2027).
+function SampConnectCard({ teen, to }) {
+  return (
+    <section className="gown" aria-labelledby="gsc-h">
+      <div className="gown-t">
+        <p className="gown-k">One more thing · optional</p>
+        <h2 id="gsc-h">SampConnect for {teen}, and for you</h2>
+        <p>
+          SampConnect is the activity space in our dashboard. It stays closed for {teen} until you read its Terms and say yes. On the same page you can also join it yourself. Two separate choices, and neither changes the consent you just gave.
+        </p>
+      </div>
+      <div className="gown-b">
+        <a href={to} target="_blank" rel="noopener">
+          Read and choose
+        </a>
+      </div>
+    </section>
+  );
+}
+
 function Done({ t, res }) {
   return (
     <div className="wrap gdn-done">
@@ -645,6 +666,7 @@ function Done({ t, res }) {
         <p className="gdn-small">You can withdraw consent, change the optional permissions or ask us to delete the account at any time: support@turn2opinion.com.</p>
         <PreviewLinks links={[['Open the teen’s password email link', '?user=demo-teen&code=000000&s=demo&activate=1', '/join/teen/']]} />
       </div>
+      {res?.sampConnect && <SampConnectCard teen={t.name?.first || 'your teen'} to={res.sampConnect} />}
       <div className="pgs pgs--done">
         <Workflow mode="guardian" status={{ onboarding: 'completed', consent: 'submitted', profile: null, surveys: { open: false } }} teenName={t.name?.first || 'your teen'} />
         <p className="pgs-note">

@@ -51,6 +51,7 @@ import {
     teenSite, guardianLinks, teenMailData
 } from "../../utils/teen.js";
 import { parentSurveys } from "../../utils/parentSurveys.js";
+import { parentLink } from "../../member/connect.js";
 import { familyRecord } from "../../utils/teenFamily.js";
 import { guardianAnswers } from "../../utils/parentProfile.js";
 import { MINOR_CATEGORIES, isMinorCategory, teenCategory } from "../../utils/goLiveSetup.js";
@@ -926,7 +927,7 @@ router
                 await otpController.delete(otp._id);
                 let activation = null;
                 if (user?.isVerified?.email !== "verified") activation = await sendTeenActivation(req, user);
-                return { message: "Permission recorded.", data: { registrationStatus: activation ? "account-activation-pending" : "account-active", ref: registrationRef(user), teenMasked: maskEmail(user.mail), consentVersion: GUARDIAN_TERMS_VERSION, acceptedAt: now } };
+                return { message: "Permission recorded.", data: { registrationStatus: activation ? "account-activation-pending" : "account-active", ref: registrationRef(user), teenMasked: maskEmail(user.mail), consentVersion: GUARDIAN_TERMS_VERSION, acceptedAt: now, sampConnect: await parentLink(req.origin, req.params.id) } };
             },
             userController
         )
