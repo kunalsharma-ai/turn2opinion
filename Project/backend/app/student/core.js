@@ -11,7 +11,8 @@ export const PREFIX = "student-";
 export const OTHER = "others";
 export const PROFILE_SLUGS = ["educational", "education", "educational profile"];
 /** The employment status questions of the three panels, and the answer that means Student. */
-export const STATUS_QUESTIONS = ["empstat", "employment-status", "empstat-homeuser"];
+// where more than one is answered, the first one in this list decides
+export const STATUS_QUESTIONS = ["employment-status", "empstat-homeuser", "empstat"];
 export const STUDENT = "student";
 /** Adult members only. Teens (13 to 17) stay in the Teen panel; professionals are not asked. */
 export const CATEGORIES = ["b2c", "patient", "care giver"];
@@ -40,7 +41,7 @@ const STREAMS = Object.keys(BANK.streams);
 const FIELDS = [...new Set(STREAMS.map((s) => BANK.streams[s][0]))];
 const LEVEL = "student-level", DEGREE = "student-degree", FIELD = "student-field", BRANCH = "student-branch";
 
-export const isStudentStatus = (answers) => STATUS_QUESTIONS.some((q) => list(answers?.[q]).some((v) => low(v) === STUDENT));
+export const isStudentStatus = (answers) => list(answers?.[STATUS_QUESTIONS.find((q) => filled(answers?.[q]))]).some((v) => low(v) === STUDENT);
 export const categoryOk = (category) => CATEGORIES.includes(low(category));
 
 /** What MADP decided: { enabled, off: [names], labels: {name: text}, added: [{question, scope, label}], rejected: [...] } */

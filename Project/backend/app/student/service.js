@@ -38,7 +38,7 @@ export async function studentOf(req, { saving } = {}) {
     if (!setting.enabled) return null;
     const user = String(req.user._id);
     if (!saving) {
-        const is = await Answers.findOne({ user, origin: req.origin, question: { $in: core.STATUS_QUESTIONS }, answer: core.STUDENT }).select("_id").lean();
+        const is = await Answers.findOne({ user, origin: req.origin, question: { $in: core.STATUS_QUESTIONS }, answer: { $in: [core.STUDENT, "Student"] } }).select("_id").lean();
         if (!is) return null;
     }
     const answers = mapOf(await Answers.find({ user, origin: req.origin, question: { $in: OWN } }).select("+answer question").lean());
@@ -123,7 +123,7 @@ const text = (v, max) => String(v ?? "").trim().replace(/\s+/g, " ").slice(0, ma
 export async function adminGet(origin) {
     const [doc, students] = await Promise.all([
         StudentSetting.findOne({ origin }).lean(),
-        Answers.distinct("user", { origin, question: { $in: core.STATUS_QUESTIONS }, answer: core.STUDENT }),
+        Answers.distinct("user", { origin, question: { $in: core.STATUS_QUESTIONS }, answer: { $in: [core.STUDENT, "Student"] } }),
     ]);
     const s = core.cleanSetting(doc);
     const pageOf = new Map(core.pages().flatMap(([t, ...names]) => names.map((n) => [n, t])));
