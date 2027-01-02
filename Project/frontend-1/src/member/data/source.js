@@ -119,7 +119,9 @@ export function adaptProfiles(list) {
     const pages = (Array.isArray(p.pages) ? p.pages : []).filter((pg) => Array.isArray(pg) && pg.length > 1);
     // each question once (the bank sometimes lists one twice), and never the WhatsApp copy of the phone,
     // which the question flow does not ask: the same count the flow's "Question n of N" starts from
-    const questions = new Set(pages.flatMap((pg) => pg.slice(1)).filter((n) => n && n !== 'alternate-phone-whatsapp')).size;
+    // (a student's study questions: only the ones that apply to them, counted by the server)
+    const study = num(p.studentAsked, 0);
+    const questions = new Set(pages.flatMap((pg) => pg.slice(1)).filter((n) => n && n !== 'alternate-phone-whatsapp' && !(study && String(n).startsWith('student-')))).size + study;
     const primary = isPrimaryProfile(p);
     return {
       slug: p.slug,
@@ -130,6 +132,8 @@ export function adaptProfiles(list) {
       started: num(p.status, -1) >= 0,
       // issue #75: questions the server still counts as unanswered (the question screen opens on them)
       pending: Array.isArray(p.pending) ? p.pending.filter((n) => typeof n === 'string') : [],
+      // study questions still open for a student whose Education profile already counts as complete (never locks anything)
+      studentLeft: num(p.studentLeft, 0),
       group: p.group || p.section || '',
       icon: p.icon || '',
       // primary profiles carry their own points; every other one is a survey card: 50 (short) or 70 (15+ questions)
@@ -161,7 +165,12 @@ export function adaptQuestion(q) {
     hasSkip: Boolean(q.hasSkip),
     max: num(q.maxSelections, 0),
     isMoney: Boolean(q.isMoney),
-    icon: q.icon || ''
+    icon: q.icon || '',
+    // student questions: the answers this list hangs on, sent with the request for its options
+    needs: Array.isArray(q.needs) ? q.needs : [],
+    emoji: q.emoji || '',
+    // a work question a student is not asked: { questions: [employment status questions], value: 'student' }
+    hideWhen: q.hideWhen && Array.isArray(q.hideWhen.questions) ? q.hideWhen : null
   };
 }
 
@@ -743,10 +752,11 @@ export const actions = {
     return adaptQuestion(Array.isArray(d) && d.length === 1 ? d[0] : null);
   },
   /** Options (choice questions) or validation (text questions); dependent ones send the parent's answer. */
-  async options(q, parentValue) {
+  async options(q, parentValue, needs) {
     if (ENV.DEMO_MODE) return demoOptions(q, parentValue);
     const kind = CHOICE.includes(q.type) ? 'option' : 'validation';
     if (q.parent && (parentValue == null || parentValue === '' || (Array.isArray(parentValue) && !parentValue.length))) return kind === 'option' ? [] : null;
+    if (q.needs && q.needs.length) return adaptOptions((await call(() => api.post(`/api/v1/option/${q.name}`, { with: needs || {} }))) || []);
     const r = q.hasParentField ? await api.post(`/api/v1/${kind}/${q.name}`, { parentValue }) : await api.get(`/api/v1/${kind}/${q.name}`);
     const d = r?.data ?? (kind === 'option' ? [] : null);
     return kind === 'option' ? adaptOptions(d) : d;

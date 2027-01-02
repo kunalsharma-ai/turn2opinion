@@ -3,6 +3,7 @@ import * as partnerSurveys from "../../admin/partnerSurveys.js";
 import { promptFor, record as recordPrompt } from "../../member/profilePrompt.js";
 import { saveDevice } from "../../member/device.js";
 import * as socialRewards from "../../member/socialRewards.js";
+import { beforeSave } from "../../student/service.js";
 import { forMember as eventThemesFor, saveChoice as saveEventThemes } from "../../member/eventThemes.js";
 import * as connect from "../../member/connect.js";
 import { panelNewsFor } from "../../member/panelNews.js";
@@ -288,6 +289,7 @@ router
         expressRoute(
             async req => {
                 let [message, data] = ["Updated successfully", []]
+                req.body = await beforeSave(req, req.body);
                 const questions = Object.keys(req.body);
                 const answers = questions.map(fld => {
                     return {
@@ -500,8 +502,9 @@ router
         async req => {
             const user = req.user;
             // const { questions, answers } = req.body;
-            const answers = req.body;
-            const questions = Object.keys(req.body);
+            // a student's study answers are checked against their lists (app/student); every other save is left as it is
+            const answers = user ? await beforeSave(req, req.body) : req.body;
+            const questions = Object.keys(answers);
             if (!user || !questions || !(questions instanceof Array) || questions.length < 1) throw new Error("Invalid request");
             const updatedAnswers = questions.map(fld => {
                 if (!(fld in answers)) return false;

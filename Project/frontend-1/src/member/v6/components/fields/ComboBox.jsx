@@ -29,6 +29,8 @@ export default function ComboBox({ s, n, o, value, act, t: tw }) {
   /* translate visible rows only once typing has paused for a moment */
   useEffect(() => { setSettled(false); const id = setTimeout(() => setSettled(true), 260); return () => clearTimeout(id); }, [text]);
 
+  // student lists (universities, schools, courses): the 20 usual ones first, the rest by typing, and Other always in reach
+  const study = n.startsWith('student-');
   const { items, total, q } = useMemo(() => {
     const nl = normed(o), q = norm(sel && !dirty ? '' : text).trim(), a = [], w = [], b = [];
     let total = 0;
@@ -42,7 +44,10 @@ export default function ComboBox({ s, n, o, value, act, t: tw }) {
       else if (/[\s(\-/]/.test(l[ix - 1])) { if (w.length < LIM) w.push(k); }
       else if (b.length < LIM) b.push(k);
     }
-    return { items: a.concat(w, b).slice(0, LIM), total, q };
+    const shown = a.concat(w, b).slice(0, study ? (q ? LIM - 1 : 20) : LIM);
+    const last = o.length - 1;
+    if (study && last >= 0 && o[last][1] === 'others' && !shown.includes(last)) { shown.push(last); if (q && norm(o[last][0]).indexOf(q) < 0) total++; }
+    return { items: shown, total, q };
   }, [o, text, code, iv, dirty]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { setActive(0); if (list.current) list.current.scrollTop = 0; }, [text]);

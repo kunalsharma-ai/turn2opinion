@@ -8,6 +8,7 @@
    Sensitive questions (gender identity, ethnicity, religion…) keep neutral treatment (no stereotyped pictures).
    Matching runs on the English text, so translations never change the picture. Presentation only. */
 import { optEmoji } from './emoji.js';
+import { sameForAll, studentEmoji } from './student-emoji.js';
 import { SENS, rk, RANGE_RE } from './present.js';
 
 const R = (re, e) => [new RegExp(re, 'i'), e];
@@ -74,8 +75,10 @@ const cache = new Map();
 export function optEmojiSet(n, labels) {
   const key = n + '\u0001' + labels.join('\u0002'); const hit = cache.get(key); if (hit) return hit;
   const sens = SENS.test(n) || /^(org-)?(country|state|city)$/.test(n) || /nationality|residence|language/.test(n);
-  let out = labels.map((l) => { if (!sens0(n)) for (const [r, em] of PRE) if (r.test(l)) return em; return optEmoji(n, l) || ''; });
-  if (!sens) {
+  const study = String(n).startsWith('student-'); // student questions bring their own pictures
+  if (study && sameForAll(n)) { const all = labels.map((l) => studentEmoji(n, l)); cache.set(key, all); return all; }
+  let out = study ? labels.map((l) => studentEmoji(n, l)) : labels.map((l) => { if (!sens0(n)) for (const [r, em] of PRE) if (r.test(l)) return em; return optEmoji(n, l) || ''; });
+  if (!sens && !study) {
     out = out.map((e, i) => { if (e) return e; const l = String(labels[i]).replace(/\s*\((e\.g\.?|eg|such as|like)[^)]*\)/gi, '').trim(); for (const [r, em] of MORE) if (em && r.test(l)) return em; return ''; });
     /* numeric ladders */
     const num = labels.map((l) => RANGE_RE.test(l) || /^\s*[<>≤≥]?\s*\d/.test(l));

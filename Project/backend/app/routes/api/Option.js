@@ -2,6 +2,7 @@ import express from "express";
 import { Option as optionController } from "../../controller/index.js";
 import { expressRoute, expressView, isAuthenticated, fsLogger,Mutate } from "../../utils/index.js"
 import { requireAdmin } from "../../utils/access.js";
+import { identify, optionsFor, withStudentStatus } from "../../student/service.js";
 import { memo } from "../../utils/memo.js";
 import { paginate } from "../../utils/paginate.js";
 // Option lists are read on every question screen and change only when an admin edits the bank: each list is kept
@@ -39,11 +40,14 @@ router
     .delete(async (req, res) => { res.json({ status: "success", message: "Not implemented" }) })
 router
     .route('/:parent')
+    .all(identify(isAuthenticated))
     .get(expressRoute(
         async req => {
             // Read all entries
             let message = "";
             const parent = req.params.parent;
+            const student = await optionsFor(req, parent); // a list of app/student that hangs on no other answer
+            if (student) return { message, data: student };
             let data = await memo(optKey(req, parent), OPTION_TTL, async () => {
                 let list = Mutate(await optionController.list({ question: parent }))
                 switch (parent) {
@@ -56,6 +60,7 @@ router
                 }
                 return list;
             }, { keep: keepList })
+            data = await withStudentStatus(req, parent, data);
             return { message, data: paginate(req, data) };
         },
         optionController
@@ -65,8 +70,11 @@ router
             // Read all entries matching filter
             let message = "";
 
+            const student = await optionsFor(req, req.params.parent, req.body); // a list of app/student
+            if (student) return { message, data: student };
             const filters = { question: req.params.parent, ...req.body };
             let data = await memo(optKey(req, req.params.parent, req.body), OPTION_TTL, async () => Mutate(await optionController.list(filters)), { keep: keepList })
+            data = await withStudentStatus(req, req.params.parent, data);
             return { message, data: paginate(req, data) };
         },
         optionController

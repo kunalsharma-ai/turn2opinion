@@ -67,7 +67,7 @@ export function Rows({ s, n, o, value, act }) {
         {o.map(([l, v], k) => {
           const f = flagFor(s, n, l, v), em = !f && pics[k], ic = !f && !em && !SENS.test(n) && iconFor(l), lab = optLabel(s, n, l, v);
           return (
-            <label key={v} className={'row' + (value == v ? ' on' : '')} hidden={!!q && !norm(lab + ' ' + l).includes(q)}>
+            <label key={v} className={'row' + (value == v ? ' on' : '')} hidden={!!q && !norm(lab + ' ' + l).includes(q) && !(v === 'others' && n.startsWith('student-'))}>
               <input type="radio" name="q" value={v} data-q="" checked={value == v} {...h} />
               <span className="dot" />
               {f ? <Flag cc={f} /> : em ? <Pic e={em} cls="ri" /> : ic ? <Icon n={ic} className="ri" /> : null}
