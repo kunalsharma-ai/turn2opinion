@@ -3090,6 +3090,20 @@ html:where([data-mode='dark'])[data-mode='dark'] .ssel-list {
 :where(html[data-mode='dark']) .jf-hint {
   color: #b7bed8;
 }
+:where(html[data-mode='dark']) .gown {
+  border: 1px solid #2f364e;
+  background-color: #0b1128;
+  color: #e0e2ee;
+}
+:where(html[data-mode='dark']) .gown-t .gown-k {
+  color: #919be2;
+}
+:where(html[data-mode='dark']) .gown-b button {
+  color: #919be2;
+}
+:where(html[data-mode='dark']) .gown-b button:hover {
+  background-color: #0c102e;
+}
 :where(html[data-mode='dark']) .ftw-scale {
   color: #b7bed8;
 }

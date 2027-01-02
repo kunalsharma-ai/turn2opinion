@@ -50,6 +50,7 @@ import {
     linkFor, sigOk, maskEmail, registrationRef, cleanOnboarding, onboardingErrors, teenMail, brand,
     teenSite, guardianLinks, teenMailData
 } from "../../utils/teen.js";
+import { parentSurveys } from "../../utils/parentSurveys.js";
 import { familyRecord } from "../../utils/teenFamily.js";
 import { guardianAnswers } from "../../utils/parentProfile.js";
 import { MINOR_CATEGORIES, isMinorCategory, teenCategory } from "../../utils/goLiveSetup.js";
@@ -777,7 +778,8 @@ router
 // ---------- Teen registration: the guardian's side ----------
 //   POST /parent-decision/:id    YES or NO from the invitation (NO is final and closes the request)
 //   PUT  /parent-onboarding/:id  the onboarding form (Module 1), after YES
-//   PUT  /parent-consent/:id     the consent form (agreement MINOR-2026.10), after the onboarding form
+//   PUT  /parent-consent/:id     the consent form (agreement MINOR-2026.10), after the onboarding form; parentSurveys (true or
+//                                false, optional) is the guardian's answer about surveys of their own
 //   POST /parent-link-renew/:id  a fresh link to the guardian's stored address when theirs expired
 // Every call needs the signed link (code + s). Stages can't be skipped: each checks the one before.
 router
@@ -910,6 +912,8 @@ router
                     "parent.consentRecord": record,
                     "parent.verifiedVia": "email-link"
                 };
+                const own = parentSurveys(req.body.parentSurveys, now);
+                if (own) update["parent.surveys"] = own;
                 userController.request.user = {};
                 const user = Mutate(await userController.update(req.params.id, update));
                 await saveGuardianAnswers(req, { ...before, ...user, parent: { ...(before.parent || {}), ...(user?.parent || {}) } });
