@@ -25,7 +25,7 @@ import MultiCombo from './fields/MultiCombo.jsx';
 import TextField from './fields/TextField.jsx';
 import { SOCIAL_NETS } from '../lib/validate/social.js';
 import { t, nf } from '../i18n/index.js';
-import { CHOICE, dateOnly, filled, loadOptions, loadQuestion, matchOption, maxHint, moneyLabel, normalise6, sortMoney, safeHtml, specFor, specifyLabel, validate6, withExtras } from '../questions.js';
+import { CHOICE, dateOnly, filled, hiddenNow, loadOptions, loadQuestion, matchOption, maxHint, moneyLabel, needsOf, normalise6, sortMoney, safeHtml, specFor, specifyLabel, validate6, withExtras } from '../questions.js';
 
 const SOCIAL_Q = /^social-media-(instagram|facebook|linkedin|youtube|x)$/;
 
@@ -133,9 +133,11 @@ export default function Flow({ kind, source, wasDone, onHome, onDone, onSaveClos
   // land on the first page with an unanswered question (a completed profile opens at the start)
   useEffect(() => {
     if (!loaded || page !== null) return;
-    const i = wasDone ? -1 : pages.findIndex((pg) => pg.slice(1).some((n) => !filled(saved[n]) || pend.has(n)));
+    // a student whose Education profile is complete but has study questions open lands on those
+    const study = wasDone && source.studentLeft > 0;
+    const i = wasDone && !study ? -1 : pages.findIndex((pg) => pg.slice(1).some((n) => (study ? n.startsWith('student-') && !filled(saved[n]) : !filled(saved[n]) || pend.has(n))));
     setPage(i < 0 ? 0 : i);
-    setCur(wasDone || i < 0 ? '<first>' : '<open>');
+    setCur((wasDone && !study) || i < 0 ? '<first>' : '<open>');
   }, [loaded, page, pages, saved, wasDone]);
 
   // a question listed twice on a page (it happens in the question bank) is asked once
@@ -187,7 +189,7 @@ export default function Flow({ kind, source, wasDone, onHome, onDone, onSaveClos
     Object.values(defs).forEach((d) => d && d.type === 'phone' && filled(A[d.name]) && (A[d.name] = '+' + String(A[d.name]).replace(/\D/g, '')));
     return { A, country: A.country, state: A.state, category: me?.type === 'teen' ? 'minor' : 'b2c', prev: qq ? dateOnly(saved[qq.name]) : undefined, guess };
   };
-  const optKey = (q) => `${q.name}::${q.parent ? JSON.stringify(values[q.parent] ?? null) : ''}`;
+  const optKey = (q) => `${q.name}::${q.parent ? JSON.stringify(values[q.parent] ?? null) : ''}${q.needs?.length ? JSON.stringify(needsOf(q, values)) : ''}`;
   useEffect(() => {
     names.forEach((n) => {
       const q = defs[n];
@@ -195,7 +197,7 @@ export default function Flow({ kind, source, wasDone, onHome, onDone, onSaveClos
       const key = optKey(q);
       if (opts[key] !== undefined) return;
       setOpts((o) => ({ ...o, [key]: 'loading' }));
-      loadOptions(q, q.parent ? values[q.parent] : undefined)
+      loadOptions(q, q.parent ? values[q.parent] : undefined, q.needs?.length ? needsOf(q, values) : undefined)
         .then((r) => alive.current && setOpts((o) => ({ ...o, [key]: r ?? (CHOICE.includes(q.type) ? [] : null) })))
         .catch(() => alive.current && setOpts((o) => ({ ...o, [key]: CHOICE.includes(q.type) ? [] : null })));
     });
@@ -225,6 +227,7 @@ export default function Flow({ kind, source, wasDone, onHome, onDone, onSaveClos
     if (q.name === 'alternate-phone-whatsapp') return 'hide';
     if (q.name === 'alternate-phone' && !filled(values.phone)) return 'hide';
     if (q.parent && !chainOpen(q, seen)) return 'hide';
+    if (hiddenNow(q, values)) return 'hide'; // a student is not asked about work
     // payment details: only the fields for the method the member chose (same split as My account)
     if (q.parent === 'payment-method' && !payFieldFor(values['payment-method']).includes(q.name)) return 'hide';
     if (NEVER_BLANK.includes(q.type)) return 'hide';
@@ -332,7 +335,9 @@ export default function Flow({ kind, source, wasDone, onHome, onDone, onSaveClos
       const pAt = all.indexOf(parent);
       return pAt >= 0 && (curAt < 0 || pAt >= curAt);
     }
-    return names.includes(n) ? vis(n) !== 'hide' : true;
+    if (names.includes(n)) return vis(n) !== 'hide';
+    // a student question of a page already passed that had nothing to pick was not asked
+    return !(d.needs?.length && Array.isArray(opts[optKey(d)]) && !opts[optKey(d)].length);
   };
   const beforeNames = [...new Set(pages.slice(0, page || 0).flatMap((p) => p.slice(1)))].filter((n) => !names.includes(n));
   const total = Math.max(1, all.filter(applies).length);
@@ -640,7 +645,7 @@ export default function Flow({ kind, source, wasDone, onHome, onDone, onSaveClos
         <div className={'qb6 ' + (dir > 0 ? 'in-f' : 'in-b')} key={qKey}>
           <div className="qh6">
             <span className="qe6" aria-hidden="true">
-              {qEmoji(q.name, q.label, source.slug)}
+              {q.emoji || qEmoji(q.name, q.label, source.slug)}
             </span>
             <span className="qsec">{sec || title}</span>
             {!q.required && <span className="qopt">{t('optional')}</span>}

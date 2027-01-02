@@ -16,6 +16,7 @@
 //  - the result is { [slug]: completion } or, with detail, { [slug]: { completion, pending: [names] } };
 //    [] when no slug is left (what the aggregation returned then).
 import { memo } from "./memo.js";
+import { PROFILE_SLUGS, isHiddenForStudents, progress } from "../student/core.js";
 
 const BANK_TTL = 60 * 1000;
 
@@ -43,8 +44,10 @@ export function profileQuestionNames(profile) {
 /**
  * profiles: [{ slug, pages }]; questions: the askable questions [{ _id, name, parent }] sorted by _id;
  * answered: the question names the member has answers under (as saved).
+ * student: null, or { answers, setting } of a member who is a student (app/student/service.js): work and personal income
+ * questions don't count, and the study questions count in the Education profile.
  */
-export function computeStatus(profiles, questions, answered, detail = false) {
+export function computeStatus(profiles, questions, answered, detail = false, student = null) {
     // first askable question per name (by _id), and every askable question's parent per name (for the ancestors)
     const first = new Map();
     const parentsOf = new Map();
@@ -83,7 +86,7 @@ export function computeStatus(profiles, questions, answered, detail = false) {
         // in the order the questions were found, one per name, like the aggregation's $lookup + $unwind
         for (const name of names) {
             const q = first.get(name);
-            if (!q) continue;
+            if (!q || (student && isHiddenForStudents(name))) continue;
             const slug = profile.slug;
             if (!groups.has(slug)) groups.set(slug, { applicable: 0, filled: 0, total: 0, answered: 0, pending: [] });
             const g = groups.get(slug);
@@ -98,6 +101,17 @@ export function computeStatus(profiles, questions, answered, detail = false) {
             }
         }
     }
+    const education = student ? (profiles || []).find((p) => PROFILE_SLUGS.includes(norm(p.slug))) : null;
+    if (education) {
+        const g = groups.get(education.slug) || { applicable: 0, filled: 0, total: 0, answered: 0, pending: [] };
+        const s = progress(student.answers, student.setting);
+        g.applicable += s.applicable;
+        g.filled += s.filled;
+        g.total += s.applicable;
+        g.answered += s.filled;
+        g.pending.push(...s.pending);
+        groups.set(education.slug, g);
+    }
     if (!groups.size) return [];
     const out = {};
     for (const [slug, g] of groups) {
@@ -111,7 +125,7 @@ export function computeStatus(profiles, questions, answered, detail = false) {
  * The member's completion per profile slug. models: { Profile, Question, Answer } (mongoose models).
  * The askable question list of a segment and brand is kept for a minute (memo "bank:" keys, cleared on bank edits).
  */
-export async function profileStatus({ userID, category, origin, detail = false, askable }, models) {
+export async function profileStatus({ userID, category, origin, detail = false, askable, student = null }, models) {
     const filter = askable(category, origin);
     const [profiles, questions, answered] = await Promise.all([
         models.Profile.find(
@@ -123,5 +137,5 @@ export async function profileStatus({ userID, category, origin, detail = false, 
         ),
         models.Answer.find({ user: userID }, { _id: 0, question: 1 }).lean()
     ]);
-    return computeStatus(profiles, questions, answered.map((a) => a.question), detail);
+    return computeStatus(profiles, questions, answered.map((a) => a.question), detail, student);
 }

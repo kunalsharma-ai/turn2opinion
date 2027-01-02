@@ -3,6 +3,7 @@ import { Profile as profileController } from "../../controller/index.js";
 import { Mutate, expressRoute, expressView, isAuthenticated, fsLogger, getMailer, sendMail, Token } from "../../utils/index.js"
 import { requireAdmin } from "../../utils/access.js";
 import { Rewards as rewardsModel } from "../../model/index.js";
+import { studentOf, profilesForStudent } from "../../student/service.js";
 import { PROFILE_REWARD, keepCredited } from "../../utils/profileRewards.js";
 
 const router = express.Router();
@@ -37,7 +38,8 @@ router
                 // the question screen opens on them, and they make a stuck profile easy to explain)
                 profile["pending"] = st && Array.isArray(st.pending) ? st.pending : [];
             }
-            // throw new Error("it works")
+            // a student's Education profile holds the study questions, and nobody studying is asked about work (app/student)
+            data = profilesForStudent(data, await studentOf(req));
             return { message, data };
         },
         profileController

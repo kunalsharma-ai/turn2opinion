@@ -1,6 +1,7 @@
 import { CrudController } from "../utils/index.js";
 import { Profile as profileModel, Question as questionModel, Answers as answerModel } from "../model/index.js";
 import { profileStatus } from "../utils/profileStatus.js";
+import { studentOf } from "../student/service.js";
 
 /** The Question filter for what the question screen can ask a member of this segment and brand (POST /api/v1/question
  *  reads only active, not deleted questions of the request's brand that are tagged for the member's segment). */
@@ -248,7 +249,7 @@ class ProfileController extends CrudController {
     // scanned the whole Answer collection once per question and kept the server near 200% CPU. Set
     // PROFILE_STATUS_PIPELINE=1 to go back to the aggregation.
     if (process.env.PROFILE_STATUS_PIPELINE !== "1")
-      return profileStatus({ userID, category, origin, detail, askable: askableQuestions }, { Profile: profileModel, Question: questionModel, Answer: answerModel });
+      return profileStatus({ userID, category, origin, detail, askable: askableQuestions, student: await studentOf({ user: this.request?.user, origin }) }, { Profile: profileModel, Question: questionModel, Answer: answerModel });
     let temp = await profileModel.aggregate(statusPipeline(userID, category, origin, detail))
     // console.log({temp,user:this.request.user});
     // console.log(temp)

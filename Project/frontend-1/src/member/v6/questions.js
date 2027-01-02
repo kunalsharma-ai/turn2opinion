@@ -29,10 +29,14 @@ export function loadQuestion(name) {
 // options / validation rules per question and parent answer: fetched once per visit, so reopening a profile,
 // going back a page or re-picking the same parent answer is instant
 const OCACHE = new Map();
-export function loadOptions(q, parentValue) {
-  const key = `${q.name}::${q.parent ? JSON.stringify(parentValue ?? null) : ''}`;
+/** The answers a student question's list hangs on ({} for every other question). */
+export const needsOf = (q, values) => Object.fromEntries((q.needs || []).map((n) => [n, values[n] ?? null]));
+/** A work question is not asked once the member said they are a student. */
+export const hiddenNow = (q, values) => Boolean(q.hideWhen) && q.hideWhen.questions.some((n) => [].concat(values[n] ?? []).some((v) => String(v).toLowerCase() === q.hideWhen.value));
+export function loadOptions(q, parentValue, needs) {
+  const key = `${q.name}::${q.parent ? JSON.stringify(parentValue ?? null) : ''}${q.needs?.length ? JSON.stringify(needs) : ''}`;
   if (!OCACHE.has(key)) {
-    const p = actions.options(q, parentValue);
+    const p = actions.options(q, parentValue, needs);
     OCACHE.set(key, p);
     // a failed request is not kept, so the next visit asks again
     p.catch(() => OCACHE.delete(key));

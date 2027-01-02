@@ -21,8 +21,9 @@ export default function ItemCard({ x, st, onOpen, onLocked, big }) {
   const w = themeOf(x.p), m = itemMeta(x.p), [e1, e2, e3] = profileEmoji(x.slug);
   const s = st.st, locked = s === 'locked', name = pnameT(x.p), q = qcount(x.p), mins = (x.src && x.src.minutes) || Math.max(1, Math.round(q * 8 / 60));
   const go = () => (locked ? onLocked(x.i) : onOpen(x.i));
-  const status = s === 'done' ? t('v6_st_done') : s === 'prog' ? t('v6_st_prog', { pct: st.pct }) : locked ? t('v6_st_locked') : t('v6_st_open');
-  const cta = s === 'done' ? t('v6_cta_update') : s === 'prog' ? t('v6_cta_continue') : locked ? t('v6_cta_locked') : t('v6_cta_start');
+  const left = s === 'done' ? (x.src && x.src.studentLeft) || 0 : 0; // a student's open study questions
+  const status = left ? t('v6_st_study', { n: nf(left) }) : s === 'done' ? t('v6_st_done') : s === 'prog' ? t('v6_st_prog', { pct: st.pct }) : locked ? t('v6_st_locked') : t('v6_st_open');
+  const cta = left ? t('v6_cta_continue') : s === 'done' ? t('v6_cta_update') : s === 'prog' ? t('v6_cta_continue') : locked ? t('v6_cta_locked') : t('v6_cta_start');
   return (
     <button type="button" className={`icard k-${x.tier} s-${s}${big ? ' big' : ''}${w.dark ? ' wdark' : ''}`} style={{ '--ca': w.a, '--cb': w.a2, '--cc': w.a3 }}
       onClick={go} onPointerEnter={locked ? undefined : prefetchCore} onFocus={locked ? undefined : prefetchCore}

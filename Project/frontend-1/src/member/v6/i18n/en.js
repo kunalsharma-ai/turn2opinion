@@ -363,7 +363,7 @@ const EN = {
   v6_go_surveys: 'Go to surveys',
   v6_all_eyebrow: 'All profiles complete', v6_all_h: 'Congratulations! You have completed all your profiles', v6_all_p: 'Every survey is now unlocked. Take part in surveys to earn points, and complete your other topics there too.', v6_all_go: 'Go to surveys', v6_all_later: 'Later',
   v6_surveys_banner: 'Surveys are locked. Complete {n} more About-you profile(s) to unlock them.',
-  v6_next_up: 'Next up', v6_st_done: 'Completed', v6_st_prog: '{pct}% done', v6_st_locked: 'Locked', v6_st_open: 'Ready',
+  v6_next_up: 'Next up', v6_st_done: 'Completed', v6_st_study: '{n} study questions left', v6_st_prog: '{pct}% done', v6_st_locked: 'Locked', v6_st_open: 'Ready',
   v6_cta_start: 'Start', v6_cta_survey: 'Start survey', v6_cta_continue: 'Continue', v6_cta_update: 'Update', v6_cta_locked: 'How to unlock',
   v6_n_q: '{n} questions', v6_n_min: '~{n} min',
   v6_lp_survey: 'Survey', v6_lp_profile: 'Profile',

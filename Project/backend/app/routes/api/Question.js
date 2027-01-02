@@ -2,6 +2,7 @@ import express from "express";
 import { Question as questionController, Option as optionController } from "../../controller/index.js";
 import { expressRoute, expressView, isAuthenticated, fsLogger, Mutate } from "../../utils/index.js"
 import { requireAdmin } from "../../utils/access.js";
+import { questionFor, markHidden } from "../../student/service.js";
 import { memo } from "../../utils/memo.js";
 // Question definitions change only when an admin edits the bank: answers are kept for a few minutes per brand
 // (memo "bank:" keys, cleared on any bank write, routes/index.js). GET / (every question with its option count)
@@ -36,8 +37,11 @@ router
             async req => {
                 optionController.request = req;
                 let message = "";
+                const student = await questionFor(req, req.body?.name); // a question of app/student, never in the bank
+                if (student) return { message, data: student };
                 const query = { ...req.body, category: req.user.category };
                 let data = await memo(`bank:q:${req.origin ?? ""}:${JSON.stringify(query)}`, QUESTION_TTL, async () => Mutate(await questionController.list(query)))
+                data = await markHidden(req, data);
                 return { message, data };
             },
             questionController
