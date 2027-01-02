@@ -3098,10 +3098,12 @@ html:where([data-mode='dark'])[data-mode='dark'] .ssel-list {
 :where(html[data-mode='dark']) .gown-t .gown-k {
   color: #919be2;
 }
-:where(html[data-mode='dark']) .gown-b button {
+:where(html[data-mode='dark']) .gown-b button,
+:where(html[data-mode='dark']) .gown-b a {
   color: #919be2;
 }
-:where(html[data-mode='dark']) .gown-b button:hover {
+:where(html[data-mode='dark']) .gown-b button:hover,
+:where(html[data-mode='dark']) .gown-b a:hover {
   background-color: #0c102e;
 }
 :where(html[data-mode='dark']) .ftw-scale {

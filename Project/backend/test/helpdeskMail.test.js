@@ -14,6 +14,7 @@ mock.module("../app/model/index.js", {
     namedExports: {
         SupportLink: { findOne: () => ({ select: () => ({ lean: async () => null }) }) },
         Response: { collection: { find: () => ({ sort: () => ({ limit: () => ({ toArray: async () => [] }) }) }) } },
+        PartnerSurvey: { collection: { find: () => ({ sort: () => ({ limit: () => ({ toArray: async () => [] }) }) }) } },
         User: { collection: { findOne: async (q) => (String(q._id) === MEMBER_ID ? member : null) } }
     }
 });
